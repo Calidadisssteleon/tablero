@@ -1,0 +1,38 @@
+# Dependencias y cachés de Node / herramientas
+node_modules/
+.npm/
+.netlify/
+dist/
+build/
+
+# Variables de entorno y archivos con credenciales / contraseñas
+.env
+.env.*
+!.env.example
+.clasprc.json
+credentials.json
+client_secret*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+
+# Datos reales locales y archivos temporales de trabajo
+*_reales.json
+scratch_*.js
+Prompt nuevo chat.txt
+
+# Logs y depuración
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,2623 @@
+/**
+ * Módulo de acceso y utilidades – Tablero de Especialidad (Google Apps Script)
+ * Hospital Regional ISSSTE León · Coordinación de Calidad
+ * 
+ * Hojas requeridas (fila 1 = encabezados):
+ *  Usuarios: id_usuario, nombre, correo, telefono, rol, grado, estado, hash, sal,
+ *            fecha_solicitud, fecha_resolucion, id_aprueba, fecha_baja
+ *  Sesiones: token, id_usuario, expira
+ *  Recuperacion: id_usuario, codigo_hash, expira
+ *  Avisos: id_aviso, tipo, destinatario, titulo, mensaje, fecha_inicio, fecha_fin, prioridad, id_autor
+ *  Clases: id_clase, tema, grado, fecha, hora, id_expone, id_revisor, estatus, intentos_usados, id_cambio, observaciones
+ *  Guardias: id_guardia, fecha, id_usuario, actividades_realizadas, cumplida, observaciones
+ *  Solicitudes: id_solicitud, id_usuario, tipo, fecha_inicio, fecha_fin, motivo, estatus, id_aprueba, fecha_resolucion, comentario
+ * 
+ * Estados: pendiente | activo | baja | rechazado
+ */
+
+const ADMIN_ROLES = ['titular', 'adjunto'];
+const RESIDENTE_ROLES = ['R1', 'R2', 'R3'];
+const SES_HORAS = 8;
+const COD_MIN = 15;
+const MAX_FALLOS_LOGIN = 5;
+const BLOQUEO_MIN = 15;
+const CARPETA_DRIVE_EXPEDIENTES = 'Expedientes Residencia Calidad ISSSTE';
+// Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
+// Al pasar a producción, dejar vacío ('') y configurar los destinatarios definitivos.
+const CORREO_PRUEBAS = 'dave90ia@gmail.com';
+
+const CATALOGO_EXPEDIENTE = [
+  {
+    id: 'acreditacion',
+    titulo: 'Acreditación nacional y adscripción',
+    obligatorio: true,
+    documentos: [
+      { clave: 'enarm_constancia', titulo: 'Constancia original de seleccionado del ENARM' },
+      { clave: 'cifrhs_registro', titulo: 'Hoja de registro / puntaje (CIFRHS)' },
+      { clave: 'carta_adscripcion', titulo: 'Carta de aceptación o adscripción a la sede' }
+    ]
+  },
+  {
+    id: 'academicos',
+    titulo: 'Antecedentes académicos profesionales',
+    obligatorio: true,
+    documentos: [
+      { clave: 'titulo_cedula', titulo: 'Título y Cédula Profesional de Licenciatura en Medicina (o comprobante de trámite vigente)' },
+      { clave: 'certificado_estudios', titulo: 'Certificado oficial de estudios / calificaciones' },
+      { clave: 'constancia_internado', titulo: 'Constancia de término de Internado Médico de Pregrado' },
+      { clave: 'constancia_servicio_social', titulo: 'Constancia de término de Servicio Social' }
+    ]
+  },
+  {
+    id: 'personales',
+    titulo: 'Personales',
+    obligatorio: true,
+    documentos: [
+      { clave: 'curp', titulo: 'CURP' },
+      { clave: 'rfc_csf', titulo: 'Constancia de Situación Fiscal (RFC)' },
+      { clave: 'cv', titulo: 'Currículum Vitae' }
+    ]
+  },
+  {
+    id: 'laboral',
+    titulo: 'Formalización laboral y aptitud',
+    obligatorio: true,
+    documentos: [
+      { clave: 'contrato_beca', titulo: 'Contrato o documento de asignación de beca/plaza firmado' }
+    ]
+  },
+  {
+    id: 'otras_constancias',
+    titulo: 'Otras constancias',
+    obligatorio: false,
+    tipos: ['Constancia', 'Reconocimiento', 'Diploma / Certificado', 'Evaluación', 'Acta', 'Otro'],
+    documentos: []
+  }
+];
+
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify({
+    ok: true,
+    mensaje: 'API Tablero de Control de Residencia activa',
+    servidor: 'Google Apps Script V8',
+    timestamp: new Date().toISOString()
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  let r;
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      throw new Error('Cuerpo de petición vacío');
+    }
+    const d = JSON.parse(e.postData.contents);
+    const acciones = {
+      solicitarAcceso,
+      login,
+      logout,
+      recuperar,
+      restablecer,
+      cambiarPassword,
+      listarUsuarios,
+      resolverSolicitud,
+      darDeBaja,
+      reactivar,
+      purgarVencidos,
+      obtenerInfoHojas,
+      poblarDatosReales,
+      obtenerTablero,
+      enviarPresentacion,
+      registrarRetroalimentacion,
+      crearSolicitud,
+      resolverIncidencia,
+      guardarExpediente,
+      crearProfesorAdjunto,
+      togglePermisoTitular,
+      guardarFotoPerfil,
+      notificarFaltantesExpediente,
+      crearAviso,
+      confirmarEnterado,
+      eliminarAviso,
+      reasignarGuardia,
+      intercambiarGuardia,
+      guardarClase,
+      eliminarClase,
+      actualizarGuardia,
+      subirPresentacion,
+      agregarDocumentoExpediente,
+      editarDocumentoExpediente,
+      revisarDocumentoExpediente,
+      eliminarDocumentoExpediente,
+      registrarEvaluacion,
+      eliminarEvaluacion,
+      registrarSancion,
+      eliminarSancion
+    };
+    if (!acciones[d.accion]) throw new Error('Acción no válida: ' + d.accion);
+    r = { ok: true, data: acciones[d.accion](d) };
+  } catch (err) {
+    r = { ok: false, error: err.message };
+  }
+  return ContentService.createTextOutput(JSON.stringify(r))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------- utilidades de hoja y concurrencia ---------- */
+function conBloqueo(fn) {
+  const lock = LockService.getScriptLock();
+  const ok = lock.tryLock(20000);
+  if (!ok) throw new Error('El sistema está ocupado procesando otra solicitud. Intenta nuevamente.');
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+const hoja = n => SpreadsheetApp.getActive().getSheetByName(n);
+
+function esEjemplo(id) {
+  return String(id || '').trim().toUpperCase().indexOf('EJ') === 0;
+}
+
+function normalizarFechaISO(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return '';
+    if (typeof Utilities !== 'undefined' && typeof Utilities.formatDate === 'function') {
+      return Utilities.formatDate(val, 'America/Mexico_City', 'yyyy-MM-dd');
+    }
+    const y = val.getFullYear();
+    const m = ('0' + (val.getMonth() + 1)).slice(-2);
+    const d = ('0' + val.getDate()).slice(-2);
+    return y + '-' + m + '-' + d;
+  }
+  const s = String(val).trim();
+  const match = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (match) return match[1];
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) return normalizarFechaISO(parsed);
+  return s;
+}
+
+function fechaHoyISO() {
+  return normalizarFechaISO(new Date());
+}
+
+function fechaHoraActualISO() {
+  const ahora = new Date();
+  if (typeof Utilities !== 'undefined' && typeof Utilities.formatDate === 'function') {
+    return Utilities.formatDate(ahora, 'America/Mexico_City', 'yyyy-MM-dd HH:mm:ss');
+  }
+  const y = ahora.getFullYear();
+  const m = ('0' + (ahora.getMonth() + 1)).slice(-2);
+  const d = ('0' + ahora.getDate()).slice(-2);
+  const hh = ('0' + ahora.getHours()).slice(-2);
+  const mm = ('0' + ahora.getMinutes()).slice(-2);
+  const ss = ('0' + ahora.getSeconds()).slice(-2);
+  return y + '-' + m + '-' + d + ' ' + hh + ':' + mm + ':' + ss;
+}
+
+/* ---------- AVISOS, CHAT INTERNO Y NOTIFICACIONES ---------- */
+const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'expediente', 'evaluaciones', 'disciplina'];
+
+function parsearDestinatarios(destStr) {
+  if (Array.isArray(destStr)) {
+    const vistosArr = {};
+    return destStr.map(s => String(s || '').trim()).filter(s => s && !vistosArr[s.toLowerCase()] && (vistosArr[s.toLowerCase()] = true));
+  }
+  const vistos = {};
+  return String(destStr || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => s && !vistos[s.toLowerCase()] && (vistos[s.toLowerCase()] = true));
+}
+
+function parsearEnterados(rawJson) {
+  if (!rawJson) return [];
+  if (Array.isArray(rawJson)) return rawJson;
+  try {
+    const arr = JSON.parse(String(rawJson));
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function destinatarioCoincideUsuario(tokens, usuario) {
+  if (!tokens || !tokens.length || !usuario) return false;
+  const rolLower = String(usuario.rol || '').trim().toLowerCase();
+  const idLower = String(usuario.id_usuario || usuario.id || '').trim().toLowerCase();
+  return tokens.some(tok => {
+    const t = String(tok || '').trim().toLowerCase();
+    if (!t) return false;
+    if (t === 'todos') return true;
+    if (t === 'coordinacion') return ADMIN_ROLES.includes(usuario.rol);
+    if (t === 'residentes') return RESIDENTE_ROLES.includes(usuario.rol);
+    if (t === 'adjuntos') return rolLower === 'adjunto';
+    if (t === rolLower) return true;
+    if (idLower && t === idLower) return true;
+    return false;
+  });
+}
+
+function usuarioPuedeVerAviso(aviso, usuario) {
+  if (!aviso || !usuario) return false;
+  const uid = String(usuario.id_usuario || usuario.id || '');
+  if (String(aviso.id_autor || '') === uid) return true;
+  const tokens = parsearDestinatarios(aviso.destinatario);
+  return destinatarioCoincideUsuario(tokens, usuario);
+}
+
+function resolverDestinatariosConfirmacion(destStr, usuariosActivos, idAutor) {
+  const tokens = parsearDestinatarios(destStr);
+  const autorStr = String(idAutor || '').trim();
+  return (usuariosActivos || []).filter(usr => {
+    const uid = String(usr.id_usuario || usr.id || '').trim();
+    if (autorStr && autorStr !== 'SISTEMA' && uid === autorStr) return false;
+    return destinatarioCoincideUsuario(tokens, usr);
+  });
+}
+
+function formatearEtiquetaDestinatario(destStr, mapaUsuarios) {
+  const tokens = parsearDestinatarios(destStr);
+  if (!tokens.length) return 'General';
+  const mapaEtq = {
+    todos: 'Todos',
+    coordinacion: 'Coordinación (Titular y Adjuntos)',
+    titular: 'Profesor Titular',
+    adjunto: 'Profesores Adjuntos',
+    adjuntos: 'Profesores Adjuntos',
+    residentes: 'Residentes (R1–R3)',
+    r1: 'R1',
+    r2: 'R2',
+    r3: 'R3',
+    rotante: 'Rotantes'
+  };
+  return tokens.map(t => {
+    const tl = t.toLowerCase();
+    if (mapaEtq[tl]) return mapaEtq[tl];
+    const u = mapaUsuarios && mapaUsuarios[t];
+    return u ? u.nombre : t;
+  }).join(', ');
+}
+
+function normalizarTimestampAviso(a) {
+  const ce = String(a.creado_en || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(ce)) return ce;
+  if (ce) {
+    const d = new Date(ce);
+    if (!isNaN(d.getTime())) {
+      if (typeof Utilities !== 'undefined' && typeof Utilities.formatDate === 'function') {
+        return Utilities.formatDate(d, 'America/Mexico_City', 'yyyy-MM-dd HH:mm:ss');
+      }
+      return normalizarFechaISO(d) + ' 00:00:00';
+    }
+  }
+  const fi = normalizarFechaISO(a.fecha_inicio);
+  return fi ? (fi + ' 00:00:00') : fechaHoraActualISO();
+}
+
+function registrarAvisoSistema(cfg) {
+  try {
+    if (!cfg || !cfg.mensaje) return null;
+    const hAvisos = hoja('Avisos');
+    if (!hAvisos) return null;
+    const hoy = fechaHoyISO();
+    const ahoraTS = fechaHoraActualISO();
+    const idAviso = 'AV' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    const dest = Array.isArray(cfg.destinatario)
+      ? parsearDestinatarios(cfg.destinatario).join(',')
+      : String(cfg.destinatario || 'todos').trim();
+    if (!dest) return null;
+    const modulo = MODULOS_AVISO.includes(cfg.modulo) ? cfg.modulo : 'general';
+    const prioridad = String(cfg.prioridad || 'normal').trim().toLowerCase() === 'urgente' ? 'urgente' : 'normal';
+    const titulo = String(cfg.titulo || '').trim() || String(cfg.mensaje).trim().slice(0, 60);
+    const autorId = String(cfg.id_autor || 'SISTEMA').trim() || 'SISTEMA';
+    const idPadre = String(cfg.id_padre || '').trim();
+
+    hAvisos.appendRow([
+      idAviso,
+      String(cfg.tipo || 'sistema'),
+      dest,
+      titulo,
+      String(cfg.mensaje).trim(),
+      hoy,
+      normalizarFechaISO(cfg.fecha_fin || ''),
+      prioridad,
+      autorId
+    ]);
+    const nuevaFila = hAvisos.getDataRange().getValues().length;
+    actualizar('Avisos', nuevaFila, {
+      modulo: modulo,
+      ref_id: String(cfg.ref_id || ''),
+      creado_en: ahoraTS,
+      enterados_json: '[]',
+      id_padre: idPadre
+    });
+    return { id_aviso: idAviso, creado_en: ahoraTS };
+  } catch (err) {
+    console.error('Error al registrar aviso de sistema: ' + err.message);
+    return null;
+  }
+}
+
+function crearAviso(d) {
+  const u = sesion(d.token);
+  const mensaje = String(d.mensaje || '').trim();
+  if (!mensaje) throw new Error('El mensaje del aviso no puede estar vacío');
+
+  return conBloqueo(() => {
+    const hAvisos = hoja('Avisos');
+    if (!hAvisos) throw new Error('Hoja no encontrada: Avisos');
+    const hoy = fechaHoyISO();
+    const ahoraTS = fechaHoraActualISO();
+    const idPadre = String(d.id_padre || '').trim();
+
+    let tipo = 'manual';
+    let destFinal = '';
+    let titulo = String(d.titulo || '').trim();
+    let modulo = MODULOS_AVISO.includes(d.modulo) ? d.modulo : 'general';
+    let refId = String(d.ref_id || '').trim();
+    let prioridad = String(d.prioridad || 'normal').trim().toLowerCase() === 'urgente' ? 'urgente' : 'normal';
+    let fechaFin = normalizarFechaISO(d.fecha_fin || '');
+    let padre = null;
+
+    if (idPadre) {
+      padre = filas('Avisos').find(x => x.id_aviso === idPadre && !esEjemplo(x.id_aviso));
+      if (!padre) throw new Error('El aviso original no fue encontrado');
+      if (!usuarioPuedeVerAviso(padre, u)) {
+        throw new Error('Sin permiso para responder en este aviso');
+      }
+      tipo = 'respuesta';
+      destFinal = String(padre.destinatario || 'todos').trim();
+      modulo = MODULOS_AVISO.includes(padre.modulo) ? padre.modulo : 'general';
+      refId = String(padre.ref_id || '');
+      prioridad = String(padre.prioridad || 'normal').trim().toLowerCase() === 'urgente' ? 'urgente' : 'normal';
+      titulo = 'Re: ' + String(padre.titulo || 'Aviso').trim();
+      fechaFin = '';
+    } else {
+      const tokens = parsearDestinatarios(d.destinatario);
+      if (!tokens.length) throw new Error('Selecciona al menos un destinatario');
+      destFinal = tokens.join(',');
+      if (!titulo) titulo = mensaje.length > 60 ? mensaje.slice(0, 57) + '…' : mensaje;
+    }
+
+    const idAviso = 'AV' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    hAvisos.appendRow([
+      idAviso,
+      tipo,
+      destFinal,
+      titulo,
+      mensaje,
+      hoy,
+      fechaFin,
+      prioridad,
+      u.id_usuario
+    ]);
+    const nuevaFila = hAvisos.getDataRange().getValues().length;
+    actualizar('Avisos', nuevaFila, {
+      modulo: modulo,
+      ref_id: refId,
+      creado_en: ahoraTS,
+      enterados_json: '[]',
+      id_padre: idPadre
+    });
+
+    if (d.enviar_correo === true) {
+      const usuariosActivos = filas('Usuarios').filter(x => !esEjemplo(x.id_usuario) && x.estado === 'activo' && x.correo);
+      const tokens = parsearDestinatarios(destFinal);
+      const destinatariosMail = usuariosActivos.filter(usr => {
+        if (usr.id_usuario === u.id_usuario) return false;
+        if (padre && padre.id_autor && padre.id_autor !== 'SISTEMA' && usr.id_usuario === padre.id_autor) return true;
+        return destinatarioCoincideUsuario(tokens, usr);
+      });
+      const vistosMail = {};
+      const correos = destinatariosMail
+        .map(usr => String(usr.correo || '').trim().toLowerCase())
+        .filter(c => c && !vistosMail[c] && (vistosMail[c] = true));
+
+      if (correos.length) {
+        const mapaUsr = {};
+        usuariosActivos.forEach(usr => { mapaUsr[usr.id_usuario] = usr; });
+        const destEtq = formatearEtiquetaDestinatario(destFinal, mapaUsr);
+        const modEtqMap = {
+          general: 'General', clases: 'Clases', guardias: 'Guardias',
+          solic: 'Solicitudes', expediente: 'Expedientes',
+          evaluaciones: 'Evaluaciones', disciplina: 'Disciplina'
+        };
+        const asuntoMail = (prioridad === 'urgente' ? '[URGENTE] ' : '') + titulo;
+        avisar(
+          correos,
+          asuntoMail,
+          u.nombre + ' (' + u.rol + ') envió un aviso en el Tablero:\n\n' + mensaje,
+          {
+            htmlCfg: {
+              insignia: idPadre ? 'Respuesta en aviso' : (prioridad === 'urgente' ? 'Aviso urgente' : 'Aviso interno'),
+              tipoInsignia: prioridad === 'urgente' ? 'bad' : 'navy',
+              titulo: titulo,
+              cuerpo: mensaje,
+              detalles: [
+                ['Remitente', u.nombre + ' (' + u.rol + ')'],
+                ['Para', destEtq],
+                ['Apartado', modEtqMap[modulo] || 'General'],
+                ['Fecha y hora', ahoraTS]
+              ],
+              nota: 'Ingresa al apartado Avisos del Tablero para confirmar de enterado o responder.'
+            }
+          }
+        );
+      }
+    }
+
+    return {
+      id_aviso: idAviso,
+      creado_en: ahoraTS,
+      mensaje: idPadre ? 'Respuesta enviada.' : 'Aviso enviado correctamente.'
+    };
+  });
+}
+
+function confirmarEnterado(d) {
+  const u = sesion(d.token);
+  if (!d.id_aviso) throw new Error('ID de aviso requerido');
+
+  return conBloqueo(() => {
+    const av = filas('Avisos').find(x => x.id_aviso === d.id_aviso && !esEjemplo(x.id_aviso));
+    if (!av) throw new Error('Aviso no encontrado');
+    if (!usuarioPuedeVerAviso(av, u)) {
+      throw new Error('Sin permiso para confirmar este aviso');
+    }
+
+    const enterados = parsearEnterados(av.enterados_json);
+    const ya = enterados.find(e => e.id === u.id_usuario);
+    if (ya) {
+      return {
+        id_aviso: av.id_aviso,
+        ya_confirmado: true,
+        fecha: ya.fecha,
+        enterados: enterados,
+        mensaje: 'Ya habías confirmado de enterado.'
+      };
+    }
+
+    const ahoraTS = fechaHoraActualISO();
+    enterados.push({
+      id: u.id_usuario,
+      nombre: u.nombre,
+      rol: u.rol,
+      fecha: ahoraTS
+    });
+    actualizar('Avisos', av._fila, { enterados_json: JSON.stringify(enterados) });
+
+    return {
+      id_aviso: av.id_aviso,
+      ya_confirmado: false,
+      fecha: ahoraTS,
+      enterados: enterados,
+      mensaje: 'Confirmación de enterado registrada.'
+    };
+  });
+}
+
+function eliminarAviso(d) {
+  const u = sesion(d.token);
+  if (!d.id_aviso) throw new Error('ID de aviso requerido');
+
+  return conBloqueo(() => {
+    const todos = filas('Avisos').filter(x => !esEjemplo(x.id_aviso));
+    const av = todos.find(x => x.id_aviso === d.id_aviso);
+    if (!av) throw new Error('Aviso no encontrado');
+    if (av.id_autor !== u.id_usuario && !tienePermisoTitular(u)) {
+      throw new Error('Solo el autor o el profesor titular pueden eliminar este aviso');
+    }
+    const aBorrar = todos
+      .filter(x => x.id_aviso === av.id_aviso || String(x.id_padre || '') === av.id_aviso)
+      .sort((a, b) => b._fila - a._fila);
+    const hAvisos = hoja('Avisos');
+    aBorrar.forEach(item => hAvisos.deleteRow(item._fila));
+    return { mensaje: 'Aviso eliminado correctamente.', eliminados: aBorrar.length };
+  });
+}
+
+function restarDiasISO(isoStr, dias) {
+  const m = String(isoStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) - dias);
+  const y = dt.getFullYear();
+  const mo = ('0' + (dt.getMonth() + 1)).slice(-2);
+  const d = ('0' + dt.getDate()).slice(-2);
+  return y + '-' + mo + '-' + d;
+}
+
+function filas(n) {
+  const hSheet = hoja(n);
+  if (!hSheet) throw new Error('Hoja no encontrada: ' + n);
+  const v = hSheet.getDataRange().getValues();
+  if (v.length <= 1) return [];
+  const h = v.shift();
+  return v.map((f, i) => Object.assign({ _fila: i + 2 }, ...h.map((c, j) => ({ [c]: f[j] }))));
+}
+
+function actualizar(n, fila, campos) {
+  const hSheet = hoja(n);
+  let h = hSheet.getRange(1, 1, 1, hSheet.getLastColumn()).getValues()[0];
+  Object.keys(campos).forEach(k => {
+    let idx = h.indexOf(k);
+    if (idx === -1) {
+      const newCol = hSheet.getLastColumn() + 1;
+      hSheet.getRange(1, newCol).setValue(k);
+      h.push(k);
+      idx = newCol - 1;
+    }
+    hSheet.getRange(fila, idx + 1).setValue(campos[k]);
+  });
+}
+
+function hash(p, sal) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + p)
+    .map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+}
+
+function validarPass(p) {
+  if (!p || p.length < 8 || !/\d/.test(p) || !/[A-Za-z]/.test(p)) {
+    throw new Error('La contraseña requiere 8 caracteres, letras y números');
+  }
+}
+
+function porCorreo(c) {
+  const busq = String(c || '').trim().toLowerCase();
+  return filas('Usuarios').find(u => String(u.correo).trim().toLowerCase() === busq);
+}
+
+function invalidarSesiones(id_usuario) {
+  const sesiones = filas('Sesiones').filter(s => s.id_usuario === id_usuario);
+  sesiones.reverse().forEach(s => hoja('Sesiones').deleteRow(s._fila));
+}
+
+function sesion(token) {
+  if (!token) throw new Error('Token requerido');
+  const ahora = new Date();
+  const s = filas('Sesiones').find(x => x.token === token && new Date(x.expira) > ahora);
+  const u = s && filas('Usuarios').find(x => x.id_usuario === s.id_usuario);
+  if (!u || u.estado !== 'activo') throw new Error('Sesión no válida');
+  return u;
+}
+
+function admin(token) {
+  const u = sesion(token);
+  if (!ADMIN_ROLES.includes(u.rol)) throw new Error('Sin permiso');
+  return u;
+}
+
+function tienePermisoTitular(u) {
+  if (!u) return false;
+  if (u.rol === 'titular') return true;
+  return u.rol === 'adjunto' && String(u.permiso_titular || '').trim().toLowerCase() === 'sí';
+}
+
+function exigirPermisoTitular(token) {
+  const u = sesion(token);
+  if (!tienePermisoTitular(u)) throw new Error('Esta acción requiere permisos de profesor titular');
+  return u;
+}
+
+function escHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function correosCoordinacion() {
+  const vistos = {};
+  return filas('Usuarios')
+    .filter(u => ADMIN_ROLES.includes(u.rol) && u.estado === 'activo' && u.correo)
+    .map(u => String(u.correo).trim().toLowerCase())
+    .filter(c => c && !vistos[c] && (vistos[c] = true));
+}
+
+function construirCorreoHTML(cfg) {
+  const badgeMap = {
+    ok: { bg: '#D6F0E8', ink: '#0F7560', bd: '#9CD9C6' },
+    bad: { bg: '#FCE4E0', ink: '#C13027', bd: '#F2B5AC' },
+    warn: { bg: '#FDF3D6', ink: '#936518', bd: '#E8C060' },
+    navy: { bg: '#E8EFF9', ink: '#0B2A63', bd: '#C5D6F0' }
+  };
+  const bStyle = badgeMap[cfg.tipoInsignia || 'navy'] || badgeMap.navy;
+
+  let bannerPrueba = '';
+  if (cfg.pruebaPara) {
+    bannerPrueba = '<div style="background:#FDF3D6;border:1px solid #D4A63A;border-radius:10px;padding:10px 14px;margin-bottom:18px;font-size:12px;color:#7A5214;line-height:1.5">'
+      + '<strong style="display:block;margin-bottom:2px">MODO PRUEBAS ACTIVO</strong>'
+      + '<span><strong>Para (real):</strong> ' + escHtml(cfg.pruebaPara) + '</span>'
+      + (cfg.pruebaCc ? '<br><span><strong>Con copia (CC real):</strong> ' + escHtml(cfg.pruebaCc) + '</span>' : '')
+      + '</div>';
+  }
+
+  let bloqueCodigo = '';
+  if (cfg.codigo) {
+    bloqueCodigo = '<div style="margin:20px 0;padding:18px;background:#F4F7FC;border:1.5px solid #D4A63A;border-radius:12px;text-align:center">'
+      + '<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#566A87;margin-bottom:6px">Código de verificación</div>'
+      + '<div style="font-family:Consolas,Menlo,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#0B2A63">' + escHtml(cfg.codigo) + '</div>'
+      + '<div style="font-size:12px;color:#566A87;margin-top:6px">Vigente durante ' + COD_MIN + ' minutos · Uso único</div>'
+      + '</div>';
+  }
+
+  let tablaDetalles = '';
+  if (cfg.detalles && cfg.detalles.length) {
+    const filasHtml = cfg.detalles.map(d =>
+      '<tr>'
+      + '<td style="padding:9px 12px;font-size:12px;font-weight:700;color:#566A87;border-bottom:1px solid #E5ECF6;width:36%;vertical-align:top">' + escHtml(d[0]) + '</td>'
+      + '<td style="padding:9px 12px;font-size:13px;font-weight:600;color:#0C1B3A;border-bottom:1px solid #E5ECF6;vertical-align:top">' + escHtml(d[1]) + '</td>'
+      + '</tr>'
+    ).join('');
+    tablaDetalles = '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;border:1px solid #D6E0F0;border-radius:10px;border-collapse:separate;overflow:hidden;background:#F8FAFD">'
+      + filasHtml + '</table>';
+  }
+
+  const parrafos = String(cfg.cuerpo || '').split('\n').filter(Boolean)
+    .map(p => '<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#243554">' + escHtml(p) + '</p>').join('');
+
+  return '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:#F4F7FC;font-family:\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif">'
+    + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F7FC;padding:28px 14px">'
+    + '<tr><td align="center">'
+    + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #D6E0F0;box-shadow:0 8px 24px rgba(11,42,99,0.08)">'
+    + '<tr><td style="height:4px;background:linear-gradient(90deg,#B8892B 0%,#E8C060 50%,#B8892B 100%)"></td></tr>'
+    + '<tr><td style="background:linear-gradient(135deg,#0B2A63 0%,#133B82 100%);padding:24px 28px;color:#FFFFFF">'
+    + '<div style="display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,0.12);border:1px solid rgba(232,192,96,0.5);font-size:11px;font-weight:700;letter-spacing:0.6px;color:#FFFFFF;margin-bottom:10px">HOSPITAL REGIONAL ISSSTE LEÓN</div>'
+    + '<div style="font-size:20px;font-weight:800;line-height:1.25;color:#FFFFFF">Especialidad Médica de <span style="color:#E8C060">Calidad de la Atención Clínica</span></div>'
+    + '<div style="font-size:12px;color:rgba(255,255,255,0.78);margin-top:4px">Tablero de control y seguimiento académico, clínico y operativo</div>'
+    + '</td></tr>'
+    + '<tr><td style="padding:26px 28px 22px">'
+    + bannerPrueba
+    + (cfg.insignia ? '<div style="display:inline-block;padding:4px 11px;border-radius:99px;background:' + bStyle.bg + ';color:' + bStyle.ink + ';border:1px solid ' + bStyle.bd + ';font-size:11px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px">' + escHtml(cfg.insignia) + '</div>' : '')
+    + '<h1 style="margin:0 0 12px;font-size:19px;line-height:1.3;color:#0B2A63;font-weight:800">' + escHtml(cfg.titulo || 'Notificación del Tablero') + '</h1>'
+    + parrafos
+    + bloqueCodigo
+    + tablaDetalles
+    + (cfg.nota ? '<p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#566A87">' + escHtml(cfg.nota) + '</p>' : '')
+    + '</td></tr>'
+    + '<tr><td style="padding:16px 28px;background:#F8FAFD;border-top:1px solid #E5ECF6;font-size:11.5px;color:#566A87;line-height:1.5">'
+    + '<strong style="color:#0B2A63">Coordinación de Calidad · ISSSTE León, Guanajuato</strong><br>'
+    + 'Mensaje automático generado por el Tablero de Control de la Especialidad.'
+    + '</td></tr>'
+    + '</table></td></tr></table></body></html>';
+}
+
+function avisar(correo, asunto, msg, opciones) {
+  try {
+    const opts = opciones || {};
+    const toArr = Array.isArray(correo) ? correo.filter(Boolean) : [correo].filter(Boolean);
+    const toReal = toArr.join(', ');
+    if (!toReal) return;
+
+    const ccArr = Array.isArray(opts.cc) ? opts.cc.filter(Boolean) : (opts.cc ? [opts.cc] : []);
+    const toSet = {};
+    toArr.forEach(c => { toSet[String(c).trim().toLowerCase()] = true; });
+    const ccRealArr = ccArr.filter(c => !toSet[String(c).trim().toLowerCase()]);
+    const ccReal = ccRealArr.join(', ');
+
+    const destino = CORREO_PRUEBAS ? CORREO_PRUEBAS : toReal;
+    const asuntoFinal = CORREO_PRUEBAS ? '[PRUEBA] ' + asunto : asunto;
+    const cuerpoTexto = CORREO_PRUEBAS
+      ? '[MODO PRUEBAS · Para: ' + toReal + (ccReal ? ' · CC: ' + ccReal : '') + ']\n\n' + msg
+      : msg;
+
+    const htmlCfg = Object.assign({
+      titulo: asunto,
+      cuerpo: msg
+    }, opts.htmlCfg || {}, CORREO_PRUEBAS ? { pruebaPara: toReal, pruebaCc: ccReal } : {});
+    const htmlBody = construirCorreoHTML(htmlCfg);
+
+    const payload = {
+      to: destino,
+      subject: asuntoFinal,
+      body: cuerpoTexto,
+      htmlBody: htmlBody,
+      name: 'Tablero · Calidad ISSSTE León'
+    };
+    if (!CORREO_PRUEBAS && ccReal) payload.cc = ccReal;
+
+    MailApp.sendEmail(payload);
+  } catch (err) {
+    console.error('Error al enviar correo a ' + correo + ': ' + err.message);
+  }
+}
+
+/* Control de fuerza bruta mediante CacheService */
+function registrarFallo(prefijo, clave) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const k = prefijo + '_' + String(clave).trim().toLowerCase();
+    const fallos = parseInt(cache.get(k) || '0', 10) + 1;
+    cache.put(k, String(fallos), BLOQUEO_MIN * 60);
+    return fallos;
+  } catch (e) {
+    return 1;
+  }
+}
+
+function verificarBloqueo(prefijo, clave, maxFallos, mensajeError) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const k = prefijo + '_' + String(clave).trim().toLowerCase();
+    const fallos = parseInt(cache.get(k) || '0', 10);
+    if (fallos >= maxFallos) throw new Error(mensajeError);
+  } catch (e) {
+    if (e.message === mensajeError) throw e;
+  }
+}
+
+function limpiarFallos(prefijo, clave) {
+  try {
+    const cache = CacheService.getScriptCache();
+    cache.remove(prefijo + '_' + String(clave).trim().toLowerCase());
+  } catch (e) {}
+}
+
+/* ---------- acceso ---------- */
+function solicitarAcceso(d) {
+  if (!d.nombre || !d.correo || !d.rol) throw new Error('Faltan datos');
+  const rol = String(d.rol).trim();
+  if (!['R1', 'R2', 'R3', 'rotante'].includes(rol)) throw new Error('Rol no permitido en solicitud');
+  validarPass(d.password);
+
+  return conBloqueo(() => {
+    if (porCorreo(d.correo)) throw new Error('Este correo ya tiene una solicitud o cuenta');
+    const sal = Utilities.getUuid();
+    const idNuevo = 'U' + Date.now() + '-' + sal.slice(0, 4);
+    hoja('Usuarios').appendRow([
+      idNuevo,
+      String(d.nombre).trim(),
+      String(d.correo).trim().toLowerCase(),
+      String(d.telefono || '').trim(),
+      rol,
+      String(d.grado || rol).trim(),
+      'pendiente',
+      hash(d.password, sal),
+      sal,
+      new Date(),
+      '',
+      '',
+      ''
+    ]);
+
+    const correoSolic = String(d.correo).trim().toLowerCase();
+    const admins = correosCoordinacion();
+    const asuntoAcc = 'Nueva solicitud de acceso · ' + String(d.nombre).trim();
+    const msgAcc = String(d.nombre).trim() + ' (' + rol + ') solicita acceso al Tablero de Control. Ingresa al apartado de Solicitudes para aprobar o rechazar el registro.';
+    avisar(admins.length ? admins : [correoSolic], asuntoAcc, msgAcc, {
+      htmlCfg: {
+        insignia: 'Acceso pendiente',
+        tipoInsignia: 'warn',
+        titulo: 'Nueva solicitud de acceso al tablero',
+        cuerpo: 'Un integrante ha solicitado registro en el Tablero de Control. Cualquier integrante de la coordinación (Titular o Adjuntos) puede autorizar o rechazar la solicitud desde el módulo de Solicitudes.',
+        detalles: [
+          ['Solicitante', String(d.nombre).trim()],
+          ['Correo', correoSolic],
+          ['Rol solicitado', rol],
+          ['Fecha de solicitud', fechaHoyISO()]
+        ],
+        nota: 'Al resolver la solicitud, el solicitante recibirá confirmación automática con copia al resto de la coordinación.'
+      }
+    });
+
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'solic',
+      ref_id: idNuevo,
+      destinatario: 'coordinacion',
+      titulo: 'Nueva solicitud de acceso: ' + String(d.nombre).trim(),
+      mensaje: String(d.nombre).trim() + ' (' + rol + ') solicitó acceso al tablero. Revisa el apartado de Solicitudes para aprobar o rechazar.',
+      prioridad: 'urgente',
+      id_autor: 'SISTEMA'
+    });
+
+    return 'Solicitud enviada. Recibirás un aviso al ser aprobada.';
+  });
+}
+
+function login(d) {
+  if (!d.correo || !d.password) throw new Error('Faltan credenciales');
+  const correoLimpio = String(d.correo).trim().toLowerCase();
+
+  verificarBloqueo(
+    'login',
+    correoLimpio,
+    MAX_FALLOS_LOGIN,
+    'Demasiados intentos fallidos. Tu cuenta está temporalmente bloqueada por ' + BLOQUEO_MIN + ' minutos.'
+  );
+
+  const u = porCorreo(correoLimpio);
+  if (!u || !u.sal || !u.hash || hash(d.password, u.sal) !== u.hash) {
+    registrarFallo('login', correoLimpio);
+    throw new Error('Correo o contraseña incorrectos');
+  }
+
+  if (u.estado === 'pendiente') throw new Error('Tu solicitud aún está en revisión');
+  if (u.estado !== 'activo') throw new Error('Cuenta sin acceso. Contacta a la coordinación');
+
+  limpiarFallos('login', correoLimpio);
+
+  return conBloqueo(() => {
+    const token = Utilities.getUuid() + Utilities.getUuid();
+    const expira = new Date(Date.now() + SES_HORAS * 3600000);
+    hoja('Sesiones').appendRow([token, u.id_usuario, expira]);
+    return { token, nombre: u.nombre, rol: u.rol, id_usuario: u.id_usuario };
+  });
+}
+
+function logout(d) {
+  if (!d.token) return 'Sesión cerrada';
+  return conBloqueo(() => {
+    const s = filas('Sesiones').find(x => x.token === d.token);
+    if (s) hoja('Sesiones').deleteRow(s._fila);
+    return 'Sesión cerrada';
+  });
+}
+
+function recuperar(d) {
+  const correoLimpio = String(d.correo || '').trim().toLowerCase();
+  if (!correoLimpio) return 'Si el correo está registrado, enviamos un código.';
+
+  const u = porCorreo(correoLimpio);
+  if (u && u.estado === 'activo') {
+    conBloqueo(() => {
+      const cod = String(Math.floor(100000 + Math.random() * 900000));
+      const expira = new Date(Date.now() + COD_MIN * 60000);
+      hoja('Recuperacion').appendRow([u.id_usuario, hash(cod, u.sal), expira]);
+      avisar(
+        u.correo,
+        'Código para restablecer contraseña',
+        'Hola ' + u.nombre + ',\n\nTu código de recuperación es: ' + cod + '\nVence en ' + COD_MIN + ' minutos.',
+        {
+          htmlCfg: {
+            insignia: 'Recuperación de acceso',
+            tipoInsignia: 'navy',
+            titulo: 'Restablece tu contraseña',
+            cuerpo: 'Hola ' + u.nombre + ',\nRecibimos una solicitud para restablecer la contraseña de tu cuenta en el Tablero de Control. Ingresa el siguiente código en la pantalla de acceso:',
+            codigo: cod,
+            nota: 'Si no solicitaste este cambio, puedes ignorar este correo de forma segura; tu contraseña actual no será modificada.'
+          }
+        }
+      );
+    });
+  }
+  return 'Si el correo está registrado, enviamos un código.';
+}
+
+function restablecer(d) {
+  if (!d.correo || !d.codigo || !d.nueva) throw new Error('Faltan datos');
+  const correoLimpio = String(d.correo).trim().toLowerCase();
+  validarPass(d.nueva);
+
+  verificarBloqueo(
+    'restablecer',
+    correoLimpio,
+    5,
+    'Demasiados intentos fallidos con el código. Solicita uno nuevo.'
+  );
+
+  return conBloqueo(() => {
+    const u = porCorreo(correoLimpio);
+    const ahora = new Date();
+    const recs = filas('Recuperacion').filter(x => x.id_usuario === (u && u.id_usuario) && new Date(x.expira) > ahora);
+    const r = recs.length ? recs[recs.length - 1] : null;
+
+    if (!u || !r || r.codigo_hash !== hash(String(d.codigo).trim(), u.sal)) {
+      registrarFallo('restablecer', correoLimpio);
+      throw new Error('Código inválido o vencido');
+    }
+
+    limpiarFallos('restablecer', correoLimpio);
+
+    const nuevaSal = Utilities.getUuid();
+    actualizar('Usuarios', u._fila, { hash: hash(d.nueva, nuevaSal), sal: nuevaSal });
+
+    hoja('Recuperacion').deleteRow(r._fila);
+    invalidarSesiones(u.id_usuario);
+
+    return 'Contraseña actualizada. Inicia sesión nuevamente.';
+  });
+}
+
+function cambiarPassword(d) {
+  const u = sesion(d.token);
+  if (!d.actual || !d.nueva) throw new Error('Faltan datos');
+  if (hash(d.actual, u.sal) !== u.hash) throw new Error('La contraseña actual no coincide');
+  validarPass(d.nueva);
+
+  return conBloqueo(() => {
+    const nuevaSal = Utilities.getUuid();
+    actualizar('Usuarios', u._fila, { hash: hash(d.nueva, nuevaSal), sal: nuevaSal });
+    invalidarSesiones(u.id_usuario);
+    const nuevoToken = Utilities.getUuid() + Utilities.getUuid();
+    const expira = new Date(Date.now() + SES_HORAS * 3600000);
+    hoja('Sesiones').appendRow([nuevoToken, u.id_usuario, expira]);
+
+    return { mensaje: 'Contraseña actualizada con éxito', nuevoToken };
+  });
+}
+
+/* ---------- administración (titular y adjuntos) ---------- */
+function listarUsuarios(d) {
+  admin(d.token);
+  return filas('Usuarios').map(u => ({
+    id: u.id_usuario,
+    nombre: u.nombre,
+    correo: u.correo,
+    telefono: u.telefono,
+    rol: u.rol,
+    grado: u.grado,
+    estado: u.estado,
+    fecha_solicitud: u.fecha_solicitud
+  }));
+}
+
+function resolverSolicitud(d) {
+  const a = admin(d.token);
+  return conBloqueo(() => {
+    const u = filas('Usuarios').find(x => x.id_usuario === d.id && x.estado === 'pendiente');
+    if (!u) throw new Error('Solicitud no encontrada');
+    const ok = d.aprobar === true;
+    actualizar('Usuarios', u._fila, {
+      estado: ok ? 'activo' : 'rechazado',
+      fecha_resolucion: new Date(),
+      id_aprueba: a.id_usuario
+    });
+
+    const ccCoord = correosCoordinacion();
+    avisar(
+      u.correo,
+      ok ? 'Acceso aprobado · Tablero de Especialidad' : 'Solicitud no aprobada · Tablero de Especialidad',
+      ok
+        ? 'Hola ' + u.nombre + ',\n\nTu solicitud de acceso al Tablero de Calidad ha sido aprobada con el rol de ' + u.rol + ' por ' + a.nombre + '.\nYa puedes iniciar sesión con tu correo y contraseña.'
+        : 'Hola ' + u.nombre + ',\n\nTu solicitud de acceso no fue aprobada por la coordinación (' + a.nombre + '). Para mayores informes comunícate con la coordinación de la especialidad.',
+      {
+        cc: ccCoord,
+        htmlCfg: {
+          insignia: ok ? 'Acceso aprobado' : 'Solicitud rechazada',
+          tipoInsignia: ok ? 'ok' : 'bad',
+          titulo: ok ? 'Bienvenido al Tablero de Control' : 'Solicitud de acceso no aprobada',
+          cuerpo: ok
+            ? 'Hola ' + u.nombre + ',\nTu solicitud de acceso al Tablero de Control de la Especialidad ha sido autorizada. Ya puedes iniciar sesión con tu correo y la contraseña que registraste.'
+            : 'Hola ' + u.nombre + ',\nTu solicitud de registro en el Tablero de Control no fue aprobada en esta ocasión. Si consideras que se trata de un error, acércate a la Coordinación de Calidad.',
+          detalles: [
+            ['Nombre', u.nombre],
+            ['Correo', u.correo],
+            ['Rol', u.rol],
+            ['Resolución', ok ? 'Aprobada' : 'No aprobada'],
+            ['Resuelto por', a.nombre]
+          ]
+        }
+      }
+    );
+
+    return ok ? 'Usuario aprobado con éxito' : 'Solicitud rechazada';
+  });
+}
+
+function darDeBaja(d) {
+  const a = admin(d.token);
+  return conBloqueo(() => {
+    const u = filas('Usuarios').find(x => x.id_usuario === d.id);
+    if (!u) throw new Error('Usuario no encontrado');
+    if (u.id_usuario === a.id_usuario) throw new Error('No puedes darte de baja a ti mismo');
+    if (u.rol === 'titular') throw new Error('No se puede dar de baja al profesor titular');
+    if (u.rol === 'adjunto' && !tienePermisoTitular(a)) throw new Error('Solo el titular (o un adjunto con permisos de titular) puede dar de baja a un profesor adjunto');
+
+    actualizar('Usuarios', u._fila, { estado: 'baja', fecha_baja: fechaHoyISO(), permiso_titular: '' });
+    invalidarSesiones(u.id_usuario);
+
+    return 'Usuario dado de baja y acceso revocado. Su historial y documentos se conservaron intactos.';
+  });
+}
+
+function reactivar(d) {
+  const a = admin(d.token);
+  return conBloqueo(() => {
+    const u = filas('Usuarios').find(x => x.id_usuario === d.id && x.estado === 'baja');
+    if (!u) throw new Error('Usuario no encontrado o no está en baja');
+    if (u.rol === 'adjunto' && !tienePermisoTitular(a)) throw new Error('Solo el titular (o un adjunto con permisos de titular) puede reactivar a un profesor adjunto');
+    actualizar('Usuarios', u._fila, { estado: 'activo', fecha_baja: '' });
+    return 'Acceso reactivado correctamente';
+  });
+}
+
+function crearProfesorAdjunto(d) {
+  const actor = exigirPermisoTitular(d.token);
+  const nombre = String(d.nombre || '').trim();
+  const correo = String(d.correo || '').trim().toLowerCase();
+  const telefono = String(d.telefono || '').trim();
+  const permisoTit = (d.permiso_titular === true || String(d.permiso_titular || '').toLowerCase() === 'sí') ? 'sí' : '';
+  if (!nombre || !correo) throw new Error('Nombre y correo son obligatorios');
+  validarPass(d.password);
+
+  return conBloqueo(() => {
+    if (porCorreo(correo)) throw new Error('Ya existe una cuenta registrada con ese correo');
+    const sal = Utilities.getUuid();
+    const idNuevo = 'U' + Date.now() + '-' + sal.slice(0, 4);
+    const hSheet = hoja('Usuarios');
+    hSheet.appendRow([
+      idNuevo,
+      nombre,
+      correo,
+      telefono,
+      'adjunto',
+      'Adjunto',
+      'activo',
+      hash(d.password, sal),
+      sal,
+      new Date(),
+      new Date(),
+      actor.id_usuario,
+      ''
+    ]);
+    const nuevaFila = hSheet.getDataRange().getValues().length;
+    if (permisoTit) {
+      actualizar('Usuarios', nuevaFila, { permiso_titular: 'sí' });
+    }
+    const msg = 'Hola ' + nombre + ',\n\n'
+      + 'Has sido dado de alta como Profesor Adjunto en el Tablero de Control de la Especialidad en Calidad de la Atención Clínica.'
+      + (permisoTit ? '\nAdemás, se te han otorgado permisos de Profesor Titular para suplencia y coordinación.' : '');
+    avisar(correo, 'Alta como Profesor Adjunto · Tablero de Residencia', msg, {
+      cc: correosCoordinacion(),
+      htmlCfg: {
+        insignia: permisoTit ? 'Adjunto · Permisos de Titular' : 'Profesor Adjunto',
+        colorInsignia: 'green',
+        titulo: 'Bienvenido a la Coordinación del Tablero',
+        cuerpo: msg,
+        detalles: [
+          ['Nombre', nombre],
+          ['Correo de acceso', correo],
+          ['Rol asignado', permisoTit ? 'Profesor Adjunto (con permisos de Titular)' : 'Profesor Adjunto'],
+          ['Dado de alta por', actor.nombre]
+        ],
+        nota: 'Inicia sesión con tu correo y la contraseña temporal proporcionada por el titular.'
+      }
+    });
+    return { mensaje: 'Profesor adjunto dado de alta correctamente.', id: idNuevo };
+  });
+}
+
+function togglePermisoTitular(d) {
+  const actor = exigirPermisoTitular(d.token);
+  if (!d.id_usuario) throw new Error('ID de usuario requerido');
+  return conBloqueo(() => {
+    const u = filas('Usuarios').find(x => x.id_usuario === d.id_usuario);
+    if (!u) throw new Error('Usuario no encontrado');
+    if (u.rol !== 'adjunto') throw new Error('Los permisos de suplencia de titular solo se asignan a profesores adjuntos');
+    if (u.id_usuario === actor.id_usuario) throw new Error('No puedes modificar tus propios permisos de titular');
+    const otorgar = d.otorgar === true || String(d.otorgar || '').toLowerCase() === 'sí';
+    actualizar('Usuarios', u._fila, { permiso_titular: otorgar ? 'sí' : '' });
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'expediente',
+      ref_id: u.id_usuario,
+      destinatario: u.id_usuario,
+      titulo: otorgar ? 'Permisos de Profesor Titular asignados' : 'Permisos de Profesor Titular revocados',
+      mensaje: otorgar
+        ? actor.nombre + ' te otorgó permisos de Profesor Titular para suplencia y gestión completa de coordinación.'
+        : actor.nombre + ' revocó tus permisos de suplencia de Profesor Titular.',
+      prioridad: 'normal',
+      id_autor: actor.id_usuario
+    });
+    return {
+      mensaje: otorgar ? 'Permisos de Titular otorgados a ' + u.nombre + '.' : 'Permisos de Titular revocados a ' + u.nombre + '.',
+      permiso_titular: otorgar ? 'sí' : ''
+    };
+  });
+}
+
+/* Purga periódica de sesiones y códigos expirados (ejecutable vía trigger) */
+function purgarVencidos() {
+  return conBloqueo(() => {
+    const ahora = new Date();
+    let purgadosSes = 0, purgadosRec = 0;
+
+    const sVencidas = filas('Sesiones').filter(s => new Date(s.expira) <= ahora);
+    sVencidas.reverse().forEach(s => {
+      hoja('Sesiones').deleteRow(s._fila);
+      purgadosSes++;
+    });
+
+    const rVencidos = filas('Recuperacion').filter(r => new Date(r.expira) <= ahora);
+    rVencidos.reverse().forEach(r => {
+      hoja('Recuperacion').deleteRow(r._fila);
+      purgadosRec++;
+    });
+
+    return { purgadosSes, purgadosRec };
+  });
+}
+
+/* Alta inicial del primer titular */
+function crearTitular(datos) {
+  return conBloqueo(() => {
+    const existente = filas('Usuarios').find(u => u.rol === 'titular' && u.estado === 'activo');
+    if (existente) throw new Error('Ya existe un titular activo en el sistema: ' + existente.nombre);
+
+    const d = datos || {};
+    const nombre = d.nombre || 'Profesor Titular';
+    const correo = (d.correo || 'titular.calidad@gmail.com').trim().toLowerCase();
+    const pass = d.password || 'Cambiar123!';
+    validarPass(pass);
+
+    const sal = Utilities.getUuid();
+    hoja('Usuarios').appendRow([
+      'U' + Date.now() + '-' + sal.slice(0, 4),
+      nombre,
+      correo,
+      d.telefono || '',
+      'titular',
+      'titular',
+      'activo',
+      hash(pass, sal),
+      sal,
+      new Date(),
+      new Date(),
+      'SISTEMA',
+      ''
+    ]);
+
+    return {
+      mensaje: 'Titular creado con éxito',
+      correo: correo,
+      instruccion: 'Inicia sesión inmediatamente y cambia tu contraseña.'
+    };
+  });
+}
+
+function obtenerInfoHojas(d) {
+  admin(d.token);
+  const ss = SpreadsheetApp.getActive();
+  return ss.getSheets().map(s => {
+    const name = s.getName();
+    const lastRow = s.getLastRow();
+    const lastCol = s.getLastColumn();
+    let encabezados = [];
+    if (lastRow >= 1 && lastCol >= 1) {
+      encabezados = s.getRange(1, 1, 1, lastCol).getValues()[0];
+    }
+    return {
+      nombre: name,
+      filas: lastRow,
+      columnas: lastCol,
+      encabezados: encabezados
+    };
+  });
+}
+
+/* ---------- TABLERO PRINCIPAL Y LÓGICA DE NEGOCIO ---------- */
+function obtenerTablero(d) {
+  const u = sesion(d.token);
+  const ahora = new Date();
+  const hoyISO = fechaHoyISO();
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+
+  // Mapa de usuarios para resolver nombres y expedientes (datos sensibles protegidos)
+  const todosUsuarios = filas('Usuarios')
+    .filter(x => !esEjemplo(x.id_usuario))
+    .map(x => {
+      const esPropio = x.id_usuario === u.id_usuario;
+      const base = {
+        id: x.id_usuario,
+        nombre: x.nombre,
+        rol: x.rol,
+        grado: x.grado,
+        correo: x.correo,
+        estado: x.estado,
+        fecha_baja: normalizarFechaISO(x.fecha_baja),
+        permiso_titular: String(x.permiso_titular || '').trim().toLowerCase() === 'sí' ? 'sí' : '',
+        foto_perfil: x.foto_perfil || ''
+      };
+      if (esAdmin || esPropio) {
+        base.telefono = x.telefono || '';
+        base.domicilio = x.domicilio || '';
+        base.contacto_emergencia = x.contacto_emergencia || '';
+        base.tel_emergencia = x.tel_emergencia || '';
+        base.parentesco_emergencia = x.parentesco_emergencia || '';
+      }
+      return base;
+    });
+  const mapaUsuarios = {};
+  todosUsuarios.forEach(x => { mapaUsuarios[x.id] = x; });
+
+  // 1. Avisos, chat interno, notificaciones automáticas e historial de acuses
+  const usuariosActivos = todosUsuarios.filter(x => x.estado === 'activo');
+  const todosAvisosRaw = filas('Avisos').filter(a => !esEjemplo(a.id_aviso));
+  const respuestasPorPadre = {};
+  todosAvisosRaw.forEach(a => {
+    const pid = String(a.id_padre || '').trim();
+    if (!pid) return;
+    if (!respuestasPorPadre[pid]) respuestasPorPadre[pid] = [];
+    const autorInfo = mapaUsuarios[a.id_autor];
+    respuestasPorPadre[pid].push({
+      id_aviso: a.id_aviso,
+      id_padre: pid,
+      mensaje: a.mensaje,
+      id_autor: a.id_autor || 'SISTEMA',
+      nombre_autor: a.id_autor === 'SISTEMA' ? 'Sistema del Tablero' : (autorInfo ? autorInfo.nombre : (a.id_autor || 'Sistema')),
+      rol_autor: a.id_autor === 'SISTEMA' ? 'sistema' : (autorInfo ? autorInfo.rol : ''),
+      foto_autor: autorInfo ? (autorInfo.foto_perfil || '') : '',
+      creado_en: normalizarTimestampAviso(a),
+      es_autor: String(a.id_autor || '') === u.id_usuario
+    });
+  });
+  Object.keys(respuestasPorPadre).forEach(pid => {
+    respuestasPorPadre[pid].sort((x, y) => (x.creado_en < y.creado_en ? -1 : x.creado_en > y.creado_en ? 1 : 0));
+  });
+
+  const avisos = todosAvisosRaw
+    .filter(a => !String(a.id_padre || '').trim() && usuarioPuedeVerAviso(a, u))
+    .map(a => {
+      const ini = normalizarFechaISO(a.fecha_inicio);
+      const fin = normalizarFechaISO(a.fecha_fin);
+      const vig = (!ini || ini <= hoyISO) && (!fin || fin >= hoyISO);
+      const enterados = parsearEnterados(a.enterados_json);
+      const esperados = resolverDestinatariosConfirmacion(a.destinatario, usuariosActivos, a.id_autor);
+      const respuestas = respuestasPorPadre[a.id_aviso] || [];
+      const creadoEn = normalizarTimestampAviso(a);
+      const ultimaAct = respuestas.length ? respuestas[respuestas.length - 1].creado_en : creadoEn;
+      const autorInfo = mapaUsuarios[a.id_autor];
+      const esAutor = String(a.id_autor || '') === u.id_usuario;
+      const tokensDest = parsearDestinatarios(a.destinatario);
+      const soyDest = destinatarioCoincideUsuario(tokensDest, u);
+      const reqMiEnterado = soyDest && !esAutor;
+      const miEnt = enterados.find(e => e.id === u.id_usuario) || null;
+      return {
+        id_aviso: a.id_aviso,
+        tipo: a.tipo || 'general',
+        modulo: MODULOS_AVISO.includes(a.modulo) ? a.modulo : 'general',
+        ref_id: String(a.ref_id || ''),
+        destinatario: a.destinatario,
+        destinatario_label: formatearEtiquetaDestinatario(a.destinatario, mapaUsuarios),
+        titulo: a.titulo,
+        mensaje: a.mensaje,
+        fecha_inicio: ini,
+        fecha_fin: fin,
+        vigente: vig,
+        prioridad: String(a.prioridad || 'normal').trim().toLowerCase() === 'urgente' ? 'urgente' : 'normal',
+        id_autor: a.id_autor || 'SISTEMA',
+        nombre_autor: (!a.id_autor || a.id_autor === 'SISTEMA') ? 'Sistema del Tablero' : (autorInfo ? autorInfo.nombre : a.id_autor),
+        rol_autor: (!a.id_autor || a.id_autor === 'SISTEMA') ? 'sistema' : (autorInfo ? autorInfo.rol : ''),
+        foto_autor: autorInfo ? (autorInfo.foto_perfil || '') : '',
+        creado_en: creadoEn,
+        ultima_actividad: ultimaAct,
+        es_autor: esAutor,
+        requiere_mi_enterado: reqMiEnterado,
+        mi_enterado: miEnt,
+        enterados: enterados,
+        destinatarios_esperados: esperados.map(x => ({ id: x.id, nombre: x.nombre, rol: x.rol })),
+        respuestas: respuestas
+      };
+    })
+    .sort((a, b) => (a.ultima_actividad > b.ultima_actividad ? -1 : a.ultima_actividad < b.ultima_actividad ? 1 : 0));
+
+  const avisosSinEnterado = avisos.filter(a => a.requiere_mi_enterado && !a.mi_enterado).length;
+
+  // 2. Clases con cálculo de plazos 7 y 5 días
+  const todasClases = filas('Clases').filter(c => !esEjemplo(c.id_clase));
+  const clases = todasClases.map(c => {
+    const fechaISO = normalizarFechaISO(c.fecha);
+    const limiteEnvio = restarDiasISO(fechaISO, 7);
+    const limiteRetro = restarDiasISO(fechaISO, 5);
+    const expInfo = mapaUsuarios[c.id_expone];
+    const revInfo = mapaUsuarios[c.id_revisor];
+    return {
+      id: c.id_clase,
+      tema: c.tema,
+      grado: c.grado,
+      fecha: fechaISO,
+      hora: c.hora,
+      id_expone: c.id_expone,
+      id_revisor: c.id_revisor,
+      rol_expone: expInfo ? expInfo.rol : '',
+      nombre_expone: expInfo ? expInfo.nombre : c.id_expone,
+      nombre_revisor: revInfo ? revInfo.nombre : c.id_revisor,
+      estatus: c.estatus,
+      intentos: parseInt(c.intentos_usados || '0', 10),
+      limite_envio: limiteEnvio,
+      limite_retro: limiteRetro,
+      observaciones: c.observaciones || ''
+    };
+  }).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+
+  // 3. Guardias (siempre con fecha YYYY-MM-DD y estatus real de cumplida)
+  const todasGuardias = filas('Guardias').filter(g => !esEjemplo(g.id_guardia));
+  const guardias = todasGuardias.map(g => ({
+    id: g.id_guardia,
+    fecha: normalizarFechaISO(g.fecha),
+    id_usuario: g.id_usuario,
+    nombre: mapaUsuarios[g.id_usuario] ? mapaUsuarios[g.id_usuario].nombre : g.id_usuario,
+    rol_servicio: g.actividades_realizadas,
+    cumplida: String(g.cumplida || 'pendiente').trim().toLowerCase(),
+    observaciones: g.observaciones || ''
+  })).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+
+  const guardiasPorCalificar = guardias.filter(g => g.fecha && g.fecha <= hoyISO && g.cumplida === 'pendiente');
+
+  // 4. Solicitudes
+  const todasSolicitudes = filas('Solicitudes').filter(s => !esEjemplo(s.id_solicitud));
+  const solicitudes = todasSolicitudes.filter(s => esAdmin || s.id_usuario === u.id_usuario).map(s => ({
+    id: s.id_solicitud,
+    id_usuario: s.id_usuario,
+    nombre: mapaUsuarios[s.id_usuario] ? mapaUsuarios[s.id_usuario].nombre : s.id_usuario,
+    tipo: s.tipo,
+    fecha_inicio: normalizarFechaISO(s.fecha_inicio),
+    fecha_fin: normalizarFechaISO(s.fecha_fin),
+    motivo: s.motivo,
+    estatus: s.estatus,
+    comentario: s.comentario
+  }));
+
+  // 5. Expediente: Documentos, Evaluaciones trimestrales, Historial disciplinario, Categorías y Recursos
+  const puedeVerExpediente = esAdmin || ['R1', 'R2', 'R3'].includes(u.rol);
+  const expedienteDocumentos = puedeVerExpediente
+    ? filas('Expediente_documentos')
+        .filter(r => !esEjemplo(r.id_doc) && (esAdmin || r.id_usuario === u.id_usuario))
+        .map(r => ({
+          id: r.id_doc,
+          id_usuario: r.id_usuario,
+          categoria: r.categoria || '',
+          clave_doc: r.clave_doc || '',
+          tipo: r.tipo,
+          titulo: r.titulo,
+          url: r.url,
+          drive_file_id: r.drive_file_id || '',
+          estatus_rev: r.estatus_rev || 'aprobado',
+          comentario_rev: r.comentario_rev || '',
+          revisado_por: r.revisado_por || '',
+          fecha: normalizarFechaISO(r.fecha)
+        }))
+    : [];
+
+  // Resumen de completitud del expediente (documentos obligatorios + datos de contacto/emergencia)
+  const expedienteResumen = {};
+  if (puedeVerExpediente) {
+    const usuariosEval = esAdmin
+      ? todosUsuarios.filter(x => x.estado === 'activo' && RESIDENTE_ROLES.includes(x.rol))
+      : (RESIDENTE_ROLES.includes(u.rol) ? todosUsuarios.filter(x => x.id === u.id_usuario) : []);
+    usuariosEval.forEach(usr => {
+      const docsUsr = expedienteDocumentos.filter(d => d.id_usuario === usr.id);
+      expedienteResumen[usr.id] = evaluarFaltantesExpediente(usr, docsUsr);
+    });
+  }
+
+  const evaluacionesTrimestrales = filas('Evaluaciones_trimestrales')
+    .filter(r => !esEjemplo(r.id_eval) && (esAdmin || r.id_usuario === u.id_usuario))
+    .map(r => ({
+      id: r.id_eval,
+      periodo: r.periodo,
+      grado: r.grado,
+      temas: r.temas || '',
+      fecha_aplicacion: normalizarFechaISO(r.fecha_aplicacion),
+      id_usuario: r.id_usuario,
+      resultado: r.resultado
+    }));
+
+  const historialDisciplinario = puedeVerExpediente
+    ? filas('Historial_disciplinario')
+        .filter(r => !esEjemplo(r.id_registro) && (esAdmin || r.id_usuario === u.id_usuario))
+        .map(r => ({
+          id: r.id_registro,
+          id_usuario: r.id_usuario,
+          fecha: normalizarFechaISO(r.fecha),
+          id_revision: r.id_revision || '',
+          id_categoria: r.id_categoria || '',
+          sancion: r.sancion,
+          numero_en_nivel: r.numero_en_nivel || 1,
+          observacion: r.observacion || '',
+          id_registra: r.id_registra || '',
+          nombre_registra: mapaUsuarios[r.id_registra] ? mapaUsuarios[r.id_registra].nombre : (r.id_registra || '')
+        }))
+    : [];
+
+  const categoriasRetro = filas('Categorias_retro')
+    .filter(r => String(r.id_categoria || '').trim().indexOf('C') === 0)
+    .map(r => ({
+      id: r.id_categoria,
+      categoria: r.categoria,
+      descripcion: r.descripcion,
+      cuenta_para_sancion: r.cuenta_para_sancion,
+      gravedad: r.gravedad
+    }));
+
+  const recursos = filas('Recursos')
+    .filter(r => !esEjemplo(r.id_recurso))
+    .filter(r => esAdmin || String(r.grado_destino || '').toLowerCase() === 'todos' || String(r.grado_destino || '').toLowerCase() === u.rol.toLowerCase())
+    .map(r => ({
+      id: r.id_recurso,
+      tipo: r.tipo,
+      titulo: r.titulo,
+      url: r.url,
+      grado_destino: r.grado_destino
+    }));
+
+  const faltasUsuario = historialDisciplinario.filter(h => h.id_usuario === u.id_usuario && h.sancion === 'llamada de atención').length;
+
+  // 6. Pendientes dinámicos ("Por hacer")
+  const pendientes = [];
+  if (esAdmin && guardiasPorCalificar.length > 0) {
+    pendientes.push({
+      titulo: 'Guardias por calificar: ' + guardiasPorCalificar.length,
+      detalle: 'Guardias pasadas o de hoy pendientes de evaluación (Titular / Adjuntos)',
+      urgente: true,
+      nav_to: 'guardias',
+      guard_filter: 'por_calificar'
+    });
+  }
+
+  clases.forEach(c => {
+    const expEsDocente = ADMIN_ROLES.includes(c.rol_expone);
+    if (!esAdmin && !expEsDocente && c.id_expone === u.id_usuario && (c.estatus === 'programada' || c.estatus === 'corrección')) {
+      pendientes.push({
+        titulo: 'Enviar presentación: ' + c.tema,
+        detalle: 'Entrega límite: ' + (c.estatus === 'programada' ? c.limite_envio : c.limite_retro),
+        urgente: c.estatus === 'corrección' || (c.limite_envio && c.limite_envio <= hoyISO),
+        id_clase: c.id
+      });
+    }
+    if (!expEsDocente && c.id_revisor === u.id_usuario && c.estatus === 'en revisión') {
+      pendientes.push({
+        titulo: 'Dar retroalimentación: ' + c.tema,
+        detalle: 'Fecha límite: ' + c.limite_retro,
+        urgente: true,
+        id_clase: c.id
+      });
+    }
+  });
+
+  if (esAdmin) {
+    const solicPend = solicitudes.filter(s => s.estatus === 'pendiente').length;
+    if (solicPend > 0) {
+      pendientes.push({
+        titulo: 'Solicitudes por resolver: ' + solicPend,
+        detalle: 'Vacaciones e incidencias pendientes de resolución',
+        urgente: false,
+        nav_to: 'solic'
+      });
+    }
+    const usuariosPend = filas('Usuarios').filter(x => x.estado === 'pendiente').length;
+    if (usuariosPend > 0) {
+      pendientes.push({
+        titulo: 'Accesos por autorizar: ' + usuariosPend,
+        detalle: 'Nuevos registros en revisión',
+        urgente: true,
+        nav_to: 'solic'
+      });
+    }
+    const expIncompletos = Object.keys(expedienteResumen).filter(id => !expedienteResumen[id].completo).length;
+    if (expIncompletos > 0) {
+      pendientes.push({
+        titulo: 'Expedientes incompletos: ' + expIncompletos,
+        detalle: 'Residentes con documentos o datos obligatorios faltantes',
+        urgente: false,
+        nav_to: 'expediente'
+      });
+    }
+    const docsPorAutorizar = expedienteDocumentos.filter(d => d.estatus_rev === 'pendiente').length;
+    if (docsPorAutorizar > 0) {
+      pendientes.push({
+        titulo: 'Documentos por autorizar: ' + docsPorAutorizar,
+        detalle: 'Archivos subidos por residentes esperando revisión',
+        urgente: true,
+        nav_to: 'expediente'
+      });
+    }
+  } else if (RESIDENTE_ROLES.includes(u.rol) && expedienteResumen[u.id_usuario] && !expedienteResumen[u.id_usuario].completo) {
+    const resExp = expedienteResumen[u.id_usuario];
+    const partes = [];
+    if (resExp.docs_faltantes.length) partes.push(resExp.docs_faltantes.length + ' documento(s) obligatorio(s)');
+    if (resExp.datos_faltantes.length) partes.push(resExp.datos_faltantes.length + ' dato(s) de contacto/emergencia');
+    pendientes.push({
+      titulo: 'Completar tu expediente',
+      detalle: 'Faltan ' + partes.join(' y '),
+      urgente: true,
+      nav_to: 'expediente'
+    });
+  }
+
+  // 7. Tarjetas de resumen
+  const proxGuardia = guardias.find(g => g.id_usuario === u.id_usuario && g.fecha >= hoyISO);
+  let tarjetas = [];
+  if (esAdmin) {
+    tarjetas = [
+      { valor: clases.filter(c => c.estatus === 'en revisión').length, etiqueta: 'Presentaciones en revisión', nav_to: 'clases' },
+      { valor: guardiasPorCalificar.length, etiqueta: 'Guardias por calificar', nav_to: 'guardias', guard_filter: 'por_calificar' },
+      { valor: solicitudes.filter(s => s.estatus === 'pendiente').length, etiqueta: 'Solicitudes por aprobar', nav_to: 'solic' },
+      { valor: filas('Usuarios').filter(x => x.estado === 'pendiente').length, etiqueta: 'Accesos por autorizar', nav_to: 'solic' }
+    ];
+  } else {
+    const misClasesProx = clases.filter(c => c.id_expone === u.id_usuario && c.estatus !== 'concluida' && c.fecha >= hoyISO).length;
+    tarjetas = [
+      { valor: pendientes.length, etiqueta: 'Mis pendientes' },
+      { valor: proxGuardia ? proxGuardia.fecha : '—', etiqueta: 'Próxima guardia', nav_to: 'guardias' },
+      { valor: u.rol === 'rotante' ? '60 días' : misClasesProx, etiqueta: u.rol === 'rotante' ? 'Duración rotación' : 'Mis próximas clases', nav_to: 'clases' }
+    ];
+  }
+
+  const solicitudesAcceso = esAdmin
+    ? filas('Usuarios')
+        .filter(x => x.estado === 'pendiente')
+        .map(x => ({
+          id: x.id_usuario,
+          nombre: x.nombre,
+          correo: x.correo,
+          rol: x.rol,
+          grado: x.grado,
+          fecha_solicitud: normalizarFechaISO(x.fecha_solicitud)
+        }))
+    : [];
+
+  return {
+    hoy: hoyISO,
+    usuario: {
+      id: u.id_usuario,
+      nombre: u.nombre,
+      rol: u.rol,
+      grado: u.grado,
+      correo: u.correo,
+      permiso_titular: tienePermisoTitular(u) ? 'sí' : '',
+      foto_perfil: u.foto_perfil || ''
+    },
+    avisos: avisos,
+    avisos_sin_enterado: avisosSinEnterado,
+    clases: clases,
+    guardias: guardias,
+    solicitudes: solicitudes,
+    solicitudes_acceso: solicitudesAcceso,
+    pendientes: pendientes,
+    tarjetas: tarjetas,
+    usuarios: todosUsuarios,
+    expediente_documentos: expedienteDocumentos,
+    expediente_resumen: expedienteResumen,
+    catalogo_expediente: CATALOGO_EXPEDIENTE,
+    evaluaciones_trimestrales: evaluacionesTrimestrales,
+    historial_disciplinario: historialDisciplinario,
+    categorias_retro: categoriasRetro,
+    recursos: recursos
+  };
+}
+
+function enviarPresentacion(d) {
+  const u = sesion(d.token);
+  return conBloqueo(() => {
+    const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+    if (!c) throw new Error('Clase no encontrada');
+    if (c.id_expone !== u.id_usuario && !ADMIN_ROLES.includes(u.rol)) {
+      throw new Error('Solo el ponente asignado puede enviar la presentación');
+    }
+    const intentos = parseInt(c.intentos_usados || '0', 10) + 1;
+    actualizar('Clases', c._fila, {
+      estatus: 'en revisión',
+      intentos_usados: intentos
+    });
+
+    const revisor = filas('Usuarios').find(x => x.id_usuario === c.id_revisor);
+    if (revisor && revisor.correo) {
+      avisar(
+        revisor.correo,
+        'Presentación para revisión: ' + c.tema,
+        'Hola ' + revisor.nombre + ',\n\n' + u.nombre + ' ha enviado la presentación del tema "' + c.tema + '" (Intento ' + intentos + '/2).\nPor favor ingresa al tablero para emitir tu retroalimentación antes de la fecha límite.'
+      );
+    }
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'clases',
+      ref_id: c.id_clase,
+      destinatario: c.id_revisor || 'coordinacion',
+      titulo: 'Presentación lista para revisión: ' + c.tema,
+      mensaje: u.nombre + ' envió la presentación de "' + c.tema + '" (Intento ' + intentos + '/2). Requiere revisión y retroalimentación.',
+      prioridad: 'urgente',
+      id_autor: u.id_usuario
+    });
+    return 'Presentación enviada a revisión con éxito.';
+  });
+}
+
+function registrarRetroalimentacion(d) {
+  const u = sesion(d.token);
+  return conBloqueo(() => {
+    const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+    if (!c) throw new Error('Clase no encontrada');
+    if (c.id_revisor !== u.id_usuario && !ADMIN_ROLES.includes(u.rol)) {
+      throw new Error('Solo el asesor/revisor asignado o la coordinación puede emitir retroalimentación');
+    }
+
+    const intentos = parseInt(c.intentos_usados || '1', 10);
+    let nuevoEstatus = 'corrección';
+    if (d.resultado === 'concluida' || d.resultado === 'aprobada') {
+      nuevoEstatus = 'concluida';
+    } else if (intentos >= 2) {
+      nuevoEstatus = 'reasignada';
+    }
+
+    actualizar('Clases', c._fila, {
+      estatus: nuevoEstatus,
+      observaciones: (c.observaciones ? c.observaciones + ' | ' : '') + (d.observaciones || '')
+    });
+
+    hoja('Revisiones').appendRow([
+      'R' + Date.now(),
+      c.id_clase,
+      intentos,
+      u.id_usuario,
+      new Date(),
+      new Date(),
+      new Date(),
+      d.id_categoria || 'C01',
+      d.observaciones || '',
+      d.calificacion || '',
+      nuevoEstatus === 'concluida' ? 'aprobada' : (nuevoEstatus === 'reasignada' ? 'reasignar' : 'corrección')
+    ]);
+
+    const ponente = filas('Usuarios').find(x => x.id_usuario === c.id_expone);
+    if (ponente && ponente.correo) {
+      avisar(
+        ponente.correo,
+        'Retroalimentación registrada: ' + c.tema,
+        'Hola ' + ponente.nombre + ',\n\n' + u.nombre + ' ha registrado la retroalimentación para tu clase "' + c.tema + '".\nEstatus: ' + nuevoEstatus.toUpperCase() + '.\nObservaciones: ' + (d.observaciones || 'Sin observaciones adicionales.')
+      );
+    }
+    const destRetro = [c.id_expone];
+    if (nuevoEstatus === 'reasignada') destRetro.push('coordinacion');
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'clases',
+      ref_id: c.id_clase,
+      destinatario: destRetro.filter(Boolean),
+      titulo: 'Retroalimentación en clase: ' + c.tema + ' (' + nuevoEstatus.toUpperCase() + ')',
+      mensaje: u.nombre + ' registró retroalimentación en "' + c.tema + '" · Estatus: ' + nuevoEstatus.toUpperCase() + (d.observaciones ? ' · ' + d.observaciones : ''),
+      prioridad: nuevoEstatus === 'concluida' ? 'normal' : 'urgente',
+      id_autor: u.id_usuario
+    });
+
+    return {
+      mensaje: 'Retroalimentación registrada correctamente.',
+      estatus: nuevoEstatus
+    };
+  });
+}
+
+function crearSolicitud(d) {
+  const u = sesion(d.token);
+  if (!d.tipo || !d.fecha_inicio || !d.fecha_fin) throw new Error('Faltan campos obligatorios');
+  return conBloqueo(() => {
+    const idSol = 'S' + Date.now();
+    hoja('Solicitudes').appendRow([
+      idSol,
+      u.id_usuario,
+      d.tipo,
+      d.fecha_inicio,
+      d.fecha_fin,
+      d.motivo || '',
+      'pendiente',
+      '',
+      '',
+      ''
+    ]);
+
+    const admins = correosCoordinacion();
+    avisar(
+      admins.length ? admins : [u.correo],
+      'Nueva solicitud de ' + d.tipo + ' · ' + u.nombre,
+      u.nombre + ' (' + u.rol + ') ha solicitado ' + d.tipo + ' del ' + d.fecha_inicio + ' al ' + d.fecha_fin + '.\nMotivo: ' + (d.motivo || 'No especificado'),
+      {
+        htmlCfg: {
+          insignia: 'Nueva solicitud',
+          tipoInsignia: 'warn',
+          titulo: 'Solicitud de ' + d.tipo,
+          cuerpo: u.nombre + ' ha registrado una solicitud en el tablero. Cualquier integrante de la coordinación (Titular o Adjuntos) puede revisarla y emitir resolución desde el apartado de Solicitudes.',
+          detalles: [
+            ['Solicitante', u.nombre + ' (' + u.rol + ')'],
+            ['Tipo', d.tipo],
+            ['Periodo', d.fecha_inicio + ' al ' + d.fecha_fin],
+            ['Motivo', d.motivo || 'No especificado']
+          ]
+        }
+      }
+    );
+
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'solic',
+      ref_id: idSol,
+      destinatario: 'coordinacion',
+      titulo: 'Nueva solicitud de ' + d.tipo + ' · ' + u.nombre,
+      mensaje: u.nombre + ' (' + u.rol + ') solicitó ' + d.tipo + ' del ' + d.fecha_inicio + ' al ' + d.fecha_fin + (d.motivo ? ' · Motivo: ' + d.motivo : ''),
+      prioridad: 'urgente',
+      id_autor: u.id_usuario
+    });
+
+    return 'Solicitud enviada a la coordinación.';
+  });
+}
+
+function resolverIncidencia(d) {
+  const a = admin(d.token);
+  return conBloqueo(() => {
+    const s = filas('Solicitudes').find(x => x.id_solicitud === d.id_solicitud);
+    if (!s) throw new Error('Solicitud no encontrada');
+    const nuevoEstatus = d.aprobar === true ? 'aprobada' : 'rechazada';
+    actualizar('Solicitudes', s._fila, {
+      estatus: nuevoEstatus,
+      id_aprueba: a.id_usuario,
+      fecha_resolucion: new Date(),
+      comentario: d.comentario || ''
+    });
+
+    const solUser = filas('Usuarios').find(x => x.id_usuario === s.id_usuario);
+    if (solUser && solUser.correo) {
+      const okSol = nuevoEstatus === 'aprobada';
+      const ccCoord = correosCoordinacion();
+      avisar(
+        solUser.correo,
+        'Resolución de solicitud (' + s.tipo + ') · ' + (okSol ? 'Aprobada' : 'Rechazada'),
+        'Hola ' + solUser.nombre + ',\n\nTu solicitud de ' + s.tipo + ' (' + normalizarFechaISO(s.fecha_inicio) + ' al ' + normalizarFechaISO(s.fecha_fin) + ') ha sido ' + nuevoEstatus.toUpperCase() + ' por ' + a.nombre + '.' + (d.comentario ? '\nComentarios: ' + d.comentario : ''),
+        {
+          cc: ccCoord,
+          htmlCfg: {
+            insignia: okSol ? 'Solicitud aprobada' : 'Solicitud rechazada',
+            tipoInsignia: okSol ? 'ok' : 'bad',
+            titulo: 'Resolución de tu solicitud de ' + s.tipo,
+            cuerpo: 'Hola ' + solUser.nombre + ',\nLa Coordinación de Calidad ha emitido resolución respecto a tu solicitud registrada en el tablero.',
+            detalles: [
+              ['Solicitante', solUser.nombre + ' (' + solUser.rol + ')'],
+              ['Tipo', s.tipo],
+              ['Periodo', normalizarFechaISO(s.fecha_inicio) + ' al ' + normalizarFechaISO(s.fecha_fin)],
+              ['Resolución', okSol ? 'Aprobada' : 'Rechazada'],
+              ['Resuelto por', a.nombre]
+            ].concat(d.comentario ? [['Comentarios', d.comentario]] : [])
+          }
+        }
+      );
+    }
+
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'solic',
+      ref_id: s.id_solicitud,
+      destinatario: s.id_usuario,
+      titulo: 'Solicitud de ' + s.tipo + ' ' + nuevoEstatus,
+      mensaje: a.nombre + ' marcó tu solicitud de ' + s.tipo + ' (' + normalizarFechaISO(s.fecha_inicio) + ' al ' + normalizarFechaISO(s.fecha_fin) + ') como ' + nuevoEstatus.toUpperCase() + (d.comentario ? ' · ' + d.comentario : ''),
+      prioridad: nuevoEstatus === 'rechazada' ? 'urgente' : 'normal',
+      id_autor: a.id_usuario
+    });
+
+    return 'Solicitud ' + nuevoEstatus + ' con éxito.';
+  });
+}
+
+function guardarExpediente(d) {
+  const actor = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(actor.rol);
+  const targetId = d.id_usuario || actor.id_usuario;
+  if (!esAdmin && targetId !== actor.id_usuario) {
+    throw new Error('Sin permiso para editar este expediente');
+  }
+  return conBloqueo(() => {
+    const u = filas('Usuarios').find(x => x.id_usuario === targetId);
+    if (!u) throw new Error('Usuario no encontrado');
+    const campos = {
+      telefono: String(d.telefono !== undefined ? d.telefono : (u.telefono || '')).trim(),
+      domicilio: String(d.domicilio !== undefined ? d.domicilio : (u.domicilio || '')).trim(),
+      contacto_emergencia: String(d.contacto_emergencia !== undefined ? d.contacto_emergencia : (u.contacto_emergencia || '')).trim(),
+      tel_emergencia: String(d.tel_emergencia !== undefined ? d.tel_emergencia : (u.tel_emergencia || '')).trim(),
+      parentesco_emergencia: String(d.parentesco_emergencia !== undefined ? d.parentesco_emergencia : (u.parentesco_emergencia || '')).trim()
+    };
+    if (RESIDENTE_ROLES.includes(u.rol)) {
+      const faltan = [];
+      if (!campos.telefono) faltan.push('Teléfono de contacto');
+      if (!campos.domicilio) faltan.push('Domicilio');
+      if (!campos.contacto_emergencia) faltan.push('Nombre de contacto de emergencia');
+      if (!campos.tel_emergencia) faltan.push('Teléfono de emergencia');
+      if (!campos.parentesco_emergencia) faltan.push('Parentesco de emergencia');
+      if (faltan.length) {
+        throw new Error('Campos obligatorios pendientes: ' + faltan.join(', '));
+      }
+    }
+    if (esAdmin) {
+      if ((u.rol === 'titular' || u.rol === 'adjunto') && !tienePermisoTitular(actor) && u.id_usuario !== actor.id_usuario) {
+        throw new Error('Solo el titular (o un adjunto con permisos de titular) puede editar los datos de coordinación');
+      }
+      campos.nombre = String(d.nombre || u.nombre).trim();
+      campos.correo = String(d.correo || u.correo).trim();
+      if (d.rol && d.rol !== u.rol) {
+        const rolesValidos = ['titular', 'adjunto', 'R1', 'R2', 'R3', 'rotante'];
+        if (!rolesValidos.includes(d.rol)) throw new Error('Rol no válido');
+        if ((d.rol === 'titular' || d.rol === 'adjunto' || u.rol === 'adjunto' || u.rol === 'titular') && !tienePermisoTitular(actor)) {
+          throw new Error('Solo el titular (o un adjunto con permisos de titular) puede modificar roles de coordinación');
+        }
+        campos.rol = d.rol;
+      }
+      if (d.grado !== undefined) campos.grado = String(d.grado || '').trim();
+    }
+    actualizar('Usuarios', u._fila, campos);
+    return 'Expediente actualizado con éxito.';
+  });
+}
+
+function guardarFotoPerfil(d) {
+  const actor = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(actor.rol);
+  const targetId = d.id_usuario || actor.id_usuario;
+  if (!esAdmin && targetId !== actor.id_usuario) {
+    throw new Error('Sin permiso para cambiar la foto de este perfil');
+  }
+  return conBloqueo(() => {
+    const u = filas('Usuarios').find(x => x.id_usuario === targetId);
+    if (!u) throw new Error('Usuario no encontrado');
+    let fotoUrl = String(d.foto_perfil || '').trim();
+    if (fotoUrl && fotoUrl.length > 45000 && fotoUrl.indexOf('data:') === 0) {
+      const partes = fotoUrl.split(',');
+      const mimeMatch = partes[0].match(/data:([^;]+);base64/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      const subido = guardarArchivoEnDrive(u, 'foto_perfil', 'foto_perfil_' + u.id_usuario + '.jpg', mime, partes[1]);
+      fotoUrl = 'https://lh3.googleusercontent.com/d/' + subido.fileId;
+    }
+    actualizar('Usuarios', u._fila, { foto_perfil: fotoUrl });
+    return { mensaje: fotoUrl ? 'Foto de perfil actualizada.' : 'Foto de perfil eliminada.', foto_perfil: fotoUrl };
+  });
+}
+
+function reasignarGuardia(d) {
+  const a = admin(d.token);
+  if (!d.id_guardia || !d.nuevo_id_usuario) throw new Error('Datos incompletos para reasignar guardia');
+  return conBloqueo(() => {
+    const g = filas('Guardias').find(x => x.id_guardia === d.id_guardia);
+    if (!g) throw new Error('Guardia no encontrada');
+    const nuevoUser = filas('Usuarios').find(x => x.id_usuario === d.nuevo_id_usuario);
+    if (!nuevoUser) throw new Error('Nuevo médico no encontrado');
+    const fechaG = normalizarFechaISO(d.nueva_fecha || g.fecha);
+    const campos = {
+      id_usuario: d.nuevo_id_usuario,
+      observaciones: (g.observaciones ? g.observaciones + ' | ' : '') + 'Reasignado a ' + nuevoUser.nombre + (d.motivo ? ' (' + d.motivo + ')' : '')
+    };
+    if (d.nueva_fecha) campos.fecha = d.nueva_fecha;
+    actualizar('Guardias', g._fila, campos);
+    const destG = [d.nuevo_id_usuario, g.id_usuario].filter((v, i, arr) => v && arr.indexOf(v) === i);
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'guardias',
+      ref_id: fechaG,
+      destinatario: destG,
+      titulo: 'Guardia reasignada (' + fechaG + ')',
+      mensaje: a.nombre + ' reasignó la guardia del ' + fechaG + ' a ' + nuevoUser.nombre + (d.motivo ? ' · Motivo: ' + d.motivo : ''),
+      prioridad: 'urgente',
+      id_autor: a.id_usuario
+    });
+    return 'Guardia reasignada a ' + nuevoUser.nombre + ' con éxito.';
+  });
+}
+
+function intercambiarGuardia(d) {
+  const a = admin(d.token);
+  if (!d.id_guardia_1 || !d.id_guardia_2) throw new Error('Faltan guardias para intercambiar');
+  return conBloqueo(() => {
+    const g1 = filas('Guardias').find(x => x.id_guardia === d.id_guardia_1);
+    const g2 = filas('Guardias').find(x => x.id_guardia === d.id_guardia_2);
+    if (!g1 || !g2) throw new Error('Una o ambas guardias no fueron encontradas');
+    const user1 = g1.id_usuario;
+    const user2 = g2.id_usuario;
+    const f1 = normalizarFechaISO(g1.fecha);
+    const f2 = normalizarFechaISO(g2.fecha);
+    actualizar('Guardias', g1._fila, {
+      id_usuario: user2,
+      observaciones: (g1.observaciones ? g1.observaciones + ' | ' : '') + 'Intercambio con guardia ' + f2 + (d.motivo ? ' (' + d.motivo + ')' : '')
+    });
+    actualizar('Guardias', g2._fila, {
+      id_usuario: user1,
+      observaciones: (g2.observaciones ? g2.observaciones + ' | ' : '') + 'Intercambio con guardia ' + f1 + (d.motivo ? ' (' + d.motivo + ')' : '')
+    });
+    const destInter = [user1, user2].filter((v, i, arr) => v && arr.indexOf(v) === i);
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'guardias',
+      ref_id: f1,
+      destinatario: destInter,
+      titulo: 'Intercambio de guardias (' + f1 + ' ↔ ' + f2 + ')',
+      mensaje: a.nombre + ' registró el intercambio entre las guardias del ' + f1 + ' y ' + f2 + (d.motivo ? ' · Motivo: ' + d.motivo : ''),
+      prioridad: 'urgente',
+      id_autor: a.id_usuario
+    });
+    return 'Guardias intercambiadas correctamente.';
+  });
+}
+
+function guardarClase(d) {
+  const a = admin(d.token);
+  if (!d.tema || !d.fecha) throw new Error('Tema y fecha son obligatorios');
+  return conBloqueo(() => {
+    const hClases = hoja('Clases');
+    if (d.id_clase) {
+      const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+      if (!c) throw new Error('Clase no encontrada');
+      const expFinal = d.id_expone || c.id_expone;
+      const revFinal = d.id_revisor || c.id_revisor;
+      actualizar('Clases', c._fila, {
+        tema: d.tema,
+        grado: d.grado || c.grado,
+        fecha: d.fecha,
+        hora: d.hora || c.hora,
+        id_expone: expFinal,
+        id_revisor: revFinal,
+        observaciones: d.observaciones || c.observaciones
+      });
+      const destCls = [expFinal, revFinal].filter((v, i, arr) => v && v !== a.id_usuario && arr.indexOf(v) === i);
+      if (destCls.length) {
+        registrarAvisoSistema({
+          tipo: 'sistema',
+          modulo: 'clases',
+          ref_id: c.id_clase,
+          destinatario: destCls,
+          titulo: 'Clase actualizada: ' + d.tema,
+          mensaje: a.nombre + ' actualizó la programación de "' + d.tema + '" para el ' + normalizarFechaISO(d.fecha) + ' (' + (d.hora || c.hora || '13:00') + ').',
+          prioridad: 'normal',
+          id_autor: a.id_usuario
+        });
+      }
+      return 'Clase actualizada con éxito.';
+    } else {
+      const newId = 'C' + Date.now();
+      hClases.appendRow([
+        newId,
+        d.tema,
+        d.grado || 'R1',
+        d.fecha,
+        d.hora || '13:00',
+        d.id_expone || '',
+        d.id_revisor || '',
+        'programada',
+        0,
+        '',
+        d.observaciones || ''
+      ]);
+      const destCls = [d.id_expone, d.id_revisor].filter((v, i, arr) => v && v !== a.id_usuario && arr.indexOf(v) === i);
+      if (destCls.length) {
+        registrarAvisoSistema({
+          tipo: 'sistema',
+          modulo: 'clases',
+          ref_id: newId,
+          destinatario: destCls,
+          titulo: 'Nueva clase asignada: ' + d.tema,
+          mensaje: a.nombre + ' programó la clase "' + d.tema + '" (' + (d.grado || 'R1') + ') para el ' + normalizarFechaISO(d.fecha) + ' a las ' + (d.hora || '13:00') + '.',
+          prioridad: 'normal',
+          id_autor: a.id_usuario
+        });
+      }
+      return 'Clase programada con éxito.';
+    }
+  });
+}
+
+function eliminarClase(d) {
+  admin(d.token);
+  if (!d.id_clase) throw new Error('ID de clase requerido');
+  return conBloqueo(() => {
+    const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+    if (!c) throw new Error('Clase no encontrada');
+    hoja('Clases').deleteRow(c._fila);
+    return 'Clase eliminada con éxito.';
+  });
+}
+
+function actualizarGuardia(d) {
+  const u = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  return conBloqueo(() => {
+    const g = filas('Guardias').find(x => x.id_guardia === d.id_guardia);
+    if (!g) throw new Error('Guardia no encontrada');
+    if (g.id_usuario !== u.id_usuario && !esAdmin) {
+      throw new Error('Sin permiso para modificar esta guardia');
+    }
+    const campos = {};
+    if (d.cumplida !== undefined) {
+      if (!esAdmin) {
+        throw new Error('Solo el titular o los adjuntos pueden calificar guardias');
+      }
+      let val = String(d.cumplida).trim().toLowerCase();
+      if (val === 'si') val = 'sí';
+      if (!['sí', 'no', 'pendiente'].includes(val)) {
+        throw new Error('Calificación de guardia no válida');
+      }
+      campos.cumplida = val;
+    }
+    if (d.observaciones !== undefined) campos.observaciones = d.observaciones;
+    actualizar('Guardias', g._fila, campos);
+    const fechaG = normalizarFechaISO(g.fecha);
+    if (d.cumplida !== undefined) {
+      const etqG = campos.cumplida === 'sí' ? 'Cumplida' : (campos.cumplida === 'no' ? 'No cumplida' : 'Pendiente');
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'guardias',
+        ref_id: fechaG,
+        destinatario: g.id_usuario,
+        titulo: 'Guardia calificada (' + fechaG + '): ' + etqG,
+        mensaje: u.nombre + ' calificó tu guardia del ' + fechaG + ' como ' + etqG.toUpperCase() + (d.observaciones ? ' · ' + d.observaciones : ''),
+        prioridad: campos.cumplida === 'no' ? 'urgente' : 'normal',
+        id_autor: u.id_usuario
+      });
+    } else if (!esAdmin && d.observaciones !== undefined && String(d.observaciones).trim()) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'guardias',
+        ref_id: fechaG,
+        destinatario: 'coordinacion',
+        titulo: 'Nota de guardia registrada (' + fechaG + ')',
+        mensaje: u.nombre + ' registró actividades/pendientes en la guardia del ' + fechaG + ': ' + String(d.observaciones).trim(),
+        prioridad: 'normal',
+        id_autor: u.id_usuario
+      });
+    }
+    return 'Guardia actualizada con éxito.';
+  });
+}
+
+function subirPresentacion(d) {
+  const u = sesion(d.token);
+  if (!d.id_clase) throw new Error('ID de clase requerido');
+  return conBloqueo(() => {
+    const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+    if (!c) throw new Error('Clase no encontrada');
+    if (c.id_expone !== u.id_usuario && !ADMIN_ROLES.includes(u.rol)) {
+      throw new Error('Solo el ponente asignado puede subir la presentación.');
+    }
+    const intentos = parseInt(c.intentos_usados || '0', 10) + 1;
+    const obs = (c.observaciones ? c.observaciones + ' | ' : '') +
+      (d.nombre_archivo ? 'Archivo: ' + d.nombre_archivo : '') +
+      (d.url_presentacion ? ' URL: ' + d.url_presentacion : '');
+
+    actualizar('Clases', c._fila, {
+      estatus: 'en revisión',
+      intentos_usados: intentos,
+      observaciones: obs
+    });
+
+    const revisor = filas('Usuarios').find(x => x.id_usuario === c.id_revisor);
+    if (revisor && revisor.correo) {
+      avisar(
+        revisor.correo,
+        'Presentación entregada: ' + c.tema,
+        'Hola ' + revisor.nombre + ',\n\n' + u.nombre + ' ha subido la presentación para la clase "' + c.tema + '" (Intento ' + intentos + '/2).\nPor favor revisa el material y emite tu retroalimentación antes de la fecha límite.'
+      );
+    }
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'clases',
+      ref_id: c.id_clase,
+      destinatario: c.id_revisor || 'coordinacion',
+      titulo: 'Presentación subida para revisión: ' + c.tema,
+      mensaje: u.nombre + ' subió la presentación de "' + c.tema + '" (Intento ' + intentos + '/2). Ingresa a Clases para revisarla y dar retroalimentación.',
+      prioridad: 'urgente',
+      id_autor: u.id_usuario
+    });
+    return 'Presentación subida y enviada a revisión con éxito.';
+  });
+}
+
+/* ---------- EXPEDIENTE: CATÁLOGO, DRIVE, DOCUMENTOS, NOTIFICACIONES, EVALUACIONES Y DISCIPLINA ---------- */
+function normalizarTextoComp(s) {
+  return String(s || '').toLowerCase()
+    .replace(/[áàä]/g, 'a').replace(/[éèë]/g, 'e').replace(/[íìï]/g, 'i')
+    .replace(/[óòö]/g, 'o').replace(/[úùü]/g, 'u').replace(/ñ/g, 'n')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function evaluarFaltantesExpediente(usuarioObj, docsUsuario) {
+  const docs = docsUsuario || [];
+  const docsFaltantes = [];
+  let totalOblig = 0;
+  let subidosOblig = 0;
+  let aprobadosOblig = 0;
+
+  CATALOGO_EXPEDIENTE.forEach(cat => {
+    if (!cat.obligatorio) return;
+    cat.documentos.forEach(req => {
+      totalOblig++;
+      const reqNorm = normalizarTextoComp(req.titulo);
+      const encontrado = docs.find(d =>
+        (d.clave_doc && d.clave_doc === req.clave) ||
+        normalizarTextoComp(d.titulo) === reqNorm
+      );
+      const est = encontrado ? (encontrado.estatus_rev || 'aprobado') : '';
+      if (encontrado && est !== 'rechazado') {
+        subidosOblig++;
+        if (est === 'aprobado') aprobadosOblig++;
+      } else {
+        docsFaltantes.push({
+          clave: req.clave,
+          titulo: req.titulo,
+          categoria: cat.id,
+          categoria_titulo: cat.titulo,
+          rechazado: est === 'rechazado'
+        });
+      }
+    });
+  });
+
+  const docsEnRevision = docs.filter(d => (d.estatus_rev || 'aprobado') === 'pendiente').length;
+  const docsRechazados = docs.filter(d => (d.estatus_rev || 'aprobado') === 'rechazado').length;
+
+  const datosFaltantes = [];
+  if (!String(usuarioObj.telefono || '').trim()) datosFaltantes.push('Teléfono de contacto');
+  if (!String(usuarioObj.domicilio || '').trim()) datosFaltantes.push('Domicilio');
+  if (!String(usuarioObj.contacto_emergencia || '').trim()) datosFaltantes.push('Nombre de contacto de emergencia');
+  if (!String(usuarioObj.tel_emergencia || '').trim()) datosFaltantes.push('Teléfono de emergencia');
+  if (!String(usuarioObj.parentesco_emergencia || '').trim()) datosFaltantes.push('Parentesco de emergencia');
+
+  return {
+    docs_obligatorios_total: totalOblig,
+    docs_obligatorios_subidos: subidosOblig,
+    docs_obligatorios_aprobados: aprobadosOblig,
+    docs_en_revision: docsEnRevision,
+    docs_rechazados: docsRechazados,
+    docs_faltantes: docsFaltantes,
+    datos_faltantes: datosFaltantes,
+    total_faltantes: docsFaltantes.length + datosFaltantes.length,
+    en_revision_completa: docsFaltantes.length === 0 && datosFaltantes.length === 0 && docsEnRevision > 0,
+    completo: docsFaltantes.length === 0 && datosFaltantes.length === 0 && docsEnRevision === 0
+  };
+}
+
+function obtenerOCrearCarpetaDrive(padre, nombre) {
+  const it = padre ? padre.getFoldersByName(nombre) : DriveApp.getFoldersByName(nombre);
+  if (it.hasNext()) return it.next();
+  return padre ? padre.createFolder(nombre) : DriveApp.createFolder(nombre);
+}
+
+function guardarArchivoEnDrive(usuarioObj, categoria, nombreArchivo, mimeType, base64Data) {
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_EXPEDIENTES);
+  const nombreSub = String(usuarioObj.id_usuario || usuarioObj.id || 'RES') + ' - ' + String(usuarioObj.nombre || 'Residente').replace(/[\\/:*?"<>|]/g, '_');
+  const carpetaRes = obtenerOCrearCarpetaDrive(raiz, nombreSub);
+  const bytes = Utilities.base64Decode(base64Data);
+  const nombreLimpio = (categoria ? '[' + categoria + '] ' : '') + String(nombreArchivo || 'documento.pdf').replace(/[\\/:*?"<>|]/g, '_');
+  const blob = Utilities.newBlob(bytes, mimeType || 'application/octet-stream', nombreLimpio);
+  const archivo = carpetaRes.createFile(blob);
+  try {
+    archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) {
+    // Si el dominio restringe ANYONE_WITH_LINK, conservar permiso del propietario sin fallar
+  }
+  return { url: archivo.getUrl(), fileId: archivo.getId() };
+}
+
+function agregarDocumentoExpediente(d) {
+  const u = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  if (!esAdmin && u.rol === 'rotante') throw new Error('Sin permiso para gestionar expediente');
+  const targetId = esAdmin && d.id_usuario ? d.id_usuario : u.id_usuario;
+
+  const categoriasValidas = CATALOGO_EXPEDIENTE.map(c => c.id);
+  const categoria = categoriasValidas.includes(d.categoria) ? d.categoria : 'otras_constancias';
+  const claveDoc = String(d.clave_doc || '').trim();
+  const tipo = String(d.tipo || '').trim() || (categoria === 'otras_constancias' ? 'Otro' : categoria);
+  const titulo = String(d.titulo || '').trim();
+  if (!titulo) throw new Error('El título del documento es obligatorio');
+
+  return conBloqueo(() => {
+    const targetUser = filas('Usuarios').find(x => x.id_usuario === targetId);
+    if (!targetUser) throw new Error('Residente no encontrado');
+
+    let docUrl = '';
+    let driveFileId = '';
+
+    if (d.archivo_base64) {
+      const subido = guardarArchivoEnDrive(
+        targetUser,
+        categoria,
+        d.archivo_nombre || (titulo + '.pdf'),
+        d.archivo_mime || 'application/octet-stream',
+        String(d.archivo_base64)
+      );
+      docUrl = subido.url;
+      driveFileId = subido.fileId;
+    } else if (d.data_url && String(d.data_url).indexOf('data:') === 0 && String(d.data_url).indexOf(',') > -1) {
+      const raw = String(d.data_url);
+      const partes = raw.split(',');
+      const mimeMatch = partes[0].match(/data:([^;]+);base64/);
+      const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+      const subido = guardarArchivoEnDrive(targetUser, categoria, d.archivo_nombre || titulo, mime, partes[1]);
+      docUrl = subido.url;
+      driveFileId = subido.fileId;
+    }
+    if (!docUrl) throw new Error('Debes subir un archivo directamente desde tu dispositivo');
+
+    const hoy = fechaHoyISO();
+    const estatusInicial = esAdmin ? 'aprobado' : 'pendiente';
+    const revisorInicial = esAdmin ? u.id_usuario : '';
+
+    // Si es un documento obligatorio (tiene clave_doc) y ya existe uno previo para este residente, reemplazarlo
+    if (claveDoc) {
+      const existente = filas('Expediente_documentos').find(x => x.id_usuario === targetId && x.clave_doc === claveDoc);
+      if (existente) {
+        if (!esAdmin && (existente.estatus_rev || 'aprobado') === 'aprobado') {
+          throw new Error('Este documento ya fue autorizado por la coordinación; solicita a tu titular o adjunto si requieres reemplazarlo.');
+        }
+        if (existente.drive_file_id && typeof DriveApp !== 'undefined') {
+          try { DriveApp.getFileById(existente.drive_file_id).setTrashed(true); } catch (e) {}
+        }
+        actualizar('Expediente_documentos', existente._fila, {
+          tipo: tipo,
+          titulo: titulo,
+          url: docUrl,
+          fecha: hoy,
+          categoria: categoria,
+          clave_doc: claveDoc,
+          drive_file_id: driveFileId,
+          estatus_rev: estatusInicial,
+          comentario_rev: '',
+          revisado_por: revisorInicial
+        });
+        if (!esAdmin) {
+          registrarAvisoSistema({
+            tipo: 'sistema',
+            modulo: 'expediente',
+            ref_id: targetId,
+            destinatario: 'coordinacion',
+            titulo: 'Documento actualizado para autorización: ' + titulo,
+            mensaje: u.nombre + ' actualizó "' + titulo + '" en su expediente. Requiere revisión y autorización.',
+            prioridad: 'urgente',
+            id_autor: u.id_usuario
+          });
+        } else if (targetId !== u.id_usuario) {
+          registrarAvisoSistema({
+            tipo: 'sistema',
+            modulo: 'expediente',
+            ref_id: targetId,
+            destinatario: targetId,
+            titulo: 'Documento agregado a tu expediente: ' + titulo,
+            mensaje: u.nombre + ' cargó y autorizó "' + titulo + '" en tu expediente.',
+            prioridad: 'normal',
+            id_autor: u.id_usuario
+          });
+        }
+        return {
+          mensaje: esAdmin ? 'Documento actualizado y autorizado.' : 'Documento actualizado y enviado a revisión de la coordinación.',
+          id: existente.id_doc,
+          url: docUrl,
+          estatus_rev: estatusInicial
+        };
+      }
+    }
+
+    const idDoc = 'DOC' + Date.now();
+    const hSheet = hoja('Expediente_documentos');
+    hSheet.appendRow([idDoc, targetId, tipo, titulo, docUrl, hoy]);
+    const nuevaFila = hSheet.getDataRange().getValues().length;
+    actualizar('Expediente_documentos', nuevaFila, {
+      categoria: categoria,
+      clave_doc: claveDoc,
+      drive_file_id: driveFileId,
+      estatus_rev: estatusInicial,
+      comentario_rev: '',
+      revisado_por: revisorInicial
+    });
+    if (!esAdmin) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'expediente',
+        ref_id: targetId,
+        destinatario: 'coordinacion',
+        titulo: 'Nuevo documento por autorizar: ' + titulo,
+        mensaje: u.nombre + ' subió "' + titulo + '" a su expediente. Requiere revisión y autorización de coordinación.',
+        prioridad: 'urgente',
+        id_autor: u.id_usuario
+      });
+    } else if (targetId !== u.id_usuario) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'expediente',
+        ref_id: targetId,
+        destinatario: targetId,
+        titulo: 'Documento agregado a tu expediente: ' + titulo,
+        mensaje: u.nombre + ' cargó y autorizó "' + titulo + '" en tu expediente.',
+        prioridad: 'normal',
+        id_autor: u.id_usuario
+      });
+    }
+    return {
+      mensaje: esAdmin ? 'Documento agregado y autorizado.' : 'Documento subido; queda en revisión hasta ser autorizado por coordinación.',
+      id: idDoc,
+      url: docUrl,
+      estatus_rev: estatusInicial
+    };
+  });
+}
+
+function editarDocumentoExpediente(d) {
+  const a = admin(d.token);
+  if (!d.id_doc) throw new Error('ID de documento requerido');
+  const titulo = String(d.titulo || '').trim();
+  if (!titulo) throw new Error('El título del documento es obligatorio');
+  return conBloqueo(() => {
+    const doc = filas('Expediente_documentos').find(x => x.id_doc === d.id_doc);
+    if (!doc) throw new Error('Documento no encontrado');
+    const campos = {
+      titulo: titulo,
+      tipo: String(d.tipo || doc.tipo || 'Constancia').trim(),
+      revisado_por: a.id_usuario
+    };
+    if (d.estatus_rev && ['aprobado', 'pendiente', 'rechazado'].includes(d.estatus_rev)) {
+      campos.estatus_rev = d.estatus_rev;
+    }
+    actualizar('Expediente_documentos', doc._fila, campos);
+    return { mensaje: 'Documento actualizado correctamente.', id: doc.id_doc };
+  });
+}
+
+function revisarDocumentoExpediente(d) {
+  const a = admin(d.token);
+  if (!d.id_doc) throw new Error('ID de documento requerido');
+  const nuevoEstatus = String(d.estatus_rev || '').trim().toLowerCase();
+  if (!['aprobado', 'rechazado', 'pendiente'].includes(nuevoEstatus)) {
+    throw new Error('Estatus de revisión no válido (aprobado, rechazado, pendiente)');
+  }
+  const comentario = String(d.comentario_rev || '').trim();
+  return conBloqueo(() => {
+    const doc = filas('Expediente_documentos').find(x => x.id_doc === d.id_doc);
+    if (!doc) throw new Error('Documento no encontrado');
+    actualizar('Expediente_documentos', doc._fila, {
+      estatus_rev: nuevoEstatus,
+      comentario_rev: comentario,
+      revisado_por: a.id_usuario
+    });
+    if (nuevoEstatus === 'rechazado') {
+      const usr = filas('Usuarios').find(x => x.id_usuario === doc.id_usuario);
+      if (usr && usr.correo) {
+        const msg = 'Hola ' + usr.nombre + ',\n\n'
+          + 'El documento "' + doc.titulo + '" de tu expediente fue rechazado durante la revisión de coordinación y requiere que subas el archivo correcto.';
+        avisar(usr.correo, 'Documento rechazado en tu expediente: ' + doc.titulo, msg, {
+          cc: correosCoordinacion(),
+          htmlCfg: {
+            insignia: 'Requiere corrección',
+            colorInsignia: 'red',
+            titulo: 'Documento rechazado en revisión',
+            cuerpo: msg,
+            detalles: [
+              ['Documento', doc.titulo],
+              ['Motivo / Observación', comentario || 'El archivo no corresponde o requiere corrección.'],
+              ['Revisado por', a.nombre]
+            ]
+          }
+        });
+      }
+    }
+    const etqRevDoc = nuevoEstatus === 'aprobado' ? 'Autorizado' : (nuevoEstatus === 'rechazado' ? 'Rechazado' : 'En revisión');
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'expediente',
+      ref_id: doc.id_usuario,
+      destinatario: doc.id_usuario,
+      titulo: 'Documento ' + etqRevDoc.toLowerCase() + ': ' + doc.titulo,
+      mensaje: a.nombre + ' marcó "' + doc.titulo + '" como ' + etqRevDoc.toUpperCase() + (comentario ? ' · Observación: ' + comentario : ''),
+      prioridad: nuevoEstatus === 'rechazado' ? 'urgente' : 'normal',
+      id_autor: a.id_usuario
+    });
+    return {
+      mensaje: nuevoEstatus === 'aprobado' ? 'Documento autorizado correctamente.' : (nuevoEstatus === 'rechazado' ? 'Documento rechazado; se notificó al residente.' : 'Documento devuelto a revisión.'),
+      estatus_rev: nuevoEstatus
+    };
+  });
+}
+
+function eliminarDocumentoExpediente(d) {
+  const u = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  if (!d.id_doc) throw new Error('ID de documento requerido');
+  return conBloqueo(() => {
+    const doc = filas('Expediente_documentos').find(x => x.id_doc === d.id_doc);
+    if (!doc) throw new Error('Documento no encontrado');
+    if (!esAdmin && doc.id_usuario !== u.id_usuario) {
+      throw new Error('Sin permiso para eliminar este documento');
+    }
+    if (!esAdmin && (doc.estatus_rev || 'aprobado') === 'aprobado') {
+      throw new Error('No puedes eliminar un documento ya autorizado; solicita a coordinación si requiere cambio.');
+    }
+    if (doc.drive_file_id && typeof DriveApp !== 'undefined') {
+      try { DriveApp.getFileById(doc.drive_file_id).setTrashed(true); } catch (e) {}
+    }
+    hoja('Expediente_documentos').deleteRow(doc._fila);
+    return 'Documento eliminado del expediente.';
+  });
+}
+
+function enviarCorreoFaltantesUsuario(usuarioObj, evaluacion, remitenteNombre) {
+  const detalles = [];
+  if (evaluacion.docs_faltantes.length) {
+    const porCat = {};
+    evaluacion.docs_faltantes.forEach(df => {
+      if (!porCat[df.categoria_titulo]) porCat[df.categoria_titulo] = [];
+      porCat[df.categoria_titulo].push('• ' + df.titulo);
+    });
+    Object.keys(porCat).forEach(catTit => {
+      detalles.push([catTit, porCat[catTit].join(' | ')]);
+    });
+  }
+  if (evaluacion.datos_faltantes.length) {
+    detalles.push(['Datos personales / emergencia', evaluacion.datos_faltantes.join(', ')]);
+  }
+  detalles.push(['Avance documental', evaluacion.docs_obligatorios_subidos + ' de ' + evaluacion.docs_obligatorios_total + ' obligatorios']);
+  if (remitenteNombre) detalles.push(['Notificado por', remitenteNombre]);
+
+  const msg = 'Hola ' + usuarioObj.nombre + ',\n\n'
+    + 'Te recordamos que tu expediente en el Tablero de la Especialidad aún tiene elementos obligatorios pendientes por completar.\n'
+    + 'Por favor ingresa a "Mi Expediente" y sube los documentos faltantes así como tus datos de contacto y emergencia.';
+
+  avisar(usuarioObj.correo, 'Recordatorio: documentos pendientes en tu expediente', msg, {
+    cc: correosCoordinacion(),
+    htmlCfg: {
+      insignia: 'Expediente incompleto',
+      colorInsignia: 'amber',
+      titulo: 'Documentos y datos pendientes en tu expediente',
+      cuerpo: msg,
+      detalles: detalles,
+      nota: 'Todos los documentos de acreditación, antecedentes académicos, personales y formalización laboral son obligatorios.'
+    }
+  });
+}
+
+function notificarFaltantesExpediente(d) {
+  const actor = admin(d.token);
+  const todosDocs = filas('Expediente_documentos').filter(r => !esEjemplo(r.id_doc));
+  const residentesActivos = filas('Usuarios').filter(x =>
+    !esEjemplo(x.id_usuario) && x.estado === 'activo' && RESIDENTE_ROLES.includes(x.rol)
+  );
+
+  const objetivos = d.todos
+    ? residentesActivos
+    : residentesActivos.filter(x => x.id_usuario === d.id_usuario);
+
+  if (!objetivos.length) throw new Error('No se encontraron residentes activos para notificar');
+
+  const notificados = [];
+  objetivos.forEach(usr => {
+    const docsUsr = todosDocs.filter(doc => doc.id_usuario === usr.id_usuario);
+    const evalRes = evaluarFaltantesExpediente(usr, docsUsr);
+    if (!evalRes.completo) {
+      enviarCorreoFaltantesUsuario(usr, evalRes, actor.nombre);
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'expediente',
+        ref_id: usr.id_usuario,
+        destinatario: usr.id_usuario,
+        titulo: 'Recordatorio: completa tu expediente',
+        mensaje: actor.nombre + ' envió recordatorio de expediente incompleto (' + evalRes.total_faltantes + ' elemento(s) pendiente(s)).',
+        prioridad: 'urgente',
+        id_autor: actor.id_usuario
+      });
+      notificados.push({ id: usr.id_usuario, nombre: usr.nombre, faltantes: evalRes.total_faltantes });
+    }
+  });
+
+  if (!notificados.length) {
+    return { enviados: 0, destinatarios: [], mensaje: d.todos ? 'Todos los residentes tienen su expediente completo.' : 'Este residente ya tiene su expediente completo.' };
+  }
+  return {
+    enviados: notificados.length,
+    destinatarios: notificados,
+    mensaje: notificados.length === 1
+      ? 'Notificación enviada a ' + notificados[0].nombre + ' (' + notificados[0].faltantes + ' pendiente(s)).'
+      : 'Notificaciones enviadas a ' + notificados.length + ' residentes con expediente incompleto.'
+  };
+}
+
+// Función lista para conectarse a un Activador (Trigger) programado en Apps Script (ej. semanal)
+function notificarExpedientesIncompletosProgramado() {
+  const todosDocs = filas('Expediente_documentos').filter(r => !esEjemplo(r.id_doc));
+  const residentesActivos = filas('Usuarios').filter(x =>
+    !esEjemplo(x.id_usuario) && x.estado === 'activo' && RESIDENTE_ROLES.includes(x.rol)
+  );
+  let enviados = 0;
+  residentesActivos.forEach(usr => {
+    const docsUsr = todosDocs.filter(doc => doc.id_usuario === usr.id_usuario);
+    const evalRes = evaluarFaltantesExpediente(usr, docsUsr);
+    if (!evalRes.completo) {
+      enviarCorreoFaltantesUsuario(usr, evalRes, 'Recordatorio automático del Tablero');
+      enviados++;
+    }
+  });
+  return enviados;
+}
+
+function registrarEvaluacion(d) {
+  const a = admin(d.token);
+  if (!d.id_usuario) throw new Error('ID de residente requerido');
+  const periodos = ['junio', 'septiembre', 'noviembre', 'febrero'];
+  const grados = ['R1', 'R2', 'R3'];
+  const periodo = String(d.periodo || '').trim().toLowerCase();
+  const grado = String(d.grado || '').trim().toUpperCase();
+  if (!periodos.includes(periodo)) throw new Error('Periodo inválido (junio, septiembre, noviembre, febrero)');
+  if (!grados.includes(grado)) throw new Error('Grado inválido (R1, R2, R3)');
+  if (d.resultado === undefined || String(d.resultado).trim() === '') {
+    throw new Error('El resultado es obligatorio');
+  }
+  return conBloqueo(() => {
+    const idEval = 'EV' + Date.now();
+    hoja('Evaluaciones_trimestrales').appendRow([
+      idEval,
+      periodo,
+      grado,
+      d.temas || '',
+      d.fecha_aplicacion || fechaHoyISO(),
+      d.id_usuario,
+      d.resultado
+    ]);
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'evaluaciones',
+      ref_id: d.id_usuario,
+      destinatario: d.id_usuario,
+      titulo: 'Evaluación trimestral registrada (' + periodo + ' · ' + grado + ')',
+      mensaje: a.nombre + ' registró tu calificación del periodo ' + periodo + ' (' + grado + '): ' + d.resultado + (d.temas ? ' · Temas: ' + d.temas : ''),
+      prioridad: 'normal',
+      id_autor: a.id_usuario
+    });
+    return { mensaje: 'Evaluación trimestral registrada.', id: idEval };
+  });
+}
+
+function eliminarEvaluacion(d) {
+  admin(d.token);
+  if (!d.id_eval) throw new Error('ID de evaluación requerido');
+  return conBloqueo(() => {
+    const ev = filas('Evaluaciones_trimestrales').find(x => x.id_eval === d.id_eval);
+    if (!ev) throw new Error('Evaluación no encontrada');
+    hoja('Evaluaciones_trimestrales').deleteRow(ev._fila);
+    return 'Evaluación eliminada.';
+  });
+}
+
+function registrarSancion(d) {
+  const a = admin(d.token);
+  if (!d.id_usuario) throw new Error('ID de residente requerido');
+  const sancionesValidas = ['llamada de atención', 'extrañamiento', 'nota mala', 'expulsión'];
+  const sancion = String(d.sancion || '').trim().toLowerCase();
+  if (!sancionesValidas.includes(sancion)) throw new Error('Tipo de sanción no válido');
+
+  return conBloqueo(() => {
+    const previas = filas('Historial_disciplinario').filter(
+      h => !esEjemplo(h.id_registro) && h.id_usuario === d.id_usuario && String(h.sancion || '').trim().toLowerCase() === sancion
+    ).length;
+    const numeroEnNivel = previas + 1;
+    const idReg = 'HD' + Date.now();
+    hoja('Historial_disciplinario').appendRow([
+      idReg,
+      d.id_usuario,
+      d.fecha || fechaHoyISO(),
+      d.id_revision || '',
+      d.id_categoria || 'C07',
+      sancion,
+      numeroEnNivel,
+      d.observacion || '',
+      a.id_usuario
+    ]);
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'disciplina',
+      ref_id: d.id_usuario,
+      destinatario: d.id_usuario,
+      titulo: 'Registro disciplinario: ' + sancion,
+      mensaje: a.nombre + ' registró "' + sancion + '" (#' + numeroEnNivel + ') en tu expediente' + (d.observacion ? ' · ' + d.observacion : '.'),
+      prioridad: 'urgente',
+      id_autor: a.id_usuario
+    });
+    return { mensaje: 'Registro disciplinario guardado en el expediente.', id: idReg, numero_en_nivel: numeroEnNivel };
+  });
+}
+
+function eliminarSancion(d) {
+  admin(d.token);
+  if (!d.id_registro) throw new Error('ID de registro requerido');
+  return conBloqueo(() => {
+    const reg = filas('Historial_disciplinario').find(x => x.id_registro === d.id_registro);
+    if (!reg) throw new Error('Registro no encontrado');
+    hoja('Historial_disciplinario').deleteRow(reg._fila);
+    return 'Registro disciplinario eliminado.';
+  });
+}
