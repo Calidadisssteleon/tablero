@@ -10,7 +10,7 @@
 - **`backend/appsscript.json`**, **`backend/Datos.js`**, **`backend/Poblador.js`**, **`.clasp.json`**: Manifiesto V8 (`America/Mexico_City`), datos oficiales y vínculo Clasp (`1Jcy8zvjNb7rMHDxzCGo3PUaLz1pU-93RhMycORZlsKHRatshgOzHDmN5`, cuenta `dave90ia@gmail.com`).
 - **`frontend/index.html`**: Interfaz completa (`Inicio`, `Avisos`, `Clases`, `Detalle de Clase`, `Temario Anual`, `Guardias`, `Solicitudes`, `Expedientes`), 3 temas (`light`/`gray`/`dark`), menú móvil deslizable (`#appSidebar`, `openSidebar`/`closeSidebar`), burbuja de perfil estilo Google (`#btnUserBubble`/`#userPopover`), calendarios responsive (`vGuardias`, `mkMiniCal`), tarjetas de clases diferenciadas por color (`claseRowHtml`), SVG institucionales (`IC`), memoria de navegación (`History API` + `sessionStorage`) y avatares con foto de perfil.
 - **`frontend/temario-original.js`** y **`frontend/assets/`**: Catálogo oficial (`window.TEMARIO_ORIGINAL`) y escudos (`logo-especialidad-hd.png`, `logo-especialidad.png`, `logo-issste-icon.png`).
-- **`vercel.json`** y **`netlify.toml`**: Configuración de despliegue frontend y redirección SPA (`/*` → `/index.html`, status `200`).
+- **`vercel.json`** y **`netlify.toml`**: Configuración de despliegue frontend (`outputDirectory: "frontend"` / `[build] publish = "frontend"`, `command = ""`) y redirección SPA (`/*` → `/index.html`, status `200`).
 - **`test/mock_backend.test.js`**: Suite local de **22 pruebas unitarias** con mocks de Sheets, `DriveApp`, `CacheService`, `LockService` y `MailApp`.
 
 ---
@@ -20,7 +20,7 @@
 - **Burbuja de perfil estilo Google (`frontend/index.html`):** En la esquina superior derecha se reemplazó `.u-pill` por `#btnUserBubble` + popover `#userPopover` con correo, avatar grande, nombre completo, rol legible (`roleLabelLong`), insignias, acceso directo a **Mi expediente y datos de perfil** (`#btnGoMyProfile`) y **Cerrar sesión** (`#btnLogout`); `vExpediente` ahora también permite al rol `rotante` editar su propio perfil/foto y ver su pestaña de `Clases y Guardias`.
 - **Calendarios móvil de Guardias y Clases (`frontend/index.html`):** `.g-cal` usa `repeat(7, minmax(0, 1fr))` con contenedor `--cal-bg`, celdas `.g-day` contrastadas (`--cal-cell`/`--cal-cell-bd`), `.g-empty` y cabecera `.g-cal-nav` en una línea sin desborde en `360px`. `mkMiniCal` muestra mes completo, días contrastados (próxima vs concluida) y resumen inline `.mc-sel-box` al tocar un día (`mcSelD`).
 - **Lista de Clases responsive y diferenciación por color (`frontend/index.html`):** Se corrigió el recorte en `.cls-layout`/`.cls-main` y `#clsSegs` (grid 4 cols en `<=640px`, 2 cols en `<=350px`). `claseRowHtml(c, idx)` alterna 4 tonos institucionales (`cl-tone-0..3`) con bloques `.dt-box` sólidos de alto contraste y layout en grid de 2 columnas en móvil mostrando todo el texto, estatus, intentos y acciones sin recorte.
-- **Redirección SPA Netlify (`netlify.toml`):** Creado en la raíz del proyecto (`/*` → `/index.html`, `status = 200`).
+- **Configuración Netlify (`netlify.toml`):** Creado en la raíz del proyecto con `[build]` (`publish = "frontend"`, `command = ""`, sin `base`) y redirección SPA (`/*` → `/index.html`, `status = 200`) para resolver el 404 en sitios estáticos sin `package.json`.
 - **Verificación:** Sintaxis JS de `frontend/index.html` (`FRONTEND_JS_OK`), `node test/mock_backend.test.js` (**22/22 OK**) y validación visual/responsive en navegador a `360×800` (`gray`, `light`, `dark`) y `1280×800` (`light`). Sin cambios en `backend/`.
 
 ---
