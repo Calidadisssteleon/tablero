@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tablero-calidad-v1';
+const CACHE_NAME = 'tablero-calidad-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './assets/logo-issste-icon.png',
   './assets/pwa-icon-192.png',
   './assets/pwa-icon-512.png',
+  './assets/pwa-icon-maskable-512.png',
   './assets/apple-touch-icon.png'
 ];
 

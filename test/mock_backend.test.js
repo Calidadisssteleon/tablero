@@ -864,4 +864,21 @@ if (!resIA.ok || resIA.data.calificacion_final !== 0 || resIA.data.estatus !== '
 }
 console.log('✓ 24. Rúbrica oficial de clases, jerarquía, candados críticos y edición de estatus verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (24/24) ---');
+// 25. Subida de presentación a Drive y exposición de url_presentacion en obtenerTablero
+const resSubPres = dispatch('subirPresentacion', {
+  token: adminToken,
+  id_clase: clsRub.id,
+  archivo_nombre: 'Benchmarking_Calidad.pptx',
+  archivo_mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  archivo_base64: Buffer.from('PPTX_DUMMY_CONTENT').toString('base64')
+});
+if (!resSubPres.ok || !resSubPres.data.url_presentacion || !resSubPres.data.url_presentacion.includes('drive.google.com/file/d/')) {
+  throw new Error('subirPresentacion debió guardar archivo en Drive y devolver URL: ' + JSON.stringify(resSubPres));
+}
+const clsConPres = dispatch('obtenerTablero', { token: luisTokenAct }).data.clases.find(c => c.id === clsRub.id);
+if (!clsConPres || clsConPres.url_presentacion !== resSubPres.data.url_presentacion || clsConPres.estatus !== 'en revisión') {
+  throw new Error('obtenerTablero no devolvió url_presentacion o estatus en revisión: ' + JSON.stringify(clsConPres));
+}
+console.log('✓ 25. Subida de presentación a Drive y visualización para revisor verificadas');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (25/25) ---');

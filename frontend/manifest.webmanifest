@@ -1,6 +1,6 @@
 {
-  "name": "Tablero · Calidad de la Atención Clínica",
-  "short_name": "Calidad ISSSTE",
+  "name": "Tablero · Calidad de la Atención Clínica · ISSSTE León",
+  "short_name": "Tablero Calidad",
   "description": "Tablero de control académico, clínico y operativo de la Especialidad en Calidad de la Atención Clínica · ISSSTE León",
   "id": "./",
   "start_url": "./",
@@ -24,7 +24,7 @@
       "purpose": "any"
     },
     {
-      "src": "assets/pwa-icon-512.png",
+      "src": "assets/pwa-icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

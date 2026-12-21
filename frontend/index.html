@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Calidad ISSSTE">
+<meta name="apple-mobile-web-app-title" content="Tablero Calidad">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,10 +33,10 @@
   --sh2:0 6px 22px rgba(11,42,99,.14);
   --r:16px; --r2:12px;
   --cal-bg:#E9F0FA; --cal-cell:#FFFFFF; --cal-cell-bd:#C9D8EE; --cal-empty:rgba(11,42,99,.04);
-  --cl0-bg:#EFF5FF; --cl0-bd:#C3D7F7; --cl0-bar:#1447A6; --cl0-dt:#0B2A63; --cl0-dtm:#F5CE67;
-  --cl1-bg:#FDF7E7; --cl1-bd:#E9CF8E; --cl1-bar:#B8892B; --cl1-dt:#7C5610; --cl1-dtm:#FDE68A;
-  --cl2-bg:#ECFDF6; --cl2-bd:#A7E3CC; --cl2-bar:#0F7560; --cl2-dt:#0B5C4B; --cl2-dtm:#A7F3D0;
-  --cl3-bg:#FDF2ED; --cl3-bd:#ECC3AE; --cl3-bar:#B4532A; --cl3-dt:#883918; --cl3-dtm:#FED7AA;
+  --cl0-bg:#F3F7FD; --cl0-bd:#CCD9EF; --cl0-bar:#0B2A63; --cl0-dt:#0B2A63; --cl0-dtm:#F5CE67;
+  --cl1-bg:#FBF8F0; --cl1-bd:#E5D5AE; --cl1-bar:#B8892B; --cl1-dt:#7A5A17; --cl1-dtm:#FDE68A;
+  --cl2-bg:#F1F5FA; --cl2-bd:#C7D4E6; --cl2-bar:#2C5282; --cl2-dt:#23436B; --cl2-dtm:#CBD5E1;
+  --cl3-bg:#F6F7FA; --cl3-bd:#D4DBE7; --cl3-bar:#4A5D78; --cl3-dt:#34455E; --cl3-dtm:#E2E8F0;
 }
 [data-theme="gray"]{
   /* Estilo Gris Oscuro de Microsoft Office */
@@ -52,10 +52,10 @@
   --sh:0 3px 12px rgba(0,0,0,.28);
   --sh2:0 8px 26px rgba(0,0,0,.38);
   --cal-bg:#2E3138; --cal-cell:#4B515E; --cal-cell-bd:#646C7C; --cal-empty:rgba(255,255,255,.04);
-  --cl0-bg:#37455B; --cl0-bd:#54719E; --cl0-bar:#60A5FA; --cl0-dt:#193D7A; --cl0-dtm:#BFDBFE;
-  --cl1-bg:#4B4333; --cl1-bd:#7E6B3E; --cl1-bar:#F2CB63; --cl1-dt:#6B4E14; --cl1-dtm:#FDE68A;
-  --cl2-bg:#334A45; --cl2-bd:#4B7A6F; --cl2-bar:#34D399; --cl2-dt:#125546; --cl2-dtm:#A7F3D0;
-  --cl3-bg:#4C3D39; --cl3-bd:#7E5B50; --cl3-bar:#FDBA74; --cl3-dt:#723319; --cl3-dtm:#FED7AA;
+  --cl0-bg:#3B4556; --cl0-bd:#566A8A; --cl0-bar:#5B9BFF; --cl0-dt:#1A3F7C; --cl0-dtm:#E2E8F0;
+  --cl1-bg:#484339; --cl1-bd:#7A6C4A; --cl1-bar:#E2B447; --cl1-dt:#6B521D; --cl1-dtm:#FDE68A;
+  --cl2-bg:#3E444F; --cl2-bd:#5D6778; --cl2-bar:#93B4DC; --cl2-dt:#2C3E57; --cl2-dtm:#CBD5E1;
+  --cl3-bg:#454952; --cl3-bd:#676E7D; --cl3-bar:#C8A85A; --cl3-dt:#353B47; --cl3-dtm:#E8C060;
 }
 [data-theme="dark"]{
   /* Azul Marino Nocturno Institucional con acentos dorados */
@@ -71,10 +71,10 @@
   --sh:0 4px 16px rgba(0,0,0,.44);
   --sh2:0 10px 30px rgba(0,0,0,.58);
   --cal-bg:#0A162B; --cal-cell:#183055; --cal-cell-bd:#2B4B7E; --cal-empty:rgba(255,255,255,.035);
-  --cl0-bg:#132B52; --cl0-bd:#295192; --cl0-bar:#60A5FA; --cl0-dt:#1E4B9A; --cl0-dtm:#BFDBFE;
-  --cl1-bg:#262011; --cl1-bd:#614C1C; --cl1-bar:#E5B84B; --cl1-dt:#755513; --cl1-dtm:#FDE68A;
-  --cl2-bg:#0E2E29; --cl2-bd:#1E5B4F; --cl2-bar:#34D399; --cl2-dt:#115243; --cl2-dtm:#A7F3D0;
-  --cl3-bg:#2B1B17; --cl3-bd:#663B2E; --cl3-bar:#FB923C; --cl3-dt:#763319; --cl3-dtm:#FED7AA;
+  --cl0-bg:#12274A; --cl0-bd:#294C85; --cl0-bar:#5B9BFF; --cl0-dt:#1A448C; --cl0-dtm:#F5CE67;
+  --cl1-bg:#1D202A; --cl1-bd:#5B4B24; --cl1-bar:#E5B84B; --cl1-dt:#614815; --cl1-dtm:#FDE68A;
+  --cl2-bg:#10223D; --cl2-bd:#27446E; --cl2-bar:#8BB2E6; --cl2-dt:#1D3860; --cl2-dtm:#CBD5E1;
+  --cl3-bg:#162238; --cl3-bd:#364968; --cl3-bar:#C7A455; --cl3-dt:#253552; --cl3-dtm:#E8C060;
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -362,7 +362,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .cl-rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .cl-rt-info{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 
-.cls-detail{max-width:960px}
+.cls-detail{max-width:1180px}
 .cls-detail-header{display:flex;align-items:flex-start;gap:14px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
 .cdb{background:var(--navy);color:#fff;border-radius:16px;padding:12px 16px;min-width:60px;text-align:center}
 .cdb b{font-family:'Bricolage Grotesque';font-size:28px;line-height:1}
@@ -370,17 +370,27 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .cd-info{flex:1;min-width:0}
 .cd-info h2{font-size:24px;font-weight:800;color:var(--title);margin-bottom:6px;overflow-wrap:break-word}
 
-.upload-zone{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;transition:all .2s;background:var(--chip);position:relative;overflow:hidden;cursor:pointer}
+.upload-zone{border:2px dashed var(--line);border-radius:14px;padding:24px 18px;text-align:center;transition:all .2s;background:var(--chip);position:relative;overflow:hidden;cursor:pointer}
 .upload-zone:hover,.upload-zone.drag{border-color:var(--gold);background:var(--gold-lt)}
-.upload-zone .uz-icon{font-size:36px;margin-bottom:8px;display:block}
+.upload-zone .uz-icon{font-size:32px;margin-bottom:6px;display:block}
 .upload-zone p{font-weight:600;color:var(--mut);font-size:14px}
 .upload-zone small{color:var(--mut);font-size:12px;margin-top:4px;display:block}
 
-.pres-frame{width:100%;height:460px;border:0;border-radius:12px;background:var(--chip)}
-.pres-ph{background:var(--chip);border-radius:12px;padding:36px;text-align:center;color:var(--mut)}
-.pres-ph span{font-size:44px;display:block;margin-bottom:10px}
-.url-row{display:flex;gap:8px;margin-top:10px}
-.url-row input{flex:1;border-radius:11px}
+.pres-review-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:16px;align-items:start}
+.pres-viewer-card{background:var(--chip);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.pres-viewer-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 13px;background:var(--card);border-bottom:1px solid var(--line)}
+.pres-viewer-hd b{font-size:13px;color:var(--title);overflow-wrap:anywhere}
+.pres-side-panel{background:var(--chip);border:1.5px solid var(--line);border-top:3px solid var(--gold);border-radius:14px;padding:14px 15px;position:sticky;top:14px}
+.pres-frame{width:100%;height:520px;border:0;display:block;background:var(--chip)}
+.pres-ph{background:var(--chip);border-radius:12px;padding:30px 20px;text-align:center;color:var(--mut);border:1px solid var(--line)}
+.pres-ph span{font-size:40px;display:block;margin-bottom:8px}
+.url-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.url-row input{flex:1;min-width:190px;border-radius:11px}
+@media(max-width:960px){
+  .pres-review-grid{grid-template-columns:1fr}
+  .pres-side-panel{position:static}
+  .pres-frame{height:380px}
+}
 
 /* ═══ TEMARIO ORIGINAL ═══ */
 .tem-unit{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;background:var(--card)}
@@ -675,13 +685,58 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:350px){
   #clsSegs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* ═══ PANTALLA DE INICIO (SPLASH PWA) ═══ */
+#pwaSplash{
+  position:fixed;inset:0;z-index:999;
+  background:radial-gradient(circle at 24% 18%,#133B82 0%,#0B2A63 54%,#071D47 100%);
+  color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:28px 24px;text-align:center;overflow:hidden;
+  transition:opacity .42s ease,visibility .42s ease;
+}
+#pwaSplash.hide{opacity:0;visibility:hidden;pointer-events:none}
+.spl-geo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.85}
+.spl-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;max-width:420px;animation:splIn .5s cubic-bezier(.22,1,.36,1)}
+@keyframes splIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.spl-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.10);border:1px solid rgba(212,166,58,.48);padding:6px 14px 6px 10px;border-radius:99px;font-weight:700;font-size:12px;margin-bottom:22px;color:#fff;backdrop-filter:blur(6px)}
+.spl-badge img{height:20px;width:auto;display:block}
+.spl-logo{width:min(168px,44vw);height:auto;display:block;margin-bottom:22px;filter:drop-shadow(0 12px 28px rgba(4,14,34,.55))}
+.spl-kicker{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#E8C060;margin-bottom:6px}
+.spl-title{font-family:'Bricolage Grotesque','Manrope',sans-serif;font-size:clamp(24px,6vw,32px);font-weight:800;line-height:1.15;color:#fff;text-shadow:0 2px 14px rgba(7,29,71,.7)}
+.spl-title em{font-style:normal;color:#E8C060;display:block;margin-top:4px;font-size:clamp(19px,4.8vw,24px)}
+.spl-bar{width:128px;height:3px;border-radius:99px;background:rgba(255,255,255,.16);margin-top:24px;overflow:hidden;position:relative}
+.spl-bar::after{content:'';position:absolute;inset:0;width:48%;background:linear-gradient(90deg,transparent,#E8C060,#F5CE67,transparent);animation:splLoad 1.15s ease-in-out infinite}
+@keyframes splLoad{0%{transform:translateX(-110%)}100%{transform:translateX(230%)}}
+.spl-foot{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;z-index:2;font-size:12px;color:rgba(255,255,255,.68);font-weight:600}
+
 @media print{
-  .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt{display:none!important}
+  .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#pwaSplash{display:none!important}
   .main-area,.content{padding:0!important}
 }
 </style>
 </head>
 <body>
+
+<!-- ══════ SPLASH PWA (ENTRADA INSTITUCIONAL) ══════ -->
+<div id="pwaSplash" aria-hidden="true">
+  <svg class="spl-geo" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+    <circle cx="540" cy="110" r="290" fill="none" stroke="#E8C060" stroke-opacity="0.24" stroke-width="1.4"/>
+    <circle cx="540" cy="110" r="210" fill="none" stroke="#E8C060" stroke-opacity="0.34" stroke-width="1.3" stroke-dasharray="6 9"/>
+    <circle cx="60" cy="810" r="260" fill="none" stroke="#E8C060" stroke-opacity="0.22" stroke-width="1.3"/>
+    <circle cx="60" cy="810" r="175" fill="none" stroke="#93C5FD" stroke-opacity="0.18" stroke-width="1.2" stroke-dasharray="4 8"/>
+    <line x1="-40" y1="740" x2="640" y2="120" stroke="#E8C060" stroke-opacity="0.18" stroke-width="1.2"/>
+  </svg>
+  <div class="spl-inner">
+    <div class="spl-badge">
+      <img src="assets/logo-issste-icon.png" alt="ISSSTE">
+      <span>HR/HAE ISSSTE León</span>
+    </div>
+    <img src="assets/logo-especialidad.png" alt="Escudo Calidad de la Atención Clínica" class="spl-logo">
+    <div class="spl-kicker">Tablero de Control</div>
+    <div class="spl-title">Especialidad Médica de<em>Calidad de la Atención Clínica</em></div>
+    <div class="spl-bar"></div>
+  </div>
+  <div class="spl-foot">Coordinación de Calidad · ISSSTE León, Guanajuato</div>
+</div>
 
 <!-- ══════ AUTH ══════ -->
 <div class="auth-wrap" id="authSection">
@@ -2210,55 +2265,104 @@ function vTemario(){
 }
 
 /* ── DETALLE DE CLASE (subview) ── */
+function toEmbedUrl(raw){
+  const u=String(raw||'').trim();
+  if(!u) return '';
+  if(u.startsWith('blob:')) return u;
+  const gd=u.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+  if(gd) return `https://drive.google.com/file/d/${gd[1]}/preview`;
+  const gdId=u.match(/drive\.google\.com\/open\?id=([^&]+)/);
+  if(gdId) return `https://drive.google.com/file/d/${gdId[1]}/preview`;
+  if(u.includes('docs.google.com/presentation')) return u.split('/edit')[0].split('/view')[0]+'/embed';
+  if(u.includes('canva.com')&&!u.includes('embed')) return u.replace('/view','/embed');
+  return u;
+}
+
 function vClaseDetail(){
   const c=viewState.clase;if(!c) return vClases();
   const u=D.usuario;const f=parseLocal(c.fecha);
   const admin=isAdmin();
   const expEsDocente=ADMIN.includes(c.rol_expone);
-  const esExpositor=c.id_expone===u.id&&!isDocente()&&!expEsDocente;
-  const esRevisor=!expEsDocente&&(c.id_revisor===u.id||admin)&&c.estatus==='en revisión';
+  const esFinal=ESTATUS_FINALES_CLASE.includes(c.estatus);
+  const puedeSubirPres=(c.id_expone===u.id||admin);
+  const puedeRetro=!expEsDocente&&(c.id_revisor===u.id||admin)&&!esFinal;
   const puedeEval=!expEsDocente&&puedeEvaluarClase(c);
 
-  let presHtml=`<div class="pres-ph"><span style="color:var(--mut)">${IC.docLg}</span><p>No hay presentación cargada en vista previa.</p><small>${expEsDocente?'Las ponencias de titulares y adjuntos no requieren revisión previa.':'El ponente puede cargar un enlace de Canva, Google Slides o archivo PDF.'}</small></div>`;
-  if(viewState.presUrl){
-    let src=viewState.presUrl;
-    if(src.includes('docs.google.com/presentation')) src=src.split('/edit')[0]+'/embed';
-    else if(src.includes('canva.com')&&!src.includes('embed')) src=src.replace('/view','/embed');
-    presHtml=`<iframe class="pres-frame" src="${esc(src)}" allowfullscreen loading="lazy"></iframe>`;
-  }
+  const activeUrl=viewState.presUrl||c.url_presentacion||'';
+  const activeName=viewState.presFileName||c.nombre_archivo_pres||(activeUrl?'Presentación cargada':'');
+  const showUploader=puedeSubirPres&&(!activeUrl||viewState.showPresUploader);
 
   let uploadSec='';
-  if(esExpositor&&(c.estatus==='programada'||c.estatus==='corrección')){
-    uploadSec=`<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-      <div class="ct" style="margin-bottom:10px">Subir presentación</div>
+  if(showUploader){
+    const selFileInfo=viewState.presFile
+      ?`<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--ok)">✓ Archivo listo: ${esc(viewState.presFile.name)} (${(viewState.presFile.size/(1024*1024)).toFixed(2)} MB)</div>`
+      :'';
+    uploadSec=`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
+      <div class="ct" style="margin-bottom:10px">
+        <span>${activeUrl?'Actualizar presentación':'Subir presentación'}</span>
+        ${activeUrl?`<button type="button" class="btn btn-gh btn-sm" id="btnCancelUploadPres">Cerrar</button>`:''}
+      </div>
       <div class="upload-zone" id="dropZone">
         <span class="uz-icon" style="color:var(--gold)">${IC.clipLg}</span>
-        <p>Arrastra tu archivo o haz clic para seleccionarlo</p>
-        <small>PDF o PowerPoint (.pptx obligatorio en sesión) · Pega también el enlace de Drive/Canva/Slides</small>
+        <p>Toca aquí o arrastra tu archivo (.pptx, .ppt o .pdf)</p>
+        <small>Se guardará en Google Drive y quedará visible de inmediato en el panel de revisión</small>
+        ${selFileInfo}
       </div>
-      <div class="url-row" style="margin-top:12px">
-        <input id="presUrl" type="url" value="${esc(viewState.presUrl||'')}" placeholder="https://docs.google.com/... o canva.com/..." autocomplete="url">
+      <div class="url-row" style="margin-top:10px">
+        <input id="presUrl" type="url" value="${esc(viewState.presUrl||c.url_presentacion||'')}" placeholder="O pega enlace de Google Drive / Slides / Canva…" autocomplete="url">
         <button class="btn btn-gh" type="button" id="btnLoadUrl">Previsualizar</button>
       </div>
-      <button class="btn btn-gd" id="btnSendPres" data-id="${esc(c.id)}" style="margin-top:14px;width:100%">${IC.send} Enviar presentación al revisor</button>
+      <button type="button" class="btn btn-gd" id="btnSendPres" data-id="${esc(c.id)}" style="margin-top:12px;width:100%">${IC.send} ${expEsDocente?'Guardar presentación en la clase':'Subir y enviar a revisión'}</button>
     </div>`;
-  } else if(!expEsDocente&&c.id_expone!==u.id&&(c.estatus==='programada'||c.estatus==='corrección')&&!admin){
-    uploadSec=`<p style="margin-top:12px;font-size:13px;color:var(--mut)">Solo el ponente asignado (${esc(c.nombre_expone)}) puede subir esta presentación.</p>`;
+  } else if(!activeUrl&&!puedeSubirPres){
+    uploadSec=`<p style="margin-top:12px;font-size:13px;color:var(--mut)">Solo el ponente asignado (${esc(c.nombre_expone)}) o coordinación puede subir esta presentación.</p>`;
   }
 
-  let fbSec='';
-  if(esRevisor){
-    fbSec=`<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-      <div class="ct" style="margin-bottom:10px">Revisión previa y retroalimentación</div>
-      <div class="fld"><label>Resultado de revisión previa</label>
+  let fbFormHtml='';
+  if(puedeRetro){
+    fbFormHtml=`<div class="ct" style="margin-bottom:10px">${IC.note} Revisión y Retroalimentación en vivo</div>
+      <p style="font-size:12px;color:var(--mut);margin-bottom:10px">Revisa las diapositivas y registra aquí tus observaciones sin perder de vista la presentación.</p>
+      <div class="fld" style="margin-top:0"><label>Resultado de revisión previa</label>
         <select id="fbRes">
           <option value="por calificar">Aprobada — Lista para exposición y calificación con rúbrica</option>
           <option value="corrección">Requiere corrección</option>
         </select></div>
       <div class="fld"><label>Observaciones para el ponente</label>
-        <textarea id="fbObs" rows="3" placeholder="Comentarios de fondo, formato, bibliografía o diseño…"></textarea></div>
-      <button class="btn btn-gd" id="btnSaveFb" data-id="${esc(c.id)}" style="margin-top:12px">Guardar retroalimentación</button>
+        <textarea id="fbObs" rows="5" placeholder="Anota comentarios de fondo, bibliografía, formato o diseño mientras revisas las láminas…"></textarea></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn btn-gd" id="btnSaveFb" data-id="${esc(c.id)}" style="flex:1">Guardar retroalimentación</button>
+        ${puedeEval?`<button type="button" class="btn btn-nv" data-act="evalCls" data-id="${esc(c.id)}">${IC.award} Rúbrica</button>`:''}
+      </div>`;
+  }
+
+  let presSection='';
+  if(activeUrl){
+    const embedSrc=toEmbedUrl(activeUrl);
+    const viewerCard=`<div class="pres-viewer-card">
+      <div class="pres-viewer-hd">
+        <div style="min-width:0;flex:1">
+          <b>${IC.doc} ${esc(activeName||'Presentación de la clase')}</b>
+          ${c.pres_subida_en?`<small style="display:block;color:var(--mut);font-size:11.5px">Subida: ${fDateTime(c.pres_subida_en)}</small>`:''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${!activeUrl.startsWith('blob:')?`<a class="btn btn-gh btn-sm" href="${esc(activeUrl)}" target="_blank" rel="noopener">Abrir ↗</a>`:''}
+          ${puedeSubirPres&&!showUploader?`<button type="button" class="btn btn-gh btn-sm" id="btnToggleUploadPres">${IC.upload} Cambiar</button>`:''}
+        </div>
+      </div>
+      <iframe class="pres-frame" src="${esc(embedSrc)}" allowfullscreen loading="lazy"></iframe>
     </div>`;
+
+    if(puedeRetro){
+      presSection=`<div class="pres-review-grid">
+        ${viewerCard}
+        <aside class="pres-side-panel">${fbFormHtml}</aside>
+      </div>`;
+    } else {
+      presSection=viewerCard;
+    }
+  } else {
+    presSection=`<div class="pres-ph"><span style="color:var(--mut)">${IC.docLg}</span><p>Aún no hay presentación cargada para esta clase.</p><small>${puedeSubirPres?'Sube tu archivo .pptx / .pdf o pega un enlace abajo para habilitar el visor y el panel de retroalimentación en vivo.':'Cuando el ponente o coordinación suba el material, aparecerá aquí para su revisión.'}</small></div>
+    ${puedeRetro?`<div class="pres-side-panel" style="position:static;margin-top:14px">${fbFormHtml}</div>`:''}`;
   }
 
   let evalSec='';
@@ -2330,9 +2434,8 @@ function vClaseDetail(){
           ${c.observaciones?`<div style="margin-top:8px;font-size:12.5px;color:var(--mut);background:var(--chip);padding:8px 10px;border-radius:10px">${esc(c.observaciones)}</div>`:''}
         </div>
       </div>
-      <div>${presHtml}</div>
+      ${presSection}
       ${uploadSec}
-      ${fbSec}
       ${evalSec}
       ${adminSec}
     </div>
@@ -2492,8 +2595,15 @@ function openEvaluarClaseMd(id){
 
 function openAddCls(existing=null){
   const e=existing;
-  const usOpts=D.usuarios.map(u=>`<option value="${esc(u.id)}" ${e&&e.id_expone===u.id?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})</option>`).join('');
-  const revOpts=D.usuarios.map(u=>`<option value="${esc(u.id)}" ${e&&e.id_revisor===u.id?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})</option>`).join('');
+  const buildUserOpts=selId=>{
+    const lista=(D.usuarios||[]).filter(u=>u.estado==='activo'||(selId&&u.id===selId));
+    return lista.map(u=>{
+      const bajaTag=u.estado!=='activo'?' [Baja]':'';
+      return`<option value="${esc(u.id)}" ${selId===u.id?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})${bajaTag}</option>`;
+    }).join('');
+  };
+  const usOpts=buildUserOpts(e?e.id_expone:'');
+  const revOpts=buildUserOpts(e?e.id_revisor:'');
   const modCur=e&&e.modalidad==='matutina'?'matutina':'vespertina';
   const estCur=e?e.estatus:'programada';
   openMd(`<div class="md-top"><h3>${e?'Editar clase':'Nueva clase'}</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
@@ -3456,24 +3566,49 @@ function attachEv(){
   };
 
   // Clase detail actions
+  const btnTogUp=$('btnToggleUploadPres');
+  if(btnTogUp) btnTogUp.onclick=()=>{viewState.showPresUploader=true;renderApp()};
+  const btnCanUp=$('btnCancelUploadPres');
+  if(btnCanUp) btnCanUp.onclick=()=>{viewState.showPresUploader=false;viewState.presFile=null;renderApp()};
+
   const btnSendPres=$('btnSendPres');
   if(btnSendPres) btnSendPres.onclick=async()=>{
     btnSendPres.disabled=true;
+    const origTxt=btnSendPres.innerHTML;
+    btnSendPres.textContent='Subiendo presentación…';
     try{
-      const url=($('presUrl')?$('presUrl').value.trim():'')||viewState.presUrl||'';
-      const r=await api('subirPresentacion',{
+      const payload={
         id_clase:btnSendPres.dataset.id,
-        url_presentacion:url,
         nombre_archivo:viewState.presFileName||''
-      });
-      toast(r,true);await loadDash(true);
+      };
+      if(viewState.presFile){
+        const info=await leerArchivoBase64(viewState.presFile);
+        payload.archivo_base64=info.base64;
+        payload.archivo_nombre=info.nombre;
+        payload.archivo_mime=info.mime;
+        payload.nombre_archivo=info.nombre;
+      } else {
+        const rawUrl=($('presUrl')?$('presUrl').value.trim():'')||(viewState.presUrl&&!viewState.presUrl.startsWith('blob:')?viewState.presUrl:'');
+        if(!rawUrl) throw new Error('Selecciona un archivo (.pptx / .pdf) o pega un enlace válido.');
+        payload.url_presentacion=rawUrl;
+      }
+      const r=await api('subirPresentacion',payload);
+      viewState.presFile=null;
+      viewState.presUrl='';
+      viewState.presFileName='';
+      viewState.showPresUploader=false;
+      toast((r&&r.mensaje)||r||'Presentación subida con éxito.',true);
+      await loadDash(true);
     }catch(err){toast(err.message,false)}
-    finally{btnSendPres.disabled=false}
+    finally{btnSendPres.disabled=false;btnSendPres.innerHTML=origTxt}
   };
   const btnLoadUrl=$('btnLoadUrl');
   if(btnLoadUrl) btnLoadUrl.onclick=()=>{
     const url=$('presUrl').value.trim();if(!url){toast('Ingresa un enlace válido',false);return}
-    viewState.presUrl=url;renderApp();
+    viewState.presFile=null;
+    viewState.presUrl=url;
+    viewState.showPresUploader=true;
+    renderApp();
   };
   const btnSaveFb=$('btnSaveFb');
   if(btnSaveFb) btnSaveFb.onclick=async()=>{
@@ -3489,24 +3624,22 @@ function attachEv(){
   if(dz){
     let fi=document.getElementById('_fileHidden');
     if(!fi){fi=document.createElement('input');fi.type='file';fi.id='_fileHidden';fi.accept='.pdf,.pptx,.ppt';fi.style.position='fixed';fi.style.top='-9999px';document.body.appendChild(fi)}
-    dz.onclick=e=>{if(e.target.tagName!=='INPUT'){e.preventDefault();fi.click()}};
-    fi.onchange=()=>{
-      const f=fi.files[0];if(!f) return;
+    const handlePickedFile=f=>{
+      if(!f) return;
+      viewState.presFile=f;
       viewState.presFileName=f.name;
-      viewState.presUrl=URL.createObjectURL(f);
+      viewState.showPresUploader=true;
+      if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+        viewState.presUrl=URL.createObjectURL(f);
+      }
       renderApp();
-      toast(`"${f.name}" cargado para vista previa.`,true);fi.value='';
+      toast(`"${f.name}" listo. Pulsa "Subir y enviar a revisión" para guardarlo.`,true);
     };
+    dz.onclick=e=>{if(e.target.tagName!=='INPUT'){e.preventDefault();fi.click()}};
+    fi.onchange=()=>{const f=fi.files[0];fi.value='';handlePickedFile(f)};
     dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
     dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
-    dz.addEventListener('drop',e=>{
-      e.preventDefault();dz.classList.remove('drag');
-      const f=e.dataTransfer.files[0];if(!f) return;
-      viewState.presFileName=f.name;
-      viewState.presUrl=URL.createObjectURL(f);
-      renderApp();
-      toast(`"${f.name}" cargado.`,true);
-    });
+    dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');handlePickedFile(e.dataTransfer.files[0])});
   }
 
   // Guardias cal nav & filter
@@ -4119,7 +4252,20 @@ document.addEventListener('submit',async e=>{
 })();
 
 /* ══ BOOT ══ */
-if(token) loadDash(true);
+(function bootApp(){
+  const splash=$('pwaSplash');
+  const t0=Date.now();
+  const hideSplash=()=>{
+    if(!splash||splash.classList.contains('hide')) return;
+    const wait=Math.max(0,850-(Date.now()-t0));
+    setTimeout(()=>{splash.classList.add('hide');setTimeout(()=>{splash.style.display='none'},450)},wait);
+  };
+  if(token){
+    loadDash(true).finally(hideSplash);
+  } else {
+    hideSplash();
+  }
+})();
 })();
 </script>
 </body>

@@ -1332,6 +1332,10 @@ function obtenerTablero(d) {
       limite_envio: limiteEnvio,
       limite_retro: limiteRetro,
       observaciones: c.observaciones || '',
+      url_presentacion: c.url_presentacion || '',
+      nombre_archivo_pres: c.nombre_archivo_pres || '',
+      pres_subida_en: c.pres_subida_en || '',
+      pres_subida_por: c.pres_subida_por || '',
       calificacion_final: (calFinRaw !== null && !isNaN(calFinRaw)) ? calFinRaw : null,
       equivalente_10: (eq10Raw !== null && !isNaN(eq10Raw)) ? eq10Raw : null,
       nivel_evaluacion: c.nivel_evaluacion || '',
@@ -2301,38 +2305,73 @@ function subirPresentacion(d) {
     const c = filas('Clases').find(x => x.id_clase === d.id_clase);
     if (!c) throw new Error('Clase no encontrada');
     if (c.id_expone !== u.id_usuario && !ADMIN_ROLES.includes(u.rol)) {
-      throw new Error('Solo el ponente asignado puede subir la presentación.');
+      throw new Error('Solo el ponente asignado o coordinación puede subir la presentación.');
     }
-    const intentos = parseInt(c.intentos_usados || '0', 10) + 1;
-    const obs = (c.observaciones ? c.observaciones + ' | ' : '') +
-      (d.nombre_archivo ? 'Archivo: ' + d.nombre_archivo : '') +
-      (d.url_presentacion ? ' URL: ' + d.url_presentacion : '');
+
+    const usuarios = filas('Usuarios');
+    const expInfo = usuarios.find(x => x.id_usuario === c.id_expone);
+    const expEsDocente = expInfo && ADMIN_ROLES.includes(expInfo.rol);
+
+    let urlFinal = String(d.url_presentacion || '').trim();
+    let nombreArchivo = String(d.nombre_archivo || d.archivo_nombre || '').trim();
+
+    if (d.archivo_base64) {
+      const subido = guardarArchivoEnDrive(
+        expInfo || u,
+        'presentaciones_clases',
+        nombreArchivo || ('presentacion_' + c.id_clase + '.pdf'),
+        d.archivo_mime || 'application/octet-stream',
+        d.archivo_base64
+      );
+      urlFinal = 'https://drive.google.com/file/d/' + subido.fileId + '/view';
+      nombreArchivo = subido.nombre || nombreArchivo || ('presentacion_' + c.id_clase);
+    }
+
+    if (!urlFinal) {
+      throw new Error('Selecciona un archivo (.pptx / .pdf) o pega un enlace válido de Drive/Slides/Canva.');
+    }
+
+    const intentos = expEsDocente
+      ? parseInt(c.intentos_usados || '0', 10)
+      : parseInt(c.intentos_usados || '0', 10) + 1;
+    const nuevoEstatus = expEsDocente ? (c.estatus || 'programada') : 'en revisión';
+    const subidaEn = fechaHoraActualISO();
 
     actualizar('Clases', c._fila, {
-      estatus: 'en revisión',
+      estatus: nuevoEstatus,
       intentos_usados: intentos,
-      observaciones: obs
+      url_presentacion: urlFinal,
+      nombre_archivo_pres: nombreArchivo,
+      pres_subida_en: subidaEn,
+      pres_subida_por: u.id_usuario
     });
 
-    const revisor = filas('Usuarios').find(x => x.id_usuario === c.id_revisor);
-    if (revisor && revisor.correo) {
-      avisar(
-        revisor.correo,
-        'Presentación entregada: ' + c.tema,
-        'Hola ' + revisor.nombre + ',\n\n' + u.nombre + ' ha subido la presentación para la clase "' + c.tema + '" (Intento ' + intentos + '/2).\nPor favor revisa el material y emite tu retroalimentación antes de la fecha límite.'
-      );
+    if (!expEsDocente) {
+      const revisor = usuarios.find(x => x.id_usuario === c.id_revisor);
+      if (revisor && revisor.correo) {
+        avisar(
+          revisor.correo,
+          'Presentación entregada: ' + c.tema,
+          'Hola ' + revisor.nombre + ',\n\n' + u.nombre + ' ha subido la presentación para la clase "' + c.tema + '" (Intento ' + intentos + '/2).\nPor favor ingresa al tablero para revisarla y emitir tu retroalimentación.'
+        );
+      }
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'clases',
+        ref_id: c.id_clase,
+        destinatario: c.id_revisor || 'coordinacion',
+        titulo: 'Presentación subida para revisión: ' + c.tema,
+        mensaje: u.nombre + ' subió la presentación de "' + c.tema + '" (Intento ' + intentos + '/2). Ingresa a Clases para revisarla y dar retroalimentación.',
+        prioridad: 'urgente',
+        id_autor: u.id_usuario
+      });
     }
-    registrarAvisoSistema({
-      tipo: 'sistema',
-      modulo: 'clases',
-      ref_id: c.id_clase,
-      destinatario: c.id_revisor || 'coordinacion',
-      titulo: 'Presentación subida para revisión: ' + c.tema,
-      mensaje: u.nombre + ' subió la presentación de "' + c.tema + '" (Intento ' + intentos + '/2). Ingresa a Clases para revisarla y dar retroalimentación.',
-      prioridad: 'urgente',
-      id_autor: u.id_usuario
-    });
-    return 'Presentación subida y enviada a revisión con éxito.';
+    return {
+      mensaje: expEsDocente ? 'Presentación cargada y disponible en la clase.' : 'Presentación subida y enviada a revisión con éxito.',
+      url_presentacion: urlFinal,
+      nombre_archivo_pres: nombreArchivo,
+      estatus: nuevoEstatus
+    };
   });
 }
 
