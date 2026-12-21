@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tablero · Calidad de la Atención Clínica · ISSSTE León</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B2A63">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Calidad ISSSTE">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..60,600;12..60,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -551,11 +559,55 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #md{position:fixed;inset:0;background:rgba(7,20,45,.58);display:none;place-items:center;padding:16px;z-index:300}
 #md.on{display:grid}
 .md-box{background:var(--card);border-radius:20px;padding:24px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:var(--sh2);transition:background .25s}
+.md-box.md-lg{max-width:800px}
 .md-box h3{font-size:19px;font-weight:800;color:var(--title);margin-bottom:4px}
 .md-sub{color:var(--mut);font-size:13px;margin-bottom:16px}
-.md-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
-.md-close{border:0;background:var(--chip);border-radius:8px;cursor:pointer;padding:4px 10px;font-weight:700;color:var(--mut);font-size:17px}
+.md-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+.md-close{border:0;background:var(--chip);border-radius:8px;cursor:pointer;padding:4px 10px;font-weight:700;color:var(--mut);font-size:17px;flex:none}
 .md-actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+
+/* ═══ RÚBRICA DE EVALUACIÓN DE CLASES ═══ */
+.rub-banner{background:var(--chip);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 13px;margin-bottom:14px;font-size:12.5px;color:var(--ink);line-height:1.45}
+.rub-banner b{color:var(--title)}
+.rub-sec-hd{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--gold-ink);background:var(--gold-lt);padding:6px 11px;border-radius:9px;margin:14px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rub-cand-list{display:flex;flex-direction:column;gap:8px}
+.rub-cand{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--chip);border:1px solid var(--line)}
+.rub-cand-txt{flex:1;min-width:210px}
+.rub-cand-txt b{display:block;font-size:13px;color:var(--title);line-height:1.3}
+.rub-cand-txt small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+.rub-cand-btns{display:flex;gap:4px;flex:none}
+.rub-cand-btn{border:1.5px solid var(--line);background:var(--card);color:var(--mut);font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;cursor:pointer;transition:all .14s}
+.rub-cand-btn.on-si{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.rub-cand-btn.on-no{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.rub-cand-btn.on-na{background:var(--pale);border-color:var(--title);color:var(--title)}
+.rub-card{background:var(--chip);border:1.5px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px}
+.rub-card-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+.rub-card-hd b{font-size:13.5px;color:var(--title);line-height:1.3}
+.rub-lvls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.rub-lvl{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 6px;cursor:pointer;text-align:center;font-size:12px;font-weight:700;line-height:1.2;transition:all .14s}
+.rub-lvl span{display:block;font-size:11px;color:var(--mut);font-weight:600;margin-top:2px}
+.rub-lvl:hover{border-color:var(--gold)}
+.rub-lvl.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 3px 9px rgba(11,42,99,.25)}
+.rub-lvl.on span{color:var(--gold2)}
+.rub-def-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;color:var(--bad);font-weight:700}
+.rub-def-row input{width:84px;padding:5px 8px;font-size:13px;font-weight:800;text-align:center}
+.rub-desc{font-size:11.5px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;line-height:1.45}
+.rub-desc summary{cursor:pointer;font-weight:700;color:var(--title);font-size:12px}
+.rub-desc ul{margin:6px 0 0 16px;display:flex;flex-direction:column;gap:4px}
+.rub-score-bar{position:sticky;bottom:-24px;margin:14px -24px -24px;padding:13px 24px;background:var(--card);border-top:2px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;z-index:5;box-shadow:0 -8px 20px rgba(7,20,45,.16)}
+.rub-score-val{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rub-score-val b{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;color:var(--title);line-height:1}
+.rub-summary-box{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.rub-sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px}
+.rub-sum-item{background:var(--chip);border:1px solid var(--line);border-radius:11px;padding:9px 11px;font-size:12.5px}
+.rub-sum-item b{color:var(--title);display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}
+
+/* ═══ PWA INSTALL BUTTON & AVISOS CHAT MÓVIL ═══ */
+.pwa-install-wrap{padding:0 10px 8px}
+.pwa-install-btn{width:100%;border:1.5px dashed var(--gold);background:var(--gold-lt);color:var(--gold-ink);font-weight:800;font-size:12.5px;padding:9px 10px;border-radius:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .16s}
+.pwa-install-btn:hover{filter:brightness(.96);transform:translateY(-1px)}
+.av-back-btn{display:none;align-items:center;gap:6px;border:1px solid var(--line);background:var(--chip);color:var(--title);font-weight:800;font-size:13px;padding:6px 11px;border-radius:10px;cursor:pointer;margin-bottom:10px}
+.av-back-btn:hover{border-color:var(--gold)}
 
 .bloque-hd{background:var(--chip);border-radius:12px;padding:10px 14px;font-weight:800;color:var(--title);font-size:14px;margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line)}
 .bloque-hd:hover{background:var(--pale)}
@@ -592,8 +644,15 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .cls-side-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
   .ladder{grid-template-columns:repeat(2,1fr)}
   .av-layout{grid-template-columns:1fr}
-  .av-list-panel,.av-thread{max-height:none}
-  .md-box{max-height:88vh}
+  .av-list-panel{max-height:none}
+  .av-thread{min-height:calc(100dvh - 150px);max-height:none}
+  .av-mobile-list .av-thread{display:none}
+  .av-mobile-chat .av-list-panel{display:none}
+  .av-mobile-chat-open .av-toolbar{display:none}
+  .av-back-btn{display:inline-flex}
+  .md-box{max-height:90vh;padding:18px 16px}
+  .rub-lvls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rub-score-bar{margin:14px -16px -18px;padding:12px 16px}
 }
 @media(max-width:640px){
   .card{padding:14px 12px;border-radius:14px}
@@ -790,6 +849,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.3 6.36L3 16"/><path d="M3 12a9 9 0 0 1 15.3-6.36L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg></span>Rotaciones</button>
     <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg></span>Calificaciones</button>
     <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>Tesis</button>
+    <div class="pwa-install-wrap" id="pwaInstallWrap" style="display:none">
+      <button type="button" class="pwa-install-btn" id="btnInstallPwa">📲 Instalar aplicación</button>
+    </div>
     <div class="theme-sw">
       <div class="theme-lbl">Tema visual</div>
       <div class="theme-btns" role="group" aria-label="Cambiar apariencia">
@@ -899,7 +961,9 @@ let avTab='todos'; // 'todos' | 'sin_enterado' | 'chat' | 'apartados' | 'pendien
 let avMod='todos';
 let avQuery='';
 let avSelId=null;
+let avMobileOpen=false;
 let historyDepth=0;
+let deferredPwaPrompt=null;
 
 const $=id=>document.getElementById(id);
 const _i=(p,s=15)=>'<span class="ico" style="width:'+s+'px;height:'+s+'px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg></span>';
@@ -940,7 +1004,7 @@ const IC={
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function toast(msg,ok){const t=$('tt');t.textContent=msg;t.style.background=ok===false?'#C13027':'var(--navy)';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3200)}
 function authMsg(tx,ok){const m=$('authMsg');m.textContent=tx;m.className='auth-msg '+(ok?'ok':'er')}
-function pill(s,extraCls){const mp={programada:'b',concluida:'ok','en revisión':'g','corrección':'c',reasignada:'c',pendiente:'g',aprobada:'ok',rechazada:'c',Cumplida:'ok','No cumplida':'c','Por calificar':'g',Programada:'b'};return`<span class="pill ${extraCls||mp[s]||''}">${esc(s)}</span>`}
+function pill(s,extraCls){const mp={programada:'b',concluida:'ok','en revisión':'g','por calificar':'gd','corrección':'c',reasignada:'c','dada por vista':'c',anulada:'c',pendiente:'g',aprobada:'ok',rechazada:'c',Cumplida:'ok','No cumplida':'c','Por calificar':'g',Programada:'b'};return`<span class="pill ${extraCls||mp[s]||''}">${esc(s)}</span>`}
 
 /* ── FECHAS LOCALES (sin desfase UTC) ── */
 function parseLocal(d){
@@ -1045,8 +1109,13 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ── MODAL ── */
-function openMd(html){$('modalBox').innerHTML=html;$('md').classList.add('on')}
-function closeMd(){$('md').classList.remove('on')}
+function openMd(html,extraCls=''){
+  const mb=$('modalBox');
+  mb.className='md-box'+(extraCls?' '+extraCls:'');
+  mb.innerHTML=html;
+  $('md').classList.add('on');
+}
+function closeMd(){$('md').classList.remove('on');$('modalBox').className='md-box'}
 $('md').addEventListener('click',e=>{if(e.target===$('md')) closeMd()});
 
 /* ══════════════════════════════
@@ -1062,6 +1131,7 @@ function getSnapshot(){
     avMod,
     avQuery,
     avSelId,
+    avMobileOpen,
     clsFilt,
     temTab,
     temGrado,
@@ -1102,6 +1172,7 @@ function applySnapshot(snap){
   avMod=snap.avMod||'todos';
   avQuery=snap.avQuery||'';
   avSelId=snap.avSelId||null;
+  avMobileOpen=Boolean(snap.avMobileOpen);
   if(typeof snap.calY==='number') calY=snap.calY;
   if(typeof snap.calM==='number') calM=snap.calM;
   calSel=snap.calSel||null;
@@ -1134,6 +1205,8 @@ function nav(nextView,opts={}){
   if(opts.avTab!==undefined) avTab=opts.avTab;
   if(opts.avMod!==undefined) avMod=opts.avMod;
   if(opts.avSelId!==undefined) avSelId=opts.avSelId;
+  if(opts.avMobileOpen!==undefined) avMobileOpen=Boolean(opts.avMobileOpen);
+  else if(nextView==='avisos') avMobileOpen=Boolean(opts.avSelId);
   if(opts.calSel!==undefined) calSel=opts.calSel;
   if(opts.calY!==undefined) calY=opts.calY;
   if(opts.calM!==undefined) calM=opts.calM;
@@ -1623,9 +1696,11 @@ function vAvisos(){
     }).join('');
   }
 
-  // Vista tipo Chat de 2 columnas (limpia y minimalista)
+  // Vista tipo Chat: en escritorio 2 columnas; en móvil lista -> conversación abierta
   let sel=list.find(x=>x.id_aviso===avSelId)||list[0]||null;
   if(sel) avSelId=sel.id_aviso;
+  else avMobileOpen=false;
+  const mobileChatActive=Boolean(avMobileOpen&&sel);
 
   let listHtml=`<div class="av-list-panel">
     <div class="av-list-scroll">`;
@@ -1634,6 +1709,7 @@ function vAvisos(){
       const isOn=sel&&sel.id_aviso===a.id_aviso;
       const unread=a.requiere_mi_enterado&&!a.mi_enterado;
       const avUser={nombre:a.nombre_autor,foto_perfil:a.foto_autor};
+      const respCount=(a.respuestas||[]).length;
       return`<div class="av-item ${isOn?'on':''} ${unread?'unread':(a.prioridad==='urgente'?'urg':'')}" data-sel-av="${esc(a.id_aviso)}">
         <div class="av-item-top">
           ${avatarHtml(avUser,'u-av')}
@@ -1644,7 +1720,7 @@ function vAvisos(){
         <div class="av-item-prev">${esc(a.mensaje)}</div>
         <div class="av-item-foot">
           <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px">Para: ${esc(a.destinatario_label)}</span>
-          <span>${unread?`<b style="color:var(--bad)">● Pendiente</b>`:(a.mi_enterado?`<span style="color:var(--ok);font-weight:700">✓ Enterado</span>`:(a.respuestas.length?`${a.respuestas.length} resp.`:''))}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px">${unread?`<b style="color:var(--bad)">● Pendiente</b>`:(a.mi_enterado?`<span style="color:var(--ok);font-weight:700">✓ Enterado</span>`:'')}${respCount?`<span class="pill b" style="font-size:10px;padding:1px 6px">${respCount} resp.</span>`:''}</span>
         </div>
       </div>`;
     }).join('');
@@ -1671,6 +1747,7 @@ function vAvisos(){
 
     threadHtml=`<div class="av-thread">
       <div class="av-thread-hd">
+        <button type="button" class="av-back-btn" id="btnAvBack">← Volver a conversaciones</button>
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
           <div style="flex:1;min-width:200px">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
@@ -1732,7 +1809,7 @@ function vAvisos(){
     </div>`;
   }
 
-  return h+`<div class="av-layout">${listHtml}${threadHtml}</div>`;
+  return`<div class="${mobileChatActive?'av-mobile-chat-open':''}">${h}<div class="av-layout ${mobileChatActive?'av-mobile-chat':'av-mobile-list'}">${listHtml}${threadHtml}</div></div>`;
 }
 
 function openNuevoAvisoMd(){
@@ -1869,30 +1946,126 @@ function mkMiniCal(cls){
   return o+`</div>`;
 }
 
+const JERARQUIA_ROL={rotante:0,R1:1,R2:2,R3:3,adjunto:4,titular:5};
+const ESTATUS_FINALES_CLASE=['concluida','dada por vista','anulada'];
+const ESTATUS_CLASE_OPCIONES=[
+  ['programada','Programada'],
+  ['en revisión','En revisión previa'],
+  ['corrección','Requiere corrección'],
+  ['por calificar','Por calificar (lista para rúbrica)'],
+  ['concluida','Concluida (calificada)'],
+  ['dada por vista','Dada por vista (0 pts)'],
+  ['anulada','Anulada (Política de IA)'],
+  ['reasignada','Reasignada']
+];
+const RUBRICA_CLASE=[
+  {
+    key:'r1',field:'r1_rigor',peso:25,
+    titulo:'1. Rigor Científico, Bibliografía y Normatividad',
+    niveles:[['Excelente',25],['Satisfactorio',20],['En Desarrollo',15],['Deficiente',10,true]],
+    desc:{
+      Excelente:'Cumple cuota y vigencia con fuentes de alto impacto e internacionales; APA 7 y supraíndices impecables en cada lámina y listado final; domina metodología, resultados y limitaciones.',
+      Satisfactorio:'Cumple cuota mínima y vigencia exigidas; hasta 2–3 detalles menores de formato APA 7 o supraíndices; comprende adecuadamente los hallazgos principales.',
+      'En Desarrollo':'Falta 10–25% de cuota bibliográfica o incluye fuentes desactualizadas/baja evidencia; domina solo superficialmente la metodología.',
+      Deficiente:'No alcanza el mínimo de fuentes, recurre a páginas web/tesis/baja evidencia, omite referencias al pie o desconoce sus fuentes (0–10 pts).'
+    }
+  },
+  {
+    key:'r2',field:'r2_dominio',peso:25,
+    titulo:'2. Dominio del Tema, Exposición y Conducción',
+    niveles:[['Excelente',25],['Satisfactorio',20],['En Desarrollo',15],['Deficiente',10,true]],
+    desc:{
+      Excelente:'Expone con fluidez, postura de posgrado y apoyo mínimo (outline); dominio total de lo proyectado; responde con solvencia técnica cualquier cuestionamiento.',
+      Satisfactorio:'Expone con claridad y buen dominio conceptual, consultando ocasionalmente notas; responde adecuadamente la mayoría de preguntas.',
+      'En Desarrollo':'Lee con frecuencia diapositivas o notas; titubea ante preguntas de análisis profundo o pierde el hilo conductor.',
+      Deficiente:'Lectura textual constante, desconoce conceptos en sus propias láminas o no responde cuestionamientos básicos (0–10 pts).'
+    }
+  },
+  {
+    key:'r3',field:'r3_benchmarking',peso:20,
+    titulo:'3. Benchmarking, Aplicación e Interdisciplinariedad',
+    niveles:[['Excelente',20],['Satisfactorio',16],['En Desarrollo',12],['Deficiente',8,true]],
+    desc:{
+      Excelente:'Integra benchmarking real documentado (nacional/internacional), aterrizaje clínico profundo y al HR/HAE León (con permisos S.A.M.E. si aplica), ejercicios prácticos y enfoque interdisciplinario/histórico.',
+      Satisfactorio:'Presenta benchmarking real y ejemplos hospitalarios pertinentes con buena claridad, aunque con menor profundidad analítica o ejercicios breves.',
+      'En Desarrollo':'Predomina teoría abstracta, repite casos muy trillados del hospital, omite ejercicios en temas prácticos o abusa de ejemplos hipotéticos.',
+      Deficiente:'Sin aplicación al sector salud, sin benchmarking real, uso de casos ficticios/IA como eje o datos del S.A.M.E. sin permiso (0–8 pts).'
+    }
+  },
+  {
+    key:'r4',field:'r4_estructura',peso:15,
+    titulo:'4. Estructura Académica y Redacción',
+    niveles:[['Excelente',15],['Satisfactorio',12],['En Desarrollo',9],['Deficiente',6,true]],
+    desc:{
+      Excelente:'Todas las secciones en orden estricto (portada, objetivo calidólogo qué/para qué/cómo, índice concatenado, temario completo, conclusiones y referencias); redacción impecable.',
+      Satisfactorio:'Cumple estructura completa y temario con objetivo ligeramente mejorable o hasta 2–3 errores menores de ortografía/redacción.',
+      'En Desarrollo':'Omite un elemento menor de estructura, realiza saltos/retrocesos entre láminas o presenta errores ortográficos recurrentes.',
+      Deficiente:'Objetivo genérico ("revisar/conocer"), desorden temático severo, cobertura incompleta o múltiples errores graves (0–6 pts).'
+    }
+  },
+  {
+    key:'r5',field:'r5_diseno',peso:10,
+    titulo:'5. Diseño Visual, Multimedia y Estándar Técnico',
+    niveles:[['Excelente',10],['Satisfactorio',8],['En Desarrollo',6],['Deficiente',4,true]],
+    desc:{
+      Excelente:'Diseño formal, uniforme y de alto contraste; integra tablas, gráficos, mapas y videos ≤10 min descargados en el mismo .pptx sin saturación; respeta 100% política de IA.',
+      Satisfactorio:'Presentación ordenada, legible y en .pptx descargado sin fallas técnicas, con detalles menores de alineación o alguna lámina cargada.',
+      'En Desarrollo':'Saturación de texto, capturas sin editar, contrastes deficientes o cambio entre archivos externos.',
+      Deficiente:'Diapositivas de puro texto o ilegibles, videos >10 min o sin descargar, proyección en línea o incumplimiento técnico (0–4 pts).'
+    }
+  },
+  {
+    key:'r6',field:'r6_proceso',peso:5,
+    titulo:'6. Proceso de Revisión y Puntualidad',
+    niveles:[['Excelente',5],['Satisfactorio',4],['En Desarrollo',3],['Deficiente',2,true]],
+    desc:{
+      Excelente:'Entrega inicial puntual (-14 días en vespertinas), atiende 100% observaciones en tiempo (-2 días), cumple Classroom e inicia exactamente a la hora.',
+      Satisfactorio:'Cumple plazos con observaciones atendidas casi en su totalidad (solo ajustes cosméticos) e inicia puntualmente.',
+      'En Desarrollo':'Retraso leve en entregas previas, atiende parcialmente retroalimentación o inicia con leve demora.',
+      Deficiente:'Incumple plazos de revisión, ignora observaciones sustantivas o inicia tarde por falta de preparación (0–2 pts).'
+    }
+  }
+];
+function puedeEvaluarClase(c){
+  if(!D||!D.usuario||!c) return false;
+  const u=D.usuario;
+  if(c.id_expone===u.id) return false;
+  if(isAdmin()) return true;
+  if(c.id_revisor===u.id) return true;
+  const rU=JERARQUIA_ROL[u.rol],rE=JERARQUIA_ROL[c.rol_expone];
+  return typeof rU==='number'&&typeof rE==='number'&&rU>rE;
+}
+
 function claseRowHtml(c,idx=0){
   const u=D.usuario;const f=parseLocal(c.fecha);const diff=dUntil(c.fecha);
   const dl=diff===0?'· Hoy':diff===1?'· Mañana':diff>0?`· ${diff}d`:diff>-30?`· hace ${-diff}d`:'';
   const expEsDocente=ADMIN.includes(c.rol_expone);
   const tone=`cl-tone-${idx%4}`;
+  const puedeEval=!expEsDocente&&puedeEvaluarClase(c);
+  const esFinal=ESTATUS_FINALES_CLASE.includes(c.estatus);
   let ab='';
   if(!isDocente()&&!expEsDocente&&c.id_expone===u.id&&(c.estatus==='programada'||c.estatus==='corrección')){
     ab=`<button type="button" class="btn btn-nv btn-sm" data-act="sendPres" data-id="${esc(c.id)}">Enviar pres.</button>`;
-  }
-  if(!expEsDocente&&c.estatus==='en revisión'&&(isAdmin()||c.id_revisor===u.id)){
+  } else if(!expEsDocente&&c.estatus==='en revisión'&&(isAdmin()||c.id_revisor===u.id)){
     ab=`<button type="button" class="btn btn-gd btn-sm" data-act="giveFeedback" data-id="${esc(c.id)}">Retroalimentación</button>`;
+  } else if(puedeEval&&!esFinal){
+    ab=`<button type="button" class="btn btn-gd btn-sm" data-act="evalCls" data-id="${esc(c.id)}">${IC.award} Calificar</button>`;
   }
+  const scoreBadge=(c.calificacion_final!==null&&c.calificacion_final!==undefined)
+    ?`<span class="pill ${c.calificacion_final>=80?'ok':(c.calificacion_final>=70?'g':'c')}" style="font-size:11px">${esc(c.calificacion_final)}/100</span>`
+    :'';
   return`<div class="cl-row ${tone}" data-open-cls="${esc(c.id)}">
     <div class="dt-box"><b>${f?f.getDate():'—'}</b><span>${f?MES[f.getMonth()]:''}</span></div>
     <div class="cl-m">
       <div class="cl-t">${esc(c.tema)}</div>
       <small>Ponente: ${esc(c.nombre_expone)} · Asesor: ${esc(c.nombre_revisor)}</small>
       <div class="cl-meta-pills">
-        ${expEsDocente?'<span class="pill b" style="font-size:11px">Ponencia docente (sin revisión)</span>':`<span class="pill b" style="font-size:11px">Envío: ${fShort(c.limite_envio)}</span><span class="pill b" style="font-size:11px">Retro: ${fShort(c.limite_retro)}</span>`}
-        ${diff>=0&&diff<=7?`<span style="color:var(--warn);font-size:12px;font-weight:700">${dl}</span>`:''}
+        ${expEsDocente?'<span class="pill b" style="font-size:11px">Ponencia docente (sin revisión)</span>':`<span class="pill b" style="font-size:11px">${c.modalidad==='matutina'?'Matutina':'Vespertina'}</span><span class="pill b" style="font-size:11px">Envío: ${fShort(c.limite_envio)}</span><span class="pill b" style="font-size:11px">Retro: ${fShort(c.limite_retro)}</span>`}
+        ${diff>=0&&diff<=7&&!esFinal?`<span style="color:var(--warn);font-size:12px;font-weight:700">${dl}</span>`:''}
       </div>
     </div>
     <div class="cl-rt">
-      <div class="cl-rt-info">${pill(c.estatus)}<small style="color:var(--mut);font-weight:700">Int. ${c.intentos}/2</small></div>
+      <div class="cl-rt-info">${pill(c.estatus)}${scoreBadge}<small style="color:var(--mut);font-weight:700">Int. ${c.intentos}/2</small></div>
       ${ab}
     </div>
   </div>`;
@@ -1900,10 +2073,10 @@ function claseRowHtml(c,idx=0){
 
 function vClases(){
   let list=[...D.clases];const u=D.usuario;
-  if(clsFilt==='prox') list=list.filter(c=>c.estatus!=='concluida');
+  if(clsFilt==='prox') list=list.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus));
   else if(clsFilt==='mis') list=list.filter(c=>c.id_expone===u.id||c.id_revisor===u.id);
-  else if(clsFilt==='rev') list=list.filter(c=>c.estatus==='en revisión');
-  else if(clsFilt==='fin') list=list.filter(c=>c.estatus==='concluida');
+  else if(clsFilt==='rev') list=list.filter(c=>c.estatus==='en revisión'||c.estatus==='por calificar');
+  else if(clsFilt==='fin') list=list.filter(c=>ESTATUS_FINALES_CLASE.includes(c.estatus));
 
   const segs=['prox:Próximas','mis:Mis clases','rev:Por revisar','fin:Concluidas'].map(s=>{
     const[k,l]=s.split(':');return`<button type="button" class="${clsFilt===k?'on':''}" data-cls-flt="${k}">${l}</button>`;
@@ -1920,6 +2093,7 @@ function vClases(){
   if(clsFilt==='fin'){
     const bs=buildBloques(list);
     main+=`<div id="bloques">`;
+    if(!bs.length) main+=`<section class="card"><p style="color:var(--mut);padding:12px">Sin clases concluidas o evaluadas aún.</p></section>`;
     bs.forEach(b=>{
       const exp=viewState['blq_'+b.id]!==false;
       main+=`<div class="bloque-hd" data-blq="${b.id}"><span>${b.n}</span>
@@ -2043,6 +2217,7 @@ function vClaseDetail(){
   const expEsDocente=ADMIN.includes(c.rol_expone);
   const esExpositor=c.id_expone===u.id&&!isDocente()&&!expEsDocente;
   const esRevisor=!expEsDocente&&(c.id_revisor===u.id||admin)&&c.estatus==='en revisión';
+  const puedeEval=!expEsDocente&&puedeEvaluarClase(c);
 
   let presHtml=`<div class="pres-ph"><span style="color:var(--mut)">${IC.docLg}</span><p>No hay presentación cargada en vista previa.</p><small>${expEsDocente?'Las ponencias de titulares y adjuntos no requieren revisión previa.':'El ponente puede cargar un enlace de Canva, Google Slides o archivo PDF.'}</small></div>`;
   if(viewState.presUrl){
@@ -2059,7 +2234,7 @@ function vClaseDetail(){
       <div class="upload-zone" id="dropZone">
         <span class="uz-icon" style="color:var(--gold)">${IC.clipLg}</span>
         <p>Arrastra tu archivo o haz clic para seleccionarlo</p>
-        <small>PDF o PowerPoint · Para enviar al revisor pega también el enlace de Drive/Canva/Slides</small>
+        <small>PDF o PowerPoint (.pptx obligatorio en sesión) · Pega también el enlace de Drive/Canva/Slides</small>
       </div>
       <div class="url-row" style="margin-top:12px">
         <input id="presUrl" type="url" value="${esc(viewState.presUrl||'')}" placeholder="https://docs.google.com/... o canva.com/..." autocomplete="url">
@@ -2074,25 +2249,71 @@ function vClaseDetail(){
   let fbSec='';
   if(esRevisor){
     fbSec=`<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-      <div class="ct" style="margin-bottom:10px">Registrar Retroalimentación</div>
-      <div class="fld"><label>Resultado</label>
-        <select id="fbRes"><option value="concluida">Aprobada (Concluida)</option><option value="corrección">Requiere corrección</option></select></div>
-      <div class="fld"><label>Observaciones</label>
-        <textarea id="fbObs" rows="3" placeholder="Comentarios para el ponente…"></textarea></div>
+      <div class="ct" style="margin-bottom:10px">Revisión previa y retroalimentación</div>
+      <div class="fld"><label>Resultado de revisión previa</label>
+        <select id="fbRes">
+          <option value="por calificar">Aprobada — Lista para exposición y calificación con rúbrica</option>
+          <option value="corrección">Requiere corrección</option>
+        </select></div>
+      <div class="fld"><label>Observaciones para el ponente</label>
+        <textarea id="fbObs" rows="3" placeholder="Comentarios de fondo, formato, bibliografía o diseño…"></textarea></div>
       <button class="btn btn-gd" id="btnSaveFb" data-id="${esc(c.id)}" style="margin-top:12px">Guardar retroalimentación</button>
+    </div>`;
+  }
+
+  let evalSec='';
+  if(!expEsDocente&&(c.evaluacion||puedeEval)){
+    const ev=c.evaluacion;
+    const scorePill=(c.calificacion_final!==null&&c.calificacion_final!==undefined)
+      ?`<span class="pill ${c.calificacion_final>=80?'ok':(c.calificacion_final>=70?'g':'c')}" style="font-size:13px">${esc(c.calificacion_final)}/100 · ${esc(c.equivalente_10)}/10 · ${esc(c.nivel_evaluacion||'')}</span>`
+      :'<span class="pill g">Pendiente de calificar</span>';
+    let evBody='';
+    if(ev&&ev.rubros){
+      const cLbl=v=>v==='si'?'Sí':(v==='no'?'No':'N/A');
+      evBody=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+        <span class="pill ${ev.candados&&ev.candados.pptx==='no'?'c':'ok'}" style="font-size:11px">.pptx descargado: ${cLbl(ev.candados&&ev.candados.pptx)}</span>
+        <span class="pill ${ev.candados&&ev.candados.ia==='no'?'c':'ok'}" style="font-size:11px">Política IA: ${cLbl(ev.candados&&ev.candados.ia)}</span>
+        <span class="pill ${ev.candados&&ev.candados.revision==='no'?'c':'b'}" style="font-size:11px">Revisión previa: ${cLbl(ev.candados&&ev.candados.revision)}</span>
+        <span class="pill ${ev.candados&&ev.candados.same==='no'?'c':'b'}" style="font-size:11px">Permiso S.A.M.E.: ${cLbl(ev.candados&&ev.candados.same)}</span>
+      </div>
+      ${ev.ajuste?`<div style="font-size:12.5px;color:var(--bad);font-weight:700;margin:6px 0">${IC.warn} Ajuste aplicado: ${esc(ev.ajuste_detalle)}</div>`:''}
+      <div class="rub-sum-grid">
+        ${RUBRICA_CLASE.map(r=>{
+          const rv=ev.rubros[r.key]||{puntos:0,max:r.peso,nivel:'—',nota:''};
+          return`<div class="rub-sum-item">
+            <b><span>${esc(r.titulo)}</span><span>${rv.puntos}/${r.peso}</span></b>
+            <small style="color:var(--mut)">${esc(rv.nivel)}${rv.nota?' · '+esc(rv.nota):''}</small>
+          </div>`;
+        }).join('')}
+      </div>
+      ${ev.fortalezas?`<div style="margin-top:10px;font-size:13px"><b style="color:var(--ok)">Fortalezas:</b> ${esc(ev.fortalezas)}</div>`:''}
+      ${ev.oportunidades?`<div style="margin-top:6px;font-size:13px"><b style="color:var(--warn)">Áreas de oportunidad / Tareas:</b> ${esc(ev.oportunidades)}</div>`:''}
+      <div style="margin-top:8px;font-size:12px;color:var(--mut)">Evaluado por <b>${esc(c.nombre_evaluador||ev.nombre_evaluador||'—')}</b>${c.evaluado_en?' · '+fDateTime(c.evaluado_en):''}</div>`;
+    } else {
+      evBody=`<p style="font-size:13px;color:var(--mut)">Esta clase aún no ha sido calificada con la rúbrica oficial (escala 0–100, candados críticos y 6 rubros ponderados).</p>`;
+    }
+    evalSec=`<div class="rub-summary-box">
+      <div class="ct" style="margin-bottom:8px">
+        <span>${IC.award} Cédula y Rúbrica de Evaluación</span>
+        ${scorePill}
+      </div>
+      ${evBody}
+      ${puedeEval?`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-nv" data-act="evalCls" data-id="${esc(c.id)}">${IC.award} ${ev?'Editar calificación (Rúbrica)':'Calificar clase (Rúbrica oficial)'}</button>
+      </div>`:''}
     </div>`;
   }
 
   let adminSec='';
   if(admin){
     adminSec=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-      <button class="btn btn-gh" data-act="editCls" data-id="${esc(c.id)}">${IC.edit} Editar clase</button>
-      <button class="btn btn-bd" data-act="delCls" data-id="${esc(c.id)}">${IC.trash} Eliminar clase</button>
+      <button type="button" class="btn btn-gh" data-act="editCls" data-id="${esc(c.id)}">${IC.edit} Editar clase / estatus</button>
+      <button type="button" class="btn btn-bd" data-act="delCls" data-id="${esc(c.id)}">${IC.trash} Eliminar clase</button>
     </div>`;
   }
 
   return`<div class="cls-detail">
-    <button class="btn btn-gh" id="btnBackCls" style="margin-bottom:16px">← Volver</button>
+    <button type="button" class="btn btn-gh" id="btnBackCls" style="margin-bottom:16px">← Volver</button>
     <div class="card">
       <div class="cls-detail-header">
         <div class="cdb"><b>${f?f.getDate():'—'}</b><span>${f?MES[f.getMonth()]:''}</span></div>
@@ -2100,7 +2321,7 @@ function vClaseDetail(){
           <h2>${esc(c.tema)}</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             ${pill(c.estatus)}<span class="pill b">Grado: ${esc(c.grado)}</span>
-            ${expEsDocente?'<span class="pill b">Ponencia docente</span>':`<span class="pill b">Intento ${c.intentos}/2</span><span class="pill g">Envío: ${fShort(c.limite_envio)}</span><span class="pill g">Retro: ${fShort(c.limite_retro)}</span>`}
+            ${expEsDocente?'<span class="pill b">Ponencia docente</span>':`<span class="pill b">${c.modalidad==='matutina'?'Matutina':'Vespertina'}</span><span class="pill b">Intento ${c.intentos}/2</span><span class="pill g">Envío: ${fShort(c.limite_envio)}</span><span class="pill g">Retro: ${fShort(c.limite_retro)}</span>`}
           </div>
           <div style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
             <span style="font-size:14px;color:var(--mut)">Ponente: <b style="color:var(--title)">${esc(c.nombre_expone)}</b></span>
@@ -2112,6 +2333,7 @@ function vClaseDetail(){
       <div>${presHtml}</div>
       ${uploadSec}
       ${fbSec}
+      ${evalSec}
       ${adminSec}
     </div>
   </div>`;
@@ -2122,19 +2344,180 @@ function openClaseDetail(id){
   nav('claseDetail',{clase:c,claseId:c.id});
 }
 
+function updateRubricaLive(){
+  const form=$('formEvalClase');if(!form) return;
+  const mod=form.querySelector('#rubMod')?form.querySelector('#rubMod').value:'vespertina';
+  const getC=k=>{const el=form.querySelector(`[data-cand-val="${k}"]`);return el?el.value:'si'};
+  const cPptx=getC('pptx'),cIa=getC('ia'),cRev=getC('revision'),cSame=getC('same');
+  let subtotal=0;
+  RUBRICA_CLASE.forEach(r=>{
+    const inp=form.querySelector(`#rubPts_${r.key}`);
+    subtotal+=Math.max(0,Math.min(r.peso,Math.round(Number(inp?inp.value:0)||0)));
+  });
+  let finalPts=subtotal,nivel='',estLabel='concluida',pillCls='ok',ajusteTxt='Sin ajuste por candados críticos';
+  if(cIa==='no'){
+    finalPts=0;nivel='Anulada (Política de IA)';estLabel='anulada';pillCls='c';
+    ajusteTxt='Anulación y reporte formal (Política de IA)';
+  } else if(cPptx==='no'){
+    finalPts=0;nivel='Clase dada por vista';estLabel='dada por vista';pillCls='c';
+    ajusteTxt='0 pts · Falla técnica o sin .pptx descargado';
+  } else if(mod==='vespertina'&&cRev==='no'){
+    finalPts=0;nivel='Clase dada por vista';estLabel='dada por vista';pillCls='c';
+    ajusteTxt='0 pts · Observaciones de revisión previa no atendidas';
+  } else {
+    if(cSame==='no'){finalPts=Math.max(0,subtotal-20);ajusteTxt='-20 pts y retiro de láminas (S.A.M.E. sin autorización)'}
+    if(finalPts>=90){nivel='Excelente';pillCls='ok'}
+    else if(finalPts>=80){nivel='Satisfactorio';pillCls='ok'}
+    else if(finalPts>=70){nivel='En Desarrollo';pillCls='g'}
+    else{nivel='No Satisfactorio';pillCls='c'}
+  }
+  const eq10=(finalPts/10).toFixed(1);
+  if($('rubScoreNum')) $('rubScoreNum').textContent=`${finalPts}/100`;
+  if($('rubScoreEq')) $('rubScoreEq').textContent=`Equiv. ${eq10}/10 · Subtotal ${subtotal}`;
+  if($('rubScoreBadge')) $('rubScoreBadge').innerHTML=`<span class="pill ${pillCls}">${esc(nivel)}</span> <span class="pill b">${esc(estLabel)}</span>`;
+  if($('rubAjusteNote')) $('rubAjusteNote').textContent=ajusteTxt;
+}
+
+function openEvaluarClaseMd(id){
+  const c=D.clases.find(x=>x.id===id);if(!c) return;
+  if(!puedeEvaluarClase(c)){toast('No tienes jerarquía suficiente para calificar esta clase.',false);return}
+  const ev=c.evaluacion||{};
+  const mod=ev.modalidad||c.modalidad||'vespertina';
+  const cands=Object.assign({pptx:'si',ia:'si',revision:mod==='matutina'?'na':'si',same:'na'},ev.candados||{});
+  const cuotaBib=(c.grado==='R1')?'R1: mínimo 15 fuentes (≤5 años)':'R2 y R3: mínimo 30 fuentes (≤3 años)';
+
+  const candRows=[
+    ['pptx','1. Archivo .pptx descargado, íntegro y funcional (sin proyectar en línea)','NO = Clase dada por vista (0 pts)',['si','no']],
+    ['ia','2. Cumplimiento de la Política de IA (sin contenido/diseño generado por IA)','NO = Anulación y reporte formal',['si','no']],
+    ['revision','3. Atención a observaciones de revisión previa (solo temario vespertino)','NO = Clase dada por vista (0 pts)',['si','no','na']],
+    ['same','4. Autorización escrita previa para uso de información del S.A.M.E.','NO = -20 pts y retiro de láminas',['si','no','na']]
+  ];
+
+  const candHtml=candRows.map(([k,tit,imp,opts])=>{
+    const cur=cands[k]||opts[0];
+    return`<div class="rub-cand">
+      <div class="rub-cand-txt"><b>${esc(tit)}</b><small>${esc(imp)}</small></div>
+      <div class="rub-cand-btns" data-cand-grp="${k}">
+        <input type="hidden" data-cand-val="${k}" value="${esc(cur)}">
+        ${opts.map(o=>{
+          const lbl=o==='si'?'Sí':(o==='no'?'No':'N/A');
+          return`<button type="button" class="rub-cand-btn ${cur===o?'on-'+o:''}" data-cand-set="${k}:${o}">${lbl}</button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  const rubHtml=RUBRICA_CLASE.map(r=>{
+    const prev=ev.rubros&&ev.rubros[r.key]?ev.rubros[r.key]:null;
+    const pts=prev?prev.puntos:r.niveles[0][1];
+    const lvl=prev?prev.nivel:'Excelente';
+    const isDef=lvl==='Deficiente';
+    const maxDef=r.niveles[3][1];
+    return`<div class="rub-card" data-rub-card="${r.key}">
+      <div class="rub-card-hd">
+        <b>${esc(r.titulo)}</b>
+        <span class="pill gd">${r.peso}% (${r.peso} pts)</span>
+      </div>
+      <input type="hidden" id="rubPts_${r.key}" value="${pts}">
+      <input type="hidden" id="rubLvl_${r.key}" value="${esc(lvl)}">
+      <div class="rub-lvls">
+        ${r.niveles.map(([n,p,def])=>`<button type="button" class="rub-lvl ${lvl===n?'on':''}" data-rub-set="${r.key}:${n}:${p}">${esc(n)}<span>${def?`0–${p} pts`:`${p} pts`}</span></button>`).join('')}
+      </div>
+      <div class="rub-def-row" id="rubDefRow_${r.key}" style="${isDef?'':'display:none'}">
+        <span>Puntos en Deficiente (0–${maxDef}):</span>
+        <input type="number" min="0" max="${maxDef}" step="1" value="${isDef?pts:maxDef}" data-rub-def-input="${r.key}">
+      </div>
+      <details class="rub-desc">
+        <summary>Ver descriptores oficiales del rubro</summary>
+        <ul>
+          <li><b>Excelente (${r.niveles[0][1]}):</b> ${esc(r.desc.Excelente)}</li>
+          <li><b>Satisfactorio (${r.niveles[1][1]}):</b> ${esc(r.desc.Satisfactorio)}</li>
+          <li><b>En Desarrollo (${r.niveles[2][1]}):</b> ${esc(r.desc['En Desarrollo'])}</li>
+          <li><b>Deficiente (0–${r.niveles[3][1]}):</b> ${esc(r.desc.Deficiente)}</li>
+        </ul>
+      </details>
+      <input type="text" id="rubNota_${r.key}" value="${esc(prev?prev.nota:'')}" placeholder="Nota breve opcional para este rubro…" style="padding:7px 10px;font-size:12.5px">
+    </div>`;
+  }).join('');
+
+  openMd(`<div class="md-top"><h3>${IC.award} Cédula y Rúbrica de Evaluación</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
+    <p class="md-sub">${esc(c.tema)} · Ponente: <b>${esc(c.nombre_expone)}</b> (${esc(c.grado)}) · Evaluador: <b>${esc(D.usuario.nombre)}</b></p>
+    <div class="rub-banner">
+      <b>Referencia rápida del Reglamento:</b> ${esc(cuotaBib)} · Fondo y Dominio 70% · Forma, Diseño y Proceso 30% · Aprobación posgrado: ≥70 pts (90–100 Excelente, 80–89 Satisfactorio, 70–79 En Desarrollo, &lt;70 No Satisfactorio).
+    </div>
+    <form id="formEvalClase" data-clase-id="${esc(c.id)}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
+        <div class="fld" style="margin-top:0"><label>Modalidad de sesión</label>
+          <select id="rubMod">
+            <option value="vespertina" ${mod==='vespertina'?'selected':''}>Vespertina (con revisión previa obligatoria)</option>
+            <option value="matutina" ${mod==='matutina'?'selected':''}>Matutina (exenta de envío escalonado)</option>
+          </select>
+        </div>
+        <div class="fld" style="margin-top:0"><label>Revisor previo asignado</label>
+          <input value="${esc(c.nombre_revisor||'—')}" readonly>
+        </div>
+      </div>
+
+      <div class="rub-sec-hd"><span>II. Verificación de Candados Críticos (Pase de Entrada)</span></div>
+      <div class="rub-cand-list">${candHtml}</div>
+
+      <div class="rub-sec-hd"><span>III. Calificación Ponderada (6 Rubros · 100 pts)</span></div>
+      ${rubHtml}
+
+      <div class="rub-sec-hd"><span>IV. Retroalimentación Cualitativa y Acuerdos</span></div>
+      <div class="fld" style="margin-top:4px"><label>Fortalezas identificadas</label>
+        <textarea id="rubFort" rows="2" placeholder="Aspectos destacados del expositor…">${esc(ev.fortalezas||'')}</textarea>
+      </div>
+      <div class="fld"><label>Áreas de oportunidad / Tareas para el día siguiente</label>
+        <textarea id="rubOport" rows="2" placeholder="Compromisos, correcciones o tareas de seguimiento…">${esc(ev.oportunidades||'')}</textarea>
+      </div>
+
+      <div class="rub-score-bar">
+        <div>
+          <div class="rub-score-val">
+            <b id="rubScoreNum">100/100</b>
+            <span id="rubScoreEq" style="font-size:12.5px;color:var(--mut);font-weight:700"></span>
+          </div>
+          <div id="rubScoreBadge" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"></div>
+          <small id="rubAjusteNote" style="display:block;font-size:11.5px;color:var(--mut);margin-top:3px"></small>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-gh" id="closeMd">Cancelar</button>
+          <button type="submit" class="btn btn-nv" id="btnSaveEvalCls">${IC.check} Guardar calificación</button>
+        </div>
+      </div>
+    </form>`,'md-lg');
+  updateRubricaLive();
+}
+
 function openAddCls(existing=null){
   const e=existing;
   const usOpts=D.usuarios.map(u=>`<option value="${esc(u.id)}" ${e&&e.id_expone===u.id?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})</option>`).join('');
   const revOpts=D.usuarios.map(u=>`<option value="${esc(u.id)}" ${e&&e.id_revisor===u.id?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})</option>`).join('');
-  openMd(`<div class="md-top"><h3>${e?'Editar clase':'Nueva clase'}</h3><button class="md-close" id="closeMd">✕</button></div>
+  const modCur=e&&e.modalidad==='matutina'?'matutina':'vespertina';
+  const estCur=e?e.estatus:'programada';
+  openMd(`<div class="md-top"><h3>${e?'Editar clase':'Nueva clase'}</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
     <form id="formCls" data-edit-id="${esc(e?e.id:'')}">
       <div class="fld"><label>Tema</label><input id="cTema" value="${esc(e?e.tema:'')}" required autocomplete="off"></div>
-      <div class="fld"><label>Grado</label>
-        <select id="cGrado">${['R1','R2','R3','Todos'].map(g=>`<option${e&&e.grado===g?' selected':''}>${g}</option>`).join('')}</select></div>
-      <div class="fld"><label>Fecha</label><input id="cFecha" type="date" value="${esc(e?e.fecha:'')}" required></div>
-      <div class="fld"><label>Hora</label><input id="cHora" type="time" value="${esc(e&&e.hora?String(e.hora).slice(0,5):'13:00')}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld"><label>Grado</label>
+          <select id="cGrado">${['R1','R2','R3','Todos'].map(g=>`<option${e&&e.grado===g?' selected':''}>${g}</option>`).join('')}</select></div>
+        <div class="fld"><label>Modalidad</label>
+          <select id="cModalidad">
+            <option value="vespertina" ${modCur==='vespertina'?'selected':''}>Vespertina</option>
+            <option value="matutina" ${modCur==='matutina'?'selected':''}>Matutina</option>
+          </select></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld"><label>Fecha</label><input id="cFecha" type="date" value="${esc(e?e.fecha:'')}" required></div>
+        <div class="fld"><label>Hora</label><input id="cHora" type="time" value="${esc(e&&e.hora?String(e.hora).slice(0,5):'13:00')}"></div>
+      </div>
       <div class="fld"><label>Ponente</label><select id="cExpone">${usOpts}</select></div>
       <div class="fld"><label>Revisor / Asesor</label><select id="cRevisor">${revOpts}</select></div>
+      <div class="fld"><label>Estatus de la clase</label>
+        <select id="cEstatus">${ESTATUS_CLASE_OPCIONES.map(([v,l])=>`<option value="${esc(v)}" ${estCur===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
+        <small style="display:block;color:var(--mut);font-size:11.5px;margin-top:4px">Puedes revertir una clase concluida a "Programada" o "Por calificar" para evaluarla con rúbrica.</small>
+      </div>
       <div class="md-actions">
         <button type="submit" class="btn btn-nv" id="btnSaveCls">${e?'Guardar cambios':'Agregar clase'}</button>
         <button type="button" class="btn btn-gh" id="closeMd">Cancelar</button>
@@ -2903,17 +3286,18 @@ function attachEv(){
   const brav=$('btnRefreshAv');
   if(brav) brav.onclick=async()=>{brav.disabled=true;try{await loadDash(true);toast('Avisos actualizados.',true)}finally{brav.disabled=false}};
   vc.querySelectorAll('[data-av-tab]').forEach(el=>{
-    el.onclick=()=>{avTab=el.dataset.avTab;syncCurrentState();renderApp()};
+    el.onclick=()=>{avTab=el.dataset.avTab;avMobileOpen=false;syncCurrentState();renderApp()};
   });
   const avModSel=$('avModSelFilter');
   if(avModSel){
-    avModSel.onchange=()=>{avMod=avModSel.value;syncCurrentState();renderApp()};
+    avModSel.onchange=()=>{avMod=avModSel.value;avMobileOpen=false;syncCurrentState();renderApp()};
   }
   const avs=$('avSearch');
   if(avs){
     avs.oninput=()=>{
       const pos=avs.selectionStart;
       avQuery=avs.value;
+      avMobileOpen=false;
       syncCurrentState();
       renderApp();
       const ns=$('avSearch');
@@ -2921,13 +3305,28 @@ function attachEv(){
     };
   }
   vc.querySelectorAll('[data-sel-av]').forEach(el=>{
-    el.onclick=()=>{avSelId=el.dataset.selAv;syncCurrentState();renderApp()};
+    el.onclick=()=>{
+      avSelId=el.dataset.selAv;
+      avMobileOpen=true;
+      syncCurrentState();
+      renderApp();
+      if(window.innerWidth<=920) window.scrollTo(0,0);
+    };
   });
+  const btnAvBack=$('btnAvBack');
+  if(btnAvBack){
+    btnAvBack.onclick=()=>{
+      avMobileOpen=false;
+      syncCurrentState();
+      renderApp();
+      window.scrollTo(0,0);
+    };
+  }
   vc.querySelectorAll('[data-open-av]').forEach(el=>{
     el.onclick=e=>{
       if(e.target.closest('[data-act]')||e.target.closest('[data-ver-ent]')) return;
-      avTab='todos';avMod='todos';avQuery='';avSelId=el.dataset.openAv;
-      nav('avisos',{avTab:'todos',avMod:'todos',avSelId:el.dataset.openAv});
+      avTab='todos';avMod='todos';avQuery='';avSelId=el.dataset.openAv;avMobileOpen=true;
+      nav('avisos',{avTab:'todos',avMod:'todos',avSelId:el.dataset.openAv,avMobileOpen:true});
     };
   });
   vc.querySelectorAll('[data-ver-ent]').forEach(el=>{
@@ -3367,6 +3766,48 @@ document.addEventListener('click',async e=>{
     return;
   }
 
+  const candBtn=e.target.closest('[data-cand-set]');
+  if(candBtn){
+    const[k,val]=candBtn.dataset.candSet.split(':');
+    const grp=candBtn.closest('[data-cand-grp]');
+    if(grp){
+      const hid=grp.querySelector(`[data-cand-val="${k}"]`);
+      if(hid) hid.value=val;
+      grp.querySelectorAll('.rub-cand-btn').forEach(b=>{
+        b.classList.remove('on-si','on-no','on-na');
+        if(b===candBtn) b.classList.add('on-'+val);
+      });
+      updateRubricaLive();
+    }
+    return;
+  }
+
+  const rubBtn=e.target.closest('[data-rub-set]');
+  if(rubBtn){
+    const[k,lvl,pts]=rubBtn.dataset.rubSet.split(':');
+    const card=rubBtn.closest('[data-rub-card]');
+    if(card){
+      card.querySelectorAll('.rub-lvl').forEach(b=>b.classList.toggle('on',b===rubBtn));
+      const pInp=$(`rubPts_${k}`),lInp=$(`rubLvl_${k}`),dRow=$(`rubDefRow_${k}`);
+      if(lInp) lInp.value=lvl;
+      if(dRow){
+        const isDef=lvl==='Deficiente';
+        dRow.style.display=isDef?'flex':'none';
+        const dInp=dRow.querySelector('[data-rub-def-input]');
+        if(isDef&&dInp){
+          dInp.value=pts;
+          if(pInp) pInp.value=pts;
+        } else if(pInp){
+          pInp.value=pts;
+        }
+      } else if(pInp){
+        pInp.value=pts;
+      }
+      updateRubricaLive();
+    }
+    return;
+  }
+
   const ab=e.target.closest('[data-act]');if(!ab) return;
   const act=ab.dataset.act,id=ab.dataset.id;
 
@@ -3385,7 +3826,7 @@ document.addEventListener('click',async e=>{
       ab.disabled=true;
       try{
         const r=await api('eliminarAviso',{id_aviso:id});
-        if(avSelId===id) avSelId=null;
+        if(avSelId===id){avSelId=null;avMobileOpen=false}
         toast(r.mensaje||'Aviso eliminado.',true);
         await loadDash(true);
       }catch(err){toast(err.message,false)}finally{ab.disabled=false}
@@ -3399,6 +3840,7 @@ document.addEventListener('click',async e=>{
     catch(err){toast(err.message,false)}finally{ab.disabled=false}
   }
   if(act==='giveFeedback'){openClaseDetail(id)}
+  if(act==='evalCls'){openEvaluarClaseMd(id)}
   if(act==='editCls'){openAddCls(D.clases.find(x=>x.id===id))}
   if(act==='delCls'){
     if(confirm('¿Eliminar esta clase? Esta acción no se puede deshacer.')){
@@ -3523,6 +3965,9 @@ document.addEventListener('change',e=>{
     const chk=$('avEnviarCorreo');
     if(chk) chk.checked=(e.target.value==='urgente');
   }
+  if(e.target.id==='rubMod'){
+    updateRubricaLive();
+  }
 });
 
 document.addEventListener('input',e=>{
@@ -3531,6 +3976,14 @@ document.addEventListener('input',e=>{
     document.querySelectorAll('#avDestUsers [data-user-search]').forEach(el=>{
       el.style.display=(!q||el.dataset.userSearch.includes(q))?'flex':'none';
     });
+  }
+  if(e.target.hasAttribute('data-rub-def-input')){
+    const k=e.target.getAttribute('data-rub-def-input');
+    const max=Number(e.target.max)||10;
+    const val=Math.max(0,Math.min(max,Math.round(Number(e.target.value)||0)));
+    const pInp=$(`rubPts_${k}`);
+    if(pInp) pInp.value=val;
+    updateRubricaLive();
   }
 });
 
@@ -3554,8 +4007,8 @@ document.addEventListener('submit',async e=>{
       avSelId=r.id_aviso;
       toast(r.mensaje||'Aviso enviado.',true);
       closeMd();
-      if(view!=='avisos') nav('avisos',{avTab:'todos',avSelId:r.id_aviso});
-      else await loadDash(true);
+      if(view!=='avisos') nav('avisos',{avTab:'todos',avSelId:r.id_aviso,avMobileOpen:true});
+      else{avMobileOpen=true;await loadDash(true)}
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
     return;
   }
@@ -3579,15 +4032,91 @@ document.addEventListener('submit',async e=>{
         id_clase:e.target.dataset.editId||'',
         tema:$('cTema').value.trim(),
         grado:$('cGrado').value,
+        modalidad:$('cModalidad')?$('cModalidad').value:'vespertina',
         fecha:$('cFecha').value,
         hora:$('cHora').value,
         id_expone:$('cExpone').value,
-        id_revisor:$('cRevisor').value
+        id_revisor:$('cRevisor').value,
+        estatus:$('cEstatus')?$('cEstatus').value:'programada'
       });
       toast(r,true);closeMd();await loadDash(true);
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
+  if(e.target.id==='formEvalClase'){
+    e.preventDefault();const btn=$('btnSaveEvalCls');btn.disabled=true;
+    try{
+      const form=e.target;
+      const getC=k=>{const el=form.querySelector(`[data-cand-val="${k}"]`);return el?el.value:'si'};
+      const rubros={};
+      RUBRICA_CLASE.forEach(r=>{
+        rubros[r.key]={
+          puntos:Number($(`rubPts_${r.key}`)?$(`rubPts_${r.key}`).value:0),
+          nivel:$(`rubLvl_${r.key}`)?$(`rubLvl_${r.key}`).value:'',
+          nota:$(`rubNota_${r.key}`)?$(`rubNota_${r.key}`).value.trim():''
+        };
+      });
+      const r=await api('calificarClase',{
+        id_clase:form.dataset.claseId,
+        modalidad:$('rubMod')?$('rubMod').value:'vespertina',
+        candado_pptx:getC('pptx'),
+        candado_ia:getC('ia'),
+        candado_revision:getC('revision'),
+        candado_same:getC('same'),
+        rubros,
+        fortalezas:$('rubFort')?$('rubFort').value.trim():'',
+        oportunidades:$('rubOport')?$('rubOport').value.trim():''
+      });
+      toast(r.mensaje||'Calificación guardada.',true);
+      closeMd();
+      await loadDash(true);
+    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+  }
 });
+
+/* ══ PWA (Android & Apple) ══ */
+(function initPwa(){
+  if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
+    window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})});
+  }
+  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+  const wrap=$('pwaInstallWrap'),btn=$('btnInstallPwa');
+  if(!wrap||!btn||isStandalone) return;
+  if(isIos){wrap.style.display='block'}
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault();
+    deferredPwaPrompt=e;
+    wrap.style.display='block';
+  });
+  window.addEventListener('appinstalled',()=>{
+    deferredPwaPrompt=null;
+    wrap.style.display='none';
+    toast('Aplicación instalada correctamente.',true);
+  });
+  btn.onclick=async()=>{
+    closeSidebar();
+    if(deferredPwaPrompt){
+      deferredPwaPrompt.prompt();
+      const ch=await deferredPwaPrompt.userChoice;
+      if(ch&&ch.outcome==='accepted') wrap.style.display='none';
+      deferredPwaPrompt=null;
+      return;
+    }
+    openMd(`<div class="md-top"><h3>Instalar en tu dispositivo</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
+      <p class="md-sub">Agrega el Tablero de Calidad ISSSTE León a tu pantalla de inicio con el escudo oficial de la especialidad.</p>
+      <div class="rub-banner">
+        <b>En iPhone / iPad (Safari):</b><br>
+        1. Toca el botón <b>Compartir</b> (cuadro con flecha hacia arriba en la barra inferior).<br>
+        2. Selecciona <b>"Agregar a pantalla de inicio"</b> y pulsa <b>Agregar</b>.
+      </div>
+      <div class="rub-banner" style="margin-bottom:0">
+        <b>En Android (Chrome / Edge):</b><br>
+        1. Toca el menú <b>⋮</b> en la esquina superior derecha.<br>
+        2. Selecciona <b>"Instalar aplicación"</b> o <b>"Agregar a la pantalla principal"</b>.
+      </div>
+      <div class="md-actions"><button type="button" class="btn btn-nv" id="closeMd">Entendido</button></div>`);
+  };
+})();
 
 /* ══ BOOT ══ */
 if(token) loadDash(true);

@@ -1,0 +1,33 @@
+{
+  "name": "Tablero · Calidad de la Atención Clínica",
+  "short_name": "Calidad ISSSTE",
+  "description": "Tablero de control académico, clínico y operativo de la Especialidad en Calidad de la Atención Clínica · ISSSTE León",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0B2A63",
+  "theme_color": "#0B2A63",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "assets/pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -757,4 +757,111 @@ if (!resDelAv.ok || resDelAv.data.eliminados !== 2) {
 }
 console.log('✓ 22. Eliminación de avisos y respuestas con control de permisos verificada');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (22/22) ---');
+// 23. Edición de estatus en clases y transición de revisión previa a "por calificar"
+const resClsRub = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Benchmarking en Calidad Hospitalaria',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2026-12-28',
+  hora: '14:00',
+  id_expone: idAna,
+  id_revisor: idLuis
+});
+if (!resClsRub.ok) throw new Error('Fallo al crear clase para rúbrica: ' + resClsRub.error);
+const clsRub = dispatch('obtenerTablero', { token: adminToken }).data.clases.find(c => c.tema === 'Benchmarking en Calidad Hospitalaria');
+if (!clsRub || clsRub.estatus !== 'programada' || clsRub.modalidad !== 'vespertina') {
+  throw new Error('Clase creada sin estatus o modalidad esperada');
+}
+// Ana envía presentación y Luis (R2 revisor) la aprueba -> debe pasar a "por calificar" (no concluida)
+if (!dispatch('enviarPresentacion', { token: anaToken, id_clase: clsRub.id }).ok) {
+  throw new Error('Ana debió poder enviar su presentación');
+}
+const resRetroOk = dispatch('registrarRetroalimentacion', {
+  token: luisTokenAct,
+  id_clase: clsRub.id,
+  resultado: 'aprobada',
+  observaciones: 'Lista para exposición y evaluación con rúbrica'
+});
+if (!resRetroOk.ok) throw new Error('Fallo registrarRetroalimentacion: ' + resRetroOk.error);
+let clsRubState = dispatch('obtenerTablero', { token: adminToken }).data.clases.find(c => c.id === clsRub.id);
+if (clsRubState.estatus !== 'por calificar') {
+  throw new Error('La clase aprobada en revisión previa debió pasar a "por calificar", llegó: ' + clsRubState.estatus);
+}
+console.log('✓ 23. Flujo de revisión previa a "por calificar" verificado');
+
+// 24. Evaluación por rúbrica oficial (jerarquía, ponderación, candados y reversión de estatus)
+// Ana (ponente R1) NO puede autocalificarse
+if (dispatch('calificarClase', { token: anaToken, id_clase: clsRub.id, r1_rigor: 25, r2_dominio: 25, r3_benchmarking: 20, r4_estructura: 15, r5_diseno: 10, r6_proceso: 5 }).ok) {
+  throw new Error('El ponente no debe poder autocalificar su propia clase');
+}
+// Luis (R2, mayor jerarquía y revisor) SÍ puede calificar a Ana (R1) con penalización S.A.M.E. (-20 pts)
+const resCalSame = dispatch('calificarClase', {
+  token: luisTokenAct,
+  id_clase: clsRub.id,
+  modalidad: 'vespertina',
+  candado_pptx: 'si',
+  candado_ia: 'si',
+  candado_revision: 'si',
+  candado_same: 'no',
+  r1_rigor: 25,
+  r2_dominio: 20,
+  r3_benchmarking: 16,
+  r4_estructura: 15,
+  r5_diseno: 10,
+  r6_proceso: 5,
+  fortalezas: 'Buen dominio general',
+  oportunidades: 'Solicitar autorización S.A.M.E. previa'
+});
+if (!resCalSame.ok || resCalSame.data.calificacion_final !== 71 || resCalSame.data.equivalente_10 !== 7.1 || resCalSame.data.estatus !== 'concluida') {
+  throw new Error('Cálculo ponderado o penalización S.A.M.E. incorrecto: ' + JSON.stringify(resCalSame));
+}
+// Admin puede quitar el estatus "concluida" al editar la clase
+const resRevEst = dispatch('guardarClase', {
+  token: adminToken,
+  id_clase: clsRub.id,
+  tema: clsRub.tema,
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: clsRub.fecha,
+  hora: '14:00',
+  id_expone: idAna,
+  id_revisor: idLuis,
+  estatus: 'por calificar'
+});
+if (!resRevEst.ok) throw new Error('Admin debió poder editar/quitar estatus concluida: ' + resRevEst.error);
+clsRubState = dispatch('obtenerTablero', { token: adminToken }).data.clases.find(c => c.id === clsRub.id);
+if (clsRubState.estatus !== 'por calificar') {
+  throw new Error('No se revirtió el estatus de la clase al editarla: ' + clsRubState.estatus);
+}
+// Candado crítico: falla de .pptx -> Clase dada por vista (0 pts)
+const resVista = dispatch('calificarClase', {
+  token: adminToken,
+  id_clase: clsRub.id,
+  modalidad: 'vespertina',
+  candado_pptx: 'no',
+  candado_ia: 'si',
+  candado_revision: 'si',
+  candado_same: 'na',
+  r1_rigor: 25, r2_dominio: 25, r3_benchmarking: 20, r4_estructura: 15, r5_diseno: 10, r6_proceso: 5
+});
+if (!resVista.ok || resVista.data.calificacion_final !== 0 || resVista.data.estatus !== 'dada por vista') {
+  throw new Error('Candado .pptx debió marcar "dada por vista" con 0 pts: ' + JSON.stringify(resVista));
+}
+// Candado crítico: incumplimiento de Política de IA -> Anulada (0 pts)
+const resIA = dispatch('calificarClase', {
+  token: adminToken,
+  id_clase: clsRub.id,
+  modalidad: 'vespertina',
+  candado_pptx: 'si',
+  candado_ia: 'no',
+  candado_revision: 'si',
+  candado_same: 'na',
+  r1_rigor: 25, r2_dominio: 25, r3_benchmarking: 20, r4_estructura: 15, r5_diseno: 10, r6_proceso: 5
+});
+if (!resIA.ok || resIA.data.calificacion_final !== 0 || resIA.data.estatus !== 'anulada') {
+  throw new Error('Candado IA debió marcar "anulada" con 0 pts: ' + JSON.stringify(resIA));
+}
+console.log('✓ 24. Rúbrica oficial de clases, jerarquía, candados críticos y edición de estatus verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (24/24) ---');

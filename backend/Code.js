@@ -122,6 +122,7 @@ function doPost(e) {
       intercambiarGuardia,
       guardarClase,
       eliminarClase,
+      calificarClase,
       actualizarGuardia,
       subirPresentacion,
       agregarDocumentoExpediente,
@@ -1298,18 +1299,27 @@ function obtenerTablero(d) {
 
   const avisosSinEnterado = avisos.filter(a => a.requiere_mi_enterado && !a.mi_enterado).length;
 
-  // 2. Clases con cálculo de plazos 7 y 5 días
+  // 2. Clases con cálculo de plazos y datos de evaluación por rúbrica
   const todasClases = filas('Clases').filter(c => !esEjemplo(c.id_clase));
   const clases = todasClases.map(c => {
     const fechaISO = normalizarFechaISO(c.fecha);
+    const modalidad = String(c.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
     const limiteEnvio = restarDiasISO(fechaISO, 7);
     const limiteRetro = restarDiasISO(fechaISO, 5);
     const expInfo = mapaUsuarios[c.id_expone];
     const revInfo = mapaUsuarios[c.id_revisor];
+    const evalInfo = c.evaluado_por ? mapaUsuarios[c.evaluado_por] : null;
+    let evaluacion = null;
+    if (c.evaluacion_json) {
+      try { evaluacion = JSON.parse(String(c.evaluacion_json)); } catch (_) { evaluacion = null; }
+    }
+    const calFinRaw = c.calificacion_final !== undefined && c.calificacion_final !== '' ? Number(c.calificacion_final) : null;
+    const eq10Raw = c.equivalente_10 !== undefined && c.equivalente_10 !== '' ? Number(c.equivalente_10) : null;
     return {
       id: c.id_clase,
       tema: c.tema,
       grado: c.grado,
+      modalidad: modalidad,
       fecha: fechaISO,
       hora: c.hora,
       id_expone: c.id_expone,
@@ -1321,7 +1331,14 @@ function obtenerTablero(d) {
       intentos: parseInt(c.intentos_usados || '0', 10),
       limite_envio: limiteEnvio,
       limite_retro: limiteRetro,
-      observaciones: c.observaciones || ''
+      observaciones: c.observaciones || '',
+      calificacion_final: (calFinRaw !== null && !isNaN(calFinRaw)) ? calFinRaw : null,
+      equivalente_10: (eq10Raw !== null && !isNaN(eq10Raw)) ? eq10Raw : null,
+      nivel_evaluacion: c.nivel_evaluacion || '',
+      evaluado_por: c.evaluado_por || '',
+      nombre_evaluador: evalInfo ? evalInfo.nombre : (evaluacion && evaluacion.nombre_evaluador ? evaluacion.nombre_evaluador : ''),
+      evaluado_en: c.evaluado_en || '',
+      evaluacion: evaluacion
     };
   }).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
 
@@ -1465,6 +1482,14 @@ function obtenerTablero(d) {
         titulo: 'Dar retroalimentación: ' + c.tema,
         detalle: 'Fecha límite: ' + c.limite_retro,
         urgente: true,
+        id_clase: c.id
+      });
+    }
+    if (!expEsDocente && c.estatus === 'por calificar' && puedeEvaluarClase(u, c, c.rol_expone)) {
+      pendientes.push({
+        titulo: 'Calificar clase (Rúbrica): ' + c.tema,
+        detalle: 'Ponente: ' + c.nombre_expone + ' · Revisión previa aprobada',
+        urgente: c.fecha && c.fecha <= hoyISO,
         id_clase: c.id
       });
     }
@@ -1629,7 +1654,9 @@ function registrarRetroalimentacion(d) {
 
     const intentos = parseInt(c.intentos_usados || '1', 10);
     let nuevoEstatus = 'corrección';
-    if (d.resultado === 'concluida' || d.resultado === 'aprobada') {
+    if (d.resultado === 'por calificar' || d.resultado === 'aprobada' || d.resultado === 'lista_evaluar') {
+      nuevoEstatus = 'por calificar';
+    } else if (d.resultado === 'concluida' && ADMIN_ROLES.includes(u.rol)) {
       nuevoEstatus = 'concluida';
     } else if (intentos >= 2) {
       nuevoEstatus = 'reasignada';
@@ -1651,7 +1678,7 @@ function registrarRetroalimentacion(d) {
       d.id_categoria || 'C01',
       d.observaciones || '',
       d.calificacion || '',
-      nuevoEstatus === 'concluida' ? 'aprobada' : (nuevoEstatus === 'reasignada' ? 'reasignar' : 'corrección')
+      (nuevoEstatus === 'por calificar' || nuevoEstatus === 'concluida') ? 'aprobada' : (nuevoEstatus === 'reasignada' ? 'reasignar' : 'corrección')
     ]);
 
     const ponente = filas('Usuarios').find(x => x.id_usuario === c.id_expone);
@@ -1663,7 +1690,7 @@ function registrarRetroalimentacion(d) {
       );
     }
     const destRetro = [c.id_expone];
-    if (nuevoEstatus === 'reasignada') destRetro.push('coordinacion');
+    if (nuevoEstatus === 'reasignada' || nuevoEstatus === 'por calificar') destRetro.push('coordinacion');
     registrarAvisoSistema({
       tipo: 'sistema',
       modulo: 'clases',
@@ -1671,7 +1698,7 @@ function registrarRetroalimentacion(d) {
       destinatario: destRetro.filter(Boolean),
       titulo: 'Retroalimentación en clase: ' + c.tema + ' (' + nuevoEstatus.toUpperCase() + ')',
       mensaje: u.nombre + ' registró retroalimentación en "' + c.tema + '" · Estatus: ' + nuevoEstatus.toUpperCase() + (d.observaciones ? ' · ' + d.observaciones : ''),
-      prioridad: nuevoEstatus === 'concluida' ? 'normal' : 'urgente',
+      prioridad: (nuevoEstatus === 'concluida' || nuevoEstatus === 'por calificar') ? 'normal' : 'urgente',
       id_autor: u.id_usuario
     });
 
@@ -1927,25 +1954,50 @@ function intercambiarGuardia(d) {
   });
 }
 
+const JERARQUIA_ROL = { rotante: 0, R1: 1, R2: 2, R3: 3, adjunto: 4, titular: 5 };
+const ESTATUS_CLASE_VALIDOS = ['programada', 'en revisión', 'corrección', 'por calificar', 'concluida', 'dada por vista', 'anulada', 'reasignada'];
+
+function puedeEvaluarClase(actor, clase, rolExpone) {
+  if (!actor || !clase) return false;
+  const idActor = actor.id_usuario || actor.id;
+  if (idActor && clase.id_expone && idActor === clase.id_expone) return false;
+  if (ADMIN_ROLES.includes(actor.rol)) return true;
+  if (idActor && clase.id_revisor && idActor === clase.id_revisor) return true;
+  const rActor = JERARQUIA_ROL[actor.rol];
+  const rExp = JERARQUIA_ROL[rolExpone || clase.rol_expone];
+  if (typeof rActor === 'number' && typeof rExp === 'number' && rActor > rExp) return true;
+  return false;
+}
+
 function guardarClase(d) {
   const a = admin(d.token);
   if (!d.tema || !d.fecha) throw new Error('Tema y fecha son obligatorios');
   return conBloqueo(() => {
     const hClases = hoja('Clases');
+    const modalidadVal = String(d.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
     if (d.id_clase) {
       const c = filas('Clases').find(x => x.id_clase === d.id_clase);
       if (!c) throw new Error('Clase no encontrada');
       const expFinal = d.id_expone || c.id_expone;
       const revFinal = d.id_revisor || c.id_revisor;
-      actualizar('Clases', c._fila, {
+      const campos = {
         tema: d.tema,
         grado: d.grado || c.grado,
+        modalidad: modalidadVal,
         fecha: d.fecha,
         hora: d.hora || c.hora,
         id_expone: expFinal,
         id_revisor: revFinal,
-        observaciones: d.observaciones || c.observaciones
-      });
+        observaciones: d.observaciones !== undefined ? d.observaciones : c.observaciones
+      };
+      if (d.estatus !== undefined && String(d.estatus).trim() !== '') {
+        const estNorm = String(d.estatus).trim().toLowerCase();
+        if (!ESTATUS_CLASE_VALIDOS.includes(estNorm)) {
+          throw new Error('Estatus de clase no válido: ' + d.estatus);
+        }
+        campos.estatus = estNorm;
+      }
+      actualizar('Clases', c._fila, campos);
       const destCls = [expFinal, revFinal].filter((v, i, arr) => v && v !== a.id_usuario && arr.indexOf(v) === i);
       if (destCls.length) {
         registrarAvisoSistema({
@@ -1954,7 +2006,7 @@ function guardarClase(d) {
           ref_id: c.id_clase,
           destinatario: destCls,
           titulo: 'Clase actualizada: ' + d.tema,
-          mensaje: a.nombre + ' actualizó la programación de "' + d.tema + '" para el ' + normalizarFechaISO(d.fecha) + ' (' + (d.hora || c.hora || '13:00') + ').',
+          mensaje: a.nombre + ' actualizó la programación de "' + d.tema + '" para el ' + normalizarFechaISO(d.fecha) + ' (' + (d.hora || c.hora || '13:00') + ')' + (campos.estatus ? ' · Estatus: ' + campos.estatus.toUpperCase() : '') + '.',
           prioridad: 'normal',
           id_autor: a.id_usuario
         });
@@ -1962,6 +2014,9 @@ function guardarClase(d) {
       return 'Clase actualizada con éxito.';
     } else {
       const newId = 'C' + Date.now();
+      const estInicial = (d.estatus && ESTATUS_CLASE_VALIDOS.includes(String(d.estatus).trim().toLowerCase()))
+        ? String(d.estatus).trim().toLowerCase()
+        : 'programada';
       hClases.appendRow([
         newId,
         d.tema,
@@ -1970,11 +2025,15 @@ function guardarClase(d) {
         d.hora || '13:00',
         d.id_expone || '',
         d.id_revisor || '',
-        'programada',
+        estInicial,
         0,
         '',
         d.observaciones || ''
       ]);
+      const nuevaFila = filas('Clases').find(x => x.id_clase === newId);
+      if (nuevaFila) {
+        actualizar('Clases', nuevaFila._fila, { modalidad: modalidadVal });
+      }
       const destCls = [d.id_expone, d.id_revisor].filter((v, i, arr) => v && v !== a.id_usuario && arr.indexOf(v) === i);
       if (destCls.length) {
         registrarAvisoSistema({
@@ -2001,6 +2060,185 @@ function eliminarClase(d) {
     if (!c) throw new Error('Clase no encontrada');
     hoja('Clases').deleteRow(c._fila);
     return 'Clase eliminada con éxito.';
+  });
+}
+
+function calificarClase(d) {
+  const actor = sesion(d.token);
+  if (!d.id_clase) throw new Error('ID de clase requerido');
+  return conBloqueo(() => {
+    const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+    if (!c) throw new Error('Clase no encontrada');
+    const usuarios = filas('Usuarios');
+    const expInfo = usuarios.find(x => x.id_usuario === c.id_expone);
+    const rolExpone = expInfo ? expInfo.rol : '';
+    if (!puedeEvaluarClase(actor, c, rolExpone)) {
+      throw new Error('No tienes jerarquía suficiente para calificar esta clase (solo el revisor asignado, residentes de mayor jerarquía o coordinación).');
+    }
+
+    const modalidad = String(d.modalidad || c.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
+    const normCandado = (v, def) => {
+      const s = String(v !== undefined && v !== null && v !== '' ? v : def).trim().toLowerCase();
+      if (s === 'sí' || s === 'si' || s === 'true') return 'si';
+      if (s === 'no' || s === 'false') return 'no';
+      if (s === 'na' || s === 'n/a') return 'na';
+      return def;
+    };
+    const candados = {
+      pptx: normCandado(d.candado_pptx, 'si'),
+      ia: normCandado(d.candado_ia, 'si'),
+      revision: normCandado(d.candado_revision, modalidad === 'matutina' ? 'na' : 'si'),
+      same: normCandado(d.candado_same, 'na')
+    };
+
+    const specs = [
+      { key: 'r1', field: 'r1_rigor', max: 25, label: 'Rigor Científico, Bibliografía y Normatividad' },
+      { key: 'r2', field: 'r2_dominio', max: 25, label: 'Dominio del Tema, Exposición y Conducción' },
+      { key: 'r3', field: 'r3_benchmarking', max: 20, label: 'Benchmarking, Aplicación e Interdisciplinariedad' },
+      { key: 'r4', field: 'r4_estructura', max: 15, label: 'Estructura Académica y Redacción' },
+      { key: 'r5', field: 'r5_diseno', max: 10, label: 'Diseño Visual, Multimedia y Estándar Técnico' },
+      { key: 'r6', field: 'r6_proceso', max: 5, label: 'Proceso de Revisión y Puntualidad' }
+    ];
+    const rubrosIn = d.rubros || {};
+    const rubros = {};
+    let subtotal = 0;
+    specs.forEach(sp => {
+      const raw = rubrosIn[sp.key] && rubrosIn[sp.key].puntos !== undefined
+        ? rubrosIn[sp.key].puntos
+        : (d[sp.field] !== undefined ? d[sp.field] : 0);
+      const pts = Math.max(0, Math.min(sp.max, Math.round(Number(raw) || 0)));
+      const nota = rubrosIn[sp.key] && rubrosIn[sp.key].nota !== undefined
+        ? String(rubrosIn[sp.key].nota || '').trim()
+        : String(d[sp.key + '_nota'] || '').trim();
+      const nivel = rubrosIn[sp.key] && rubrosIn[sp.key].nivel
+        ? String(rubrosIn[sp.key].nivel)
+        : (pts === sp.max ? 'Excelente' : pts >= Math.round(sp.max * 0.8) ? 'Satisfactorio' : pts >= Math.round(sp.max * 0.6) ? 'En Desarrollo' : 'Deficiente');
+      rubros[sp.key] = { puntos: pts, max: sp.max, nivel: nivel, nota: nota };
+      subtotal += pts;
+    });
+
+    let ajuste = 0;
+    let ajusteDetalle = 'Sin ajuste por candados críticos';
+    let calFinal = subtotal;
+    let nuevoEstatus = 'concluida';
+    let nivelFinal = '';
+
+    if (candados.ia === 'no') {
+      calFinal = 0;
+      ajuste = -subtotal;
+      ajusteDetalle = 'Anulación y reporte formal (incumplimiento de Política de IA)';
+      nuevoEstatus = 'anulada';
+      nivelFinal = 'Anulada (Política de IA)';
+    } else if (candados.pptx === 'no') {
+      calFinal = 0;
+      ajuste = -subtotal;
+      ajusteDetalle = 'Clase dada por vista (0 pts · falla técnica o sin .pptx descargado)';
+      nuevoEstatus = 'dada por vista';
+      nivelFinal = 'Clase dada por vista';
+    } else if (modalidad === 'vespertina' && candados.revision === 'no') {
+      calFinal = 0;
+      ajuste = -subtotal;
+      ajusteDetalle = 'Clase dada por vista (0 pts · observaciones de revisión previa no atendidas)';
+      nuevoEstatus = 'dada por vista';
+      nivelFinal = 'Clase dada por vista';
+    } else {
+      if (candados.same === 'no') {
+        ajuste = -20;
+        ajusteDetalle = '-20 pts y retiro de láminas (uso de información S.A.M.E. sin autorización previa)';
+      }
+      calFinal = Math.max(0, Math.min(100, subtotal + ajuste));
+      if (calFinal >= 90) nivelFinal = 'Excelente';
+      else if (calFinal >= 80) nivelFinal = 'Satisfactorio';
+      else if (calFinal >= 70) nivelFinal = 'En Desarrollo';
+      else nivelFinal = 'No Satisfactorio';
+    }
+
+    const eq10 = Number((calFinal / 10).toFixed(1));
+    const fortalezas = String(d.fortalezas || '').trim();
+    const oportunidades = String(d.oportunidades || '').trim();
+    const evaluadoEn = fechaHoraActualISO();
+
+    const evaluacionObj = {
+      modalidad: modalidad,
+      candados: candados,
+      rubros: rubros,
+      subtotal: subtotal,
+      ajuste: ajuste,
+      ajuste_detalle: ajusteDetalle,
+      calificacion_final: calFinal,
+      equivalente_10: eq10,
+      nivel: nivelFinal,
+      fortalezas: fortalezas,
+      oportunidades: oportunidades,
+      evaluado_por: actor.id_usuario,
+      nombre_evaluador: actor.nombre,
+      rol_evaluador: actor.rol,
+      evaluado_en: evaluadoEn
+    };
+
+    const resumenObs = 'Rúbrica ' + calFinal + '/100 (' + eq10 + '/10 · ' + nivelFinal + ')' + (oportunidades ? ' · ' + oportunidades : '');
+    actualizar('Clases', c._fila, {
+      estatus: nuevoEstatus,
+      modalidad: modalidad,
+      calificacion_final: calFinal,
+      equivalente_10: eq10,
+      nivel_evaluacion: nivelFinal,
+      evaluado_por: actor.id_usuario,
+      evaluado_en: evaluadoEn,
+      evaluacion_json: JSON.stringify(evaluacionObj),
+      observaciones: resumenObs
+    });
+
+    hoja('Revisiones').appendRow([
+      'EV' + Date.now(),
+      c.id_clase,
+      parseInt(c.intentos_usados || '0', 10),
+      actor.id_usuario,
+      new Date(),
+      new Date(),
+      new Date(),
+      'RUBRICA',
+      resumenObs,
+      calFinal,
+      nuevoEstatus
+    ]);
+
+    if (expInfo && expInfo.correo) {
+      avisar(
+        expInfo.correo,
+        'Evaluación de clase registrada: ' + c.tema + ' (' + calFinal + '/100)',
+        'Hola ' + expInfo.nombre + ',\n\n' + actor.nombre + ' (' + actor.rol + ') registró la evaluación oficial con rúbrica de tu clase "' + c.tema + '".\n' +
+        'Calificación final: ' + calFinal + '/100 (Equivalente ' + eq10 + '/10 · ' + nivelFinal + ').\n' +
+        'Estatus: ' + nuevoEstatus.toUpperCase() + '.\n' +
+        (ajuste !== 0 ? 'Ajuste por candados: ' + ajusteDetalle + '.\n' : '') +
+        (fortalezas ? 'Fortalezas: ' + fortalezas + '\n' : '') +
+        (oportunidades ? 'Áreas de oportunidad / Tareas: ' + oportunidades + '\n' : '')
+      );
+    }
+
+    const destNotif = [c.id_expone];
+    if (nuevoEstatus !== 'concluida' || calFinal < 70 || !ADMIN_ROLES.includes(actor.rol)) {
+      destNotif.push('coordinacion');
+    }
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'clases',
+      ref_id: c.id_clase,
+      destinatario: destNotif.filter(Boolean),
+      titulo: 'Clase calificada: ' + c.tema + ' (' + calFinal + '/100)',
+      mensaje: actor.nombre + ' calificó "' + c.tema + '" con ' + calFinal + '/100 (' + eq10 + '/10 · ' + nivelFinal + '). Estatus: ' + nuevoEstatus.toUpperCase() + (ajuste !== 0 ? ' · ' + ajusteDetalle : ''),
+      prioridad: (nuevoEstatus !== 'concluida' || calFinal < 70) ? 'urgente' : 'normal',
+      id_autor: actor.id_usuario
+    });
+
+    return {
+      mensaje: 'Evaluación registrada: ' + calFinal + '/100 (' + eq10 + '/10 · ' + nivelFinal + ').',
+      estatus: nuevoEstatus,
+      calificacion_final: calFinal,
+      equivalente_10: eq10,
+      nivel_evaluacion: nivelFinal,
+      evaluacion: evaluacionObj
+    };
   });
 }
 
