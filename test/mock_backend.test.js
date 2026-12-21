@@ -92,6 +92,10 @@ const mockSpreadsheetApp = {
             sheetsData[name].splice(rowIdx - 1, 1);
           }
         };
+      },
+      insertSheet(name) {
+        if (!sheetsData[name]) sheetsData[name] = [];
+        return this.getSheetByName(name);
       }
     };
   }
@@ -102,6 +106,12 @@ const mockUtilities = {
   computeDigest(alg, str) {
     const hash = crypto.createHash('sha256').update(str, 'utf8').digest();
     return Array.from(hash);
+  },
+  computeRsaSha256Signature(input, key) {
+    return Array.from(crypto.createHash('sha256').update(String(input) + String(key), 'utf8').digest());
+  },
+  base64EncodeWebSafe(bytes) {
+    return Buffer.from(bytes).toString('base64url');
   },
   getUuid() {
     return crypto.randomUUID();
@@ -122,7 +132,8 @@ const mockUtilities = {
     return Array.from(Buffer.from(str, 'base64'));
   },
   newBlob(bytes, mime, name) {
-    return { bytes, mime, name };
+    const arr = typeof bytes === 'string' ? Array.from(Buffer.from(bytes, 'utf8')) : bytes;
+    return { bytes: arr, mime, name, getBytes() { return arr; } };
   }
 };
 
@@ -218,6 +229,43 @@ const mockContentService = {
   }
 };
 
+const scriptProps = {};
+const mockPropertiesService = {
+  getScriptProperties() {
+    return {
+      getProperty(k) { return scriptProps[k] || null; },
+      setProperty(k, v) { scriptProps[k] = String(v); }
+    };
+  }
+};
+
+const fcmRequests = [];
+const mockUrlFetchApp = {
+  fetch(url, opts) {
+    if (String(url).includes('oauth2.googleapis.com/token')) {
+      return {
+        getResponseCode() { return 200; },
+        getContentText() { return JSON.stringify({ access_token: 'MOCK_OAUTH_TOKEN_FCM' }); }
+      };
+    }
+    if (String(url).includes('fcm.googleapis.com/v1/projects/')) {
+      const body = JSON.parse(opts.payload || '{}');
+      fcmRequests.push({ url, auth: opts.headers && opts.headers.Authorization, body });
+      if (body.message && body.message.token === 'TOKEN_EXPIRADO_UNREGISTERED_123456') {
+        return {
+          getResponseCode() { return 404; },
+          getContentText() { return JSON.stringify({ error: { status: 'NOT_FOUND', details: [{ errorCode: 'UNREGISTERED' }] } }); }
+        };
+      }
+      return {
+        getResponseCode() { return 200; },
+        getContentText() { return JSON.stringify({ name: 'projects/tablero-calidad-issste/messages/mock-1' }); }
+      };
+    }
+    return { getResponseCode() { return 404; }, getContentText() { return ''; } };
+  }
+};
+
 const context = {
   SpreadsheetApp: mockSpreadsheetApp,
   DriveApp: mockDriveApp,
@@ -226,6 +274,8 @@ const context = {
   CacheService: mockCacheService,
   MailApp: mockMailApp,
   ContentService: mockContentService,
+  PropertiesService: mockPropertiesService,
+  UrlFetchApp: mockUrlFetchApp,
   console: console,
   Date: Date,
   Math: Math,
@@ -881,4 +931,54 @@ if (!clsConPres || clsConPres.url_presentacion !== resSubPres.data.url_presentac
 }
 console.log('✓ 25. Subida de presentación a Drive y visualización para revisor verificadas');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (25/25) ---');
+// 26. Notificaciones Push Firebase (FCM HTTP v1): registro, envío, badge, limpieza UNREGISTERED y baja
+scriptProps.FCM_SERVICE_ACCOUNT = JSON.stringify({
+  project_id: 'tablero-calidad-issste',
+  client_email: 'firebase-adminsdk@tablero-calidad-issste.iam.gserviceaccount.com',
+  private_key: '-----BEGIN PRIVATE KEY-----\nMOCK\n-----END PRIVATE KEY-----\n',
+  token_uri: 'https://oauth2.googleapis.com/token'
+});
+const resRegAna = dispatch('registrarTokenPush', {
+  token: anaToken,
+  token_fcm: 'TOKEN_ANA_VALIDO_ANDROID_PWA_1234567890',
+  plataforma: 'Android PWA'
+});
+if (!resRegAna.ok || !resRegAna.data.registrado) {
+  throw new Error('Falló registrarTokenPush para Ana: ' + JSON.stringify(resRegAna));
+}
+const resRegLuisExp = dispatch('registrarTokenPush', {
+  token: luisTokenAct,
+  token_fcm: 'TOKEN_EXPIRADO_UNREGISTERED_123456',
+  plataforma: 'iOS PWA'
+});
+if (!resRegLuisExp.ok) {
+  throw new Error('Falló registrarTokenPush para Luis: ' + JSON.stringify(resRegLuisExp));
+}
+fcmRequests.length = 0;
+const resAvPush = dispatch('crearAviso', {
+  token: adminToken,
+  destinatario: 'todos',
+  titulo: 'Sesión urgente de calidad',
+  mensaje: 'Nos vemos a las 13:00 en aula magna.',
+  prioridad: 'urgente'
+});
+if (!resAvPush.ok) throw new Error('Falló crearAviso para prueba Push: ' + resAvPush.error);
+if (fcmRequests.length !== 2) {
+  throw new Error('Debieron enviarse 2 peticiones FCM (Ana + Luis), enviadas: ' + fcmRequests.length);
+}
+const reqAna = fcmRequests.find(r => r.body.message.token === 'TOKEN_ANA_VALIDO_ANDROID_PWA_1234567890');
+if (!reqAna || reqAna.auth !== 'Bearer MOCK_OAUTH_TOKEN_FCM' || !reqAna.body.message.data.title.includes('[URGENTE]') || Number(reqAna.body.message.data.badge) < 1) {
+  throw new Error('Payload FCM HTTP v1 incorrecto: ' + JSON.stringify(reqAna));
+}
+// Token UNREGISTERED debió limpiarse automáticamente de DispositivosPush
+const tokensRestantes = sheetsData.DispositivosPush.slice(1).map(r => r[1]);
+if (tokensRestantes.includes('TOKEN_EXPIRADO_UNREGISTERED_123456') || !tokensRestantes.includes('TOKEN_ANA_VALIDO_ANDROID_PWA_1234567890')) {
+  throw new Error('No se purgó el token UNREGISTERED o se borró el válido: ' + JSON.stringify(tokensRestantes));
+}
+const resDelTok = dispatch('eliminarTokenPush', { token_fcm: 'TOKEN_ANA_VALIDO_ANDROID_PWA_1234567890' });
+if (!resDelTok.ok || !resDelTok.data.eliminado || sheetsData.DispositivosPush.length !== 1) {
+  throw new Error('eliminarTokenPush debió remover el token al cerrar sesión: ' + JSON.stringify(resDelTok));
+}
+console.log('✓ 26. Notificaciones Push Firebase (FCM HTTP v1), badge y limpieza automática verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (26/26) ---');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tablero-calidad-v3';
+const CACHE_NAME = 'tablero-calidad-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -85,23 +85,33 @@ self.addEventListener('notificationclick', event => {
 
 self.addEventListener('push', event => {
   let payload = {};
-  try { payload = event.data ? event.data.json() : {}; } catch (_) {
-    payload = { title: 'Tablero Calidad', body: event.data ? event.data.text() : 'Tienes una nueva notificación.' };
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    payload = { title: 'Tablero Calidad · ISSSTE León', body: event.data ? event.data.text() : 'Tienes una nueva notificación.' };
   }
-  const title = payload.title || 'Tablero Calidad · ISSSTE León';
+  const d = (payload && payload.data) || {};
+  const n = (payload && payload.notification) || {};
+  const title = d.title || n.title || payload.title || 'Tablero Calidad · ISSSTE León';
+  const body = d.body || n.body || payload.body || 'Hay un nuevo aviso en el tablero.';
+  const avisoId = d.avisoId || payload.avisoId || '';
+  const rawBadge = d.badge !== undefined ? d.badge : payload.badge;
+  const badgeNum = rawBadge !== undefined && rawBadge !== '' ? Number(rawBadge) : NaN;
+
   const options = {
-    body: payload.body || 'Hay un nuevo aviso en el tablero.',
+    body,
     icon: './assets/pwa-icon-192.png',
     badge: './assets/pwa-icon-192.png',
-    tag: payload.tag || 'tablero-aviso',
+    tag: avisoId ? ('aviso-' + avisoId) : 'tablero-aviso',
     renotify: true,
-    data: { avisoId: payload.avisoId || '' }
+    data: { avisoId }
   };
+
   event.waitUntil((async () => {
-    if (typeof payload.badge === 'number' && self.navigator && 'setAppBadge' in self.navigator) {
+    if (!Number.isNaN(badgeNum) && self.navigator && 'setAppBadge' in self.navigator) {
       try {
-        if (payload.badge > 0) await self.navigator.setAppBadge(payload.badge);
-        else await self.navigator.clearAppBadge();
+        if (badgeNum > 0) await self.navigator.setAppBadge(badgeNum);
+        else if ('clearAppBadge' in self.navigator) await self.navigator.clearAppBadge();
       } catch (_) {}
     }
     await self.registration.showNotification(title, options);

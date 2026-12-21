@@ -1,44 +1,41 @@
 # CONTEXTO.md — Tablero de Control de Residencia (Calidad de la Atención Clínica · ISSSTE León)
 
-> Documento de traspaso vigente al **21 de diciembre de 2026** (solo cambios en `frontend/` en esta sesión; **sin cambios en `backend/`**).
-> **Preferencia de flujo:** hacer `commit` y `push` a `main` al terminar cada modificación para ver los cambios al instante en Vercel/Netlify (no esperar a "finalización del apartado").
+> Documento de traspaso vigente al **21 de diciembre de 2026** (**requiere desplegar `backend/Code.js` en Apps Script y configurar la propiedad `FCM_SERVICE_ACCOUNT`**).
+> **Preferencia de flujo:** hacer `commit` y `push` a `main` al terminar cada modificación para ver los cambios al instante en Vercel/Netlify.
 
 ---
 
 ## 1. Estado actual y archivos clave
-- **Arquitectura:** PWA estática Vanilla HTML5/CSS3/JS (`frontend/`, sin build step, desplegable en Vercel y Netlify) conectada por `POST` (`text/plain;charset=utf-8`, `redirect: 'follow'`) a Google Apps Script V8 (`backend/`) sobre Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`) y Google Drive (`DriveApp`).
-- **`backend/Code.js`**: API unificada (`doGet`, `doPost`), auth/sesiones/recuperación, `obtenerTablero`, avisos/chat interno (`crearAviso`, `confirmarEnterado`, `eliminarAviso`, `registrarAvisoSistema`), clases con estatus editable, subida de presentaciones a Drive y rúbrica oficial (`guardarClase`, `subirPresentacion`, `registrarRetroalimentacion`, `calificarClase`, `puedeEvaluarClase`), guardias, solicitudes, expedientes (`CATALOGO_EXPEDIENTE`, `evaluarFaltantesExpediente`, `guardarArchivoEnDrive`, CRUD documental, `guardarFotoPerfil`, `notificarFaltantesExpediente`), gestión jerárquica (`crearProfesorAdjunto`, `togglePermisoTitular`, `darDeBaja`, `reactivar`), evaluaciones, sanciones y correos HTML.
+- **Arquitectura:** PWA estática Vanilla HTML5/CSS3/JS (`frontend/`, sin build step, desplegable en Vercel y Netlify) conectada por `POST` (`text/plain;charset=utf-8`, `redirect: 'follow'`) a Google Apps Script V8 (`backend/`) sobre Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`), Google Drive (`DriveApp`) y Firebase Cloud Messaging HTTP v1 (`tablero-calidad-issste`).
+- **`backend/Code.js`**: API unificada (`doGet`, `doPost`), auth/sesiones/recuperación, `obtenerTablero`, avisos/chat interno (`crearAviso`, `confirmarEnterado`, `eliminarAviso`, `registrarAvisoSistema`), motor Push FCM HTTP v1 (`asegurarHojaPush`, `registrarTokenPush`, `eliminarTokenPush`, `obtenerAccesoFCM`, `enviarPushAviso` con limpieza de tokens `UNREGISTERED` y cálculo de `badge`), clases con estatus editable, subida de presentaciones a Drive y rúbrica oficial (`guardarClase`, `subirPresentacion`, `registrarRetroalimentacion`, `calificarClase`, `puedeEvaluarClase`), guardias, solicitudes, expedientes, gestión jerárquica, evaluaciones, sanciones y correos HTML.
 - **`backend/appsscript.json`**, **`backend/Datos.js`**, **`backend/Poblador.js`**, **`.clasp.json`**: Manifiesto V8 (`America/Mexico_City`), datos oficiales y vínculo Clasp (`1Jcy8zvjNb7rMHDxzCGo3PUaLz1pU-93RhMycORZlsKHRatshgOzHDmN5`, cuenta `dave90ia@gmail.com`).
-- **`frontend/index.html`**: Interfaz completa (`Inicio`, `Avisos` tipo chat en móvil, `Clases` con visor a ancho completo en `vClaseDetail`, ventana dedicada de retroalimentación en pantalla completa `vClaseReview` / `.app.focus-mode` y rúbrica oficial `openEvaluarClaseMd`, `Temario Anual`, `Guardias`, `Solicitudes`, `Expedientes`), 3 temas (`light`/`gray`/`dark`) con alto contraste sidebar/tablero, menú lateral colapsable en PC (`#btnSidebarCollapse`), selector de tema solo íconos, menú móvil deslizable (`#appSidebar`), burbuja de perfil estilo Google (`#btnUserBubble`/`#userPopover`) con botón `#btnToggleNotif`, notificaciones del dispositivo + App Badge (`updateAppBadge`, `syncAppBadgeAndNotifs`, `pollDashSilent`), pantalla de entrada PWA (`#pwaSplash`) y memoria de navegación (`History API` + `sessionStorage`).
-- **`frontend/manifest.webmanifest`**, **`frontend/sw.js` (`v3`)**, **`frontend/assets/pwa-icon-*.png`**, **`frontend/assets/apple-touch-icon.png`**: PWA `"Tablero Calidad"` con rotación libre (`"orientation": "any"`), manejo de `notificationclick` y receptor `push` preparado para Web Push (FCM).
-- **`frontend/temario-original.js`**, **`vercel.json`**, **`netlify.toml`**: Catálogo oficial (`window.TEMARIO_ORIGINAL`), despliegue estático (`frontend`) y redirección SPA (`/*` → `/index.html`, `200`).
-- **`test/mock_backend.test.js`**: Suite local de **25 pruebas unitarias** con mocks de Sheets, `DriveApp`, `CacheService`, `LockService` y `MailApp`.
+- **`frontend/index.html`**: Interfaz completa (`Inicio`, `Avisos`, `Clases` con `vClaseDetail` + pantalla completa `vClaseReview`, `Temario Anual`, `Guardias`, `Solicitudes`, `Expedientes`), 3 temas con alto contraste sidebar/tablero, menú lateral colapsable en PC, selector de tema solo íconos, burbuja de perfil con `#btnToggleNotif`, SDK Firebase Messaging compat (`FIREBASE_CONFIG`, `FIREBASE_VAPID_KEY`, `initFirebaseMessaging`, `syncFcmPushToken`), App Badge (`updateAppBadge`), auto-sync silencioso y memoria de navegación.
+- **`frontend/manifest.webmanifest`**, **`frontend/sw.js` (`v4`)**, **`frontend/assets/pwa-icon-*.png`**, **`frontend/assets/apple-touch-icon.png`**: PWA `"Tablero Calidad"` con rotación libre (`"orientation": "any"`), manejo de `push` (payloads FCM `data` + `setAppBadge` en segundo plano) y `notificationclick` (`#avisos/<id>`).
+- **`frontend/temario-original.js`**, **`vercel.json`**, **`netlify.toml`**: Catálogo oficial, despliegue estático (`frontend`) y redirección SPA (`/*` → `/index.html`, `200`).
+- **`test/mock_backend.test.js`**: Suite local de **26 pruebas unitarias** (incluye mocks de Sheets, `DriveApp`, `CacheService`, `LockService`, `MailApp`, `PropertiesService` y `UrlFetchApp` para FCM).
 
 ---
 
 ## 2. Cambios completados y probados en esta sesión
-- **Rotación horizontal libre en PWA (`frontend/manifest.webmanifest`):** `"orientation"` cambiado de `"portrait-primary"` a `"any"` para permitir modo horizontal en Android y Apple.
-- **Notificaciones en barra + App Badge + Auto-sync (`frontend/index.html`, `frontend/sw.js` `v3`):**
-  - Botón `#btnToggleNotif` en `#userPopover` para solicitar permiso de notificaciones con gesto de usuario (compatible con Android Chrome/Edge y Safari iOS/iPadOS 16.4+ PWA).
-  - `updateAppBadge()` actualiza el globito numérico del ícono (`navigator.setAppBadge` / `clearAppBadge`) y `document.title` con `avisos_sin_enterado`.
-  - `syncAppBadgeAndNotifs()` + `pollDashSilent()` (cada 45s y en `visibilitychange`/`focus`) detectan nuevos avisos/respuestas y disparan notificaciones vía `reg.showNotification()`.
-  - `sw.js` (`v3`) maneja `notificationclick` para abrir/enfocar directo en `#avisos/<id>` e incluye listener `push` listo para FCM.
-- **Verificación:** `MANIFEST_OK`, `FRONTEND_JS_OK`, `node --check frontend/sw.js` y `node test/mock_backend.test.js` (**25/25 OK**).
+- **Notificaciones Push reales con Firebase Cloud Messaging HTTP v1 (`backend/Code.js`, `frontend/index.html`, `frontend/sw.js` `v4`):**
+  - **Backend (`backend/Code.js`):** Hoja automática `DispositivosPush`, endpoints `registrarTokenPush` y `eliminarTokenPush`, autenticación OAuth2 RS256 (`obtenerAccesoFCM` leyendo `FCM_SERVICE_ACCOUNT` desde *Propiedades del script*, caché 50 min) y `enviarPushAviso` conectado a `crearAviso` (avisos/respuestas) y `registrarAvisoSistema` (alertas automáticas de clases/guardias/expedientes/disciplina), con `badge` exacto y purga automática de tokens `UNREGISTERED`.
+  - **Frontend (`frontend/index.html`, `frontend/sw.js` `v4`):** Carga de Firebase App/Messaging compat (`v10.14.1`), `syncFcmPushToken()` con la clave pública VAPID y `./sw.js`, recepción en primer plano (`onMessage`), desvinculación en `btnLogout`, y soporte en `sw.js` para payloads FCM v1 `data` + `navigator.setAppBadge()` en segundo plano (compatible con Android Chrome/Edge y Apple iOS/iPadOS 16.4+ PWA).
+- **Verificación:** `node --check backend/Code.js`, `node --check frontend/sw.js`, `FRONTEND_JS_OK` y `node test/mock_backend.test.js` (**26/26 OK**).
 
 ---
 
 ## 3. Decisiones técnicas, configuraciones o dependencias críticas que no se deben romper
 - **Endpoint activo:** `https://script.google.com/macros/s/AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke/exec` (Deployment ID: `AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke`).
-- **Columnas dinámicas en Sheets (`Avisos` y `Clases`):** `actualizar()` añade dinámicamente las columnas extendidas de `Clases` y `Avisos`.
-- **Service Worker (`frontend/sw.js` `v3`):** Solo cachea recursos `GET` del mismo origen; nunca intercepta `POST` ni llamadas a `script.google.com`.
-- **CORS Apps Script:** Usar siempre `POST` con `Content-Type: text/plain;charset=utf-8` y `redirect: 'follow'` (nunca `application/json`).
-- **Seguridad:** Nunca subir llaves privadas ni JSON de cuentas de servicio Firebase al repo; guardar secretos en *Propiedades del script* de Apps Script.
-- **Reglas de negocio y CSS:** Ponencias de `titular`/`adjunto` sin revisión previa; `--title` para textos, `--navy` para fondos sólidos, `--sidebar-bg`/`--sidebar-sep`/`--sidebar-sh` para contraste del menú lateral; **modo pruebas de correo activo** (`CORREO_PRUEBAS = 'dave90ia@gmail.com'`).
-- **Entorno Windows PowerShell 5.1:** Encadenar comandos con `;` y `$LASTEXITCODE`. Despliegue backend: `clasp.cmd push -f` y `clasp.cmd deploy -i AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke`.
+- **Propiedad secreta en Apps Script:** `FCM_SERVICE_ACCOUNT` (JSON completo de la cuenta de servicio de Firebase `tablero-calidad-issste`). **Nunca** subir este JSON al repositorio.
+- **Payloads FCM v1 `data`-only:** Se envían en `message.data` + `webpush.headers.Urgency = 'high'` para que nuestro `sw.js` (`v4`) controle `showNotification()` + `setAppBadge()` sin duplicar notificaciones y cumpliendo los requisitos de Safari iOS 16.4+.
+- **Service Worker (`frontend/sw.js` `v4`):** Solo cachea `GET` del mismo origen; nunca intercepta `POST` ni llamadas a `script.google.com`.
+- **CORS Apps Script:** Usar siempre `POST` con `Content-Type: text/plain;charset=utf-8` y `redirect: 'follow'`.
+- **Entorno Windows PowerShell 5.1:** Despliegue backend: `clasp.cmd push -f` y `clasp.cmd deploy -i AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke`.
 
 ---
 
 ## 4. Siguientes pasos pendientes
-- **Implementar Web Push real con Firebase Cloud Messaging (FCM):** Crear proyecto gratuito en Firebase Console, obtener `firebaseConfig` + clave pública VAPID (para `frontend/`) y cuenta de servicio (para *Propiedades del script* en `backend/Code.js`) para enviar push reales en segundo plano a Android y Apple (iOS 16.4+ PWA).
+- **Configurar `FCM_SERVICE_ACCOUNT` y desplegar `backend/Code.js` en Apps Script:** Pegar el JSON de cuenta de servicio en *Propiedades del script* y actualizar la implementación de Apps Script (`clasp` desde PC o copiando `backend/Code.js` + gestionar implementación).
+- **Probar Push en Android e iPhone:** Abrir la PWA instalada, tocar la burbuja de perfil → **«🔔 Activar notificaciones»**, cerrar la app y enviar un aviso desde otra cuenta para verificar la alerta en barra y el globito numérico.
 - **Paso a producción de correos:** Desactivar `CORREO_PRUEBAS` (`''`) en `backend/Code.js` cuando concluyan las pruebas.
 - **Módulos futuros ("Próximamente"):** `Rotaciones`, `Calificaciones` y `Tesis`.

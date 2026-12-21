@@ -1031,6 +1031,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <div id="md"><div class="md-box" id="modalBox"></div></div>
 <div id="tt"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="temario-original.js"></script>
 <script>
 (function(){
@@ -1400,8 +1402,13 @@ $('recTab').onsubmit=async e=>{
 };
 $('btnLogout').onclick=async()=>{
   closeSidebar();closeUserPop();
+  try{
+    const prevFcm=localStorage.getItem('t_fcm_tok');
+    if(prevFcm) await api('eliminarTokenPush',{token_fcm:prevFcm});
+  }catch(_){}
   try{await api('logout')}catch(_){}
   token=null;localStorage.removeItem('t_tok');
+  localStorage.removeItem('t_fcm_reg_uid');
   sessionStorage.removeItem(NAV_STORAGE_KEY);
   historyDepth=0;
   updateAppBadge(0);
@@ -1418,6 +1425,7 @@ async function loadDash(preserveState=true){
     $('authSection').style.display='none';
     $('appSection').style.display='flex';
     syncAppBadgeAndNotifs(D,false);
+    syncFcmPushToken(false);
 
     // Si se abrió desde una notificación (#avisos/<id>), navegar directo al aviso
     const hMatch=String(location.hash||'').match(/^#avisos(?:\/([^/?#]+))?$/);
@@ -4504,6 +4512,68 @@ async function pollDashSilent(){
   finally{_pollBusy=false}
 }
 
+const FIREBASE_CONFIG={
+  apiKey:'AIzaSyAxSjXUx1ytrgmzSBEIqiEjmcC9Bpj77NE',
+  authDomain:'tablero-calidad-issste.firebaseapp.com',
+  projectId:'tablero-calidad-issste',
+  storageBucket:'tablero-calidad-issste.firebasestorage.app',
+  messagingSenderId:'561896278172',
+  appId:'1:561896278172:web:14dd371b0bd725ea064559'
+};
+const FIREBASE_VAPID_KEY='BGxCC-0Kur4PBANLOj8xR6J5zrnIrz222-S5SE7iqGHQcc4qGNhAJbrsV0ecvwo4QAhVk5-SkAnIPML6ObvlU08';
+let _fbMsg=null;
+let _fbMsgHooked=false;
+
+function initFirebaseMessaging(){
+  try{
+    if(typeof firebase==='undefined'||!firebase.messaging) return null;
+    if(!firebase.apps||!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    if(!_fbMsg) _fbMsg=firebase.messaging();
+    if(_fbMsg&&!_fbMsgHooked){
+      _fbMsgHooked=true;
+      _fbMsg.onMessage(payload=>{
+        const d=(payload&&payload.data)||{};
+        const n=(payload&&payload.notification)||{};
+        const t=d.title||n.title||'Nuevo aviso en el tablero';
+        const b=d.body||n.body||'';
+        if(d.badge!==undefined) updateAppBadge(Number(d.badge)||0);
+        toast(b?`${t} · ${b.slice(0,80)}`:t,true);
+        if(token&&D) pollDashSilent();
+      });
+    }
+    return _fbMsg;
+  }catch(_){return null}
+}
+
+function detectDevicePlatform(){
+  const ua=navigator.userAgent||'';
+  if(/iphone|ipad|ipod/i.test(ua)) return 'iOS PWA';
+  if(/android/i.test(ua)) return 'Android PWA';
+  if(/macintosh/i.test(ua)) return 'macOS Web';
+  if(/windows/i.test(ua)) return 'Windows Web';
+  return 'Web';
+}
+
+async function syncFcmPushToken(forceRegister=false){
+  try{
+    if(!token||!D||!D.usuario) return false;
+    if(!('Notification' in window)||Notification.permission!=='granted') return false;
+    if(!('serviceWorker' in navigator)) return false;
+    const msg=initFirebaseMessaging();
+    if(!msg) return false;
+    const reg=await navigator.serviceWorker.ready;
+    const fcmTok=await msg.getToken({vapidKey:FIREBASE_VAPID_KEY,serviceWorkerRegistration:reg});
+    if(!fcmTok) return false;
+    const prevTok=localStorage.getItem('t_fcm_tok')||'';
+    const prevUid=localStorage.getItem('t_fcm_reg_uid')||'';
+    if(!forceRegister&&prevTok===fcmTok&&prevUid===D.usuario.id) return true;
+    await api('registrarTokenPush',{token_fcm:fcmTok,plataforma:detectDevicePlatform()});
+    localStorage.setItem('t_fcm_tok',fcmTok);
+    localStorage.setItem('t_fcm_reg_uid',D.usuario.id);
+    return true;
+  }catch(_){return false}
+}
+
 if($('btnToggleNotif')){
   $('btnToggleNotif').onclick=async()=>{
     closeUserPop();
@@ -4524,9 +4594,10 @@ if($('btnToggleNotif')){
       return;
     }
     if(Notification.permission==='granted'){
-      await showDeviceNotification('Notificaciones activas','Recibirás avisos del Tablero de Calidad en este dispositivo.',avSelId||'');
+      const linked=await syncFcmPushToken(true);
+      await showDeviceNotification('Notificaciones activas',linked?'Dispositivo vinculado con Firebase Push (funciona incluso con la app cerrada).':'Recibirás avisos del Tablero de Calidad en este dispositivo.',avSelId||'');
       if(D) updateAppBadge(D.avisos_sin_enterado||0);
-      toast('Las notificaciones están activas en este dispositivo.',true);
+      toast(linked?'Notificaciones Push activas y vinculadas a este dispositivo.':'Las notificaciones están activas en este dispositivo.',true);
       updateNotifBtnUi();
       return;
     }
@@ -4535,8 +4606,9 @@ if($('btnToggleNotif')){
       updateNotifBtnUi();
       if(perm==='granted'){
         if(D) updateAppBadge(D.avisos_sin_enterado||0);
-        await showDeviceNotification('Notificaciones activadas','Los avisos nuevos aparecerán aquí y en el ícono de la app.');
-        toast('Notificaciones activadas correctamente.',true);
+        const linked=await syncFcmPushToken(true);
+        await showDeviceNotification('Notificaciones activadas',linked?'Vinculado a Firebase Push: los avisos llegarán incluso con la app cerrada.':'Los avisos nuevos aparecerán aquí y en el ícono de la app.');
+        toast(linked?'Notificaciones Push activadas y vinculadas correctamente.':'Notificaciones activadas correctamente.',true);
       } else {
         toast('No se concedió permiso de notificaciones.',false);
       }

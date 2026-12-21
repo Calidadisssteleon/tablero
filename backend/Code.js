@@ -132,7 +132,9 @@ function doPost(e) {
       registrarEvaluacion,
       eliminarEvaluacion,
       registrarSancion,
-      eliminarSancion
+      eliminarSancion,
+      registrarTokenPush,
+      eliminarTokenPush
     };
     if (!acciones[d.accion]) throw new Error('Acción no válida: ' + d.accion);
     r = { ok: true, data: acciones[d.accion](d) };
@@ -336,6 +338,7 @@ function registrarAvisoSistema(cfg) {
       enterados_json: '[]',
       id_padre: idPadre
     });
+    enviarPushAviso(dest, autorId, titulo, String(cfg.mensaje).trim(), idPadre || idAviso, null);
     return { id_aviso: idAviso, creado_en: ahoraTS };
   } catch (err) {
     console.error('Error al registrar aviso de sistema: ' + err.message);
@@ -450,6 +453,15 @@ function crearAviso(d) {
         );
       }
     }
+
+    enviarPushAviso(
+      destFinal,
+      u.id_usuario,
+      (prioridad === 'urgente' ? '[URGENTE] ' : '') + titulo,
+      u.nombre + ': ' + mensaje,
+      idPadre || idAviso,
+      padre
+    );
 
     return {
       id_aviso: idAviso,
@@ -2898,3 +2910,217 @@ function eliminarSancion(d) {
     return 'Registro disciplinario eliminado.';
   });
 }
+
+/* ================================================================
+   NOTIFICACIONES PUSH — FIREBASE CLOUD MESSAGING (FCM HTTP v1)
+   Requiere propiedad del script: FCM_SERVICE_ACCOUNT (JSON cuenta de servicio)
+================================================================ */
+function asegurarHojaPush() {
+  const ss = SpreadsheetApp.getActive();
+  let h = ss.getSheetByName('DispositivosPush');
+  if (!h) {
+    h = ss.insertSheet('DispositivosPush');
+    h.appendRow(['id_usuario', 'token_fcm', 'plataforma', 'actualizado_en']);
+  }
+  return h;
+}
+
+function registrarTokenPush(d) {
+  const u = sesion(d.token);
+  const tok = String(d.token_fcm || '').trim();
+  if (!tok || tok.length < 20) throw new Error('Token Push inválido');
+  const plat = String(d.plataforma || 'web').trim().slice(0, 80);
+  const ahora = fechaHoraActualISO();
+
+  return conBloqueo(() => {
+    const h = asegurarHojaPush();
+    const existentes = filas('DispositivosPush');
+    const match = existentes.find(x => String(x.token_fcm || '').trim() === tok);
+    if (match) {
+      actualizar('DispositivosPush', match._fila, {
+        id_usuario: u.id_usuario,
+        plataforma: plat,
+        actualizado_en: ahora
+      });
+    } else {
+      h.appendRow([u.id_usuario, tok, plat, ahora]);
+    }
+    return { registrado: true, mensaje: 'Dispositivo vinculado a notificaciones Push.' };
+  });
+}
+
+function eliminarTokenPush(d) {
+  const tok = String(d.token_fcm || '').trim();
+  if (!tok) return { eliminado: false };
+  return conBloqueo(() => {
+    const h = hoja('DispositivosPush');
+    if (!h) return { eliminado: false };
+    const lista = filas('DispositivosPush').filter(x => String(x.token_fcm || '').trim() === tok);
+    for (let i = lista.length - 1; i >= 0; i--) {
+      h.deleteRow(lista[i]._fila);
+    }
+    return { eliminado: lista.length > 0 };
+  });
+}
+
+function b64UrlJson_(obj) {
+  const bytes = Utilities.newBlob(JSON.stringify(obj)).getBytes();
+  return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, '');
+}
+
+function obtenerAccesoFCM() {
+  if (typeof PropertiesService === 'undefined' || typeof UrlFetchApp === 'undefined') return null;
+  const raw = PropertiesService.getScriptProperties().getProperty('FCM_SERVICE_ACCOUNT');
+  if (!raw) return null;
+
+  let sa;
+  try {
+    sa = JSON.parse(raw);
+  } catch (err) {
+    console.error('FCM_SERVICE_ACCOUNT JSON inválido: ' + err.message);
+    return null;
+  }
+  if (!sa || !sa.client_email || !sa.private_key || !sa.project_id) return null;
+
+  const cache = CacheService.getScriptCache();
+  const cachedTok = cache.get('fcm_oauth_tok_v1');
+  if (cachedTok) return { accessToken: cachedTok, projectId: sa.project_id };
+
+  const tokenUri = sa.token_uri || 'https://oauth2.googleapis.com/token';
+  const iat = Math.floor(Date.now() / 1000);
+  const exp = iat + 3600;
+  const headerB64 = b64UrlJson_({ alg: 'RS256', typ: 'JWT' });
+  const claimB64 = b64UrlJson_({
+    iss: sa.client_email,
+    scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: tokenUri,
+    iat: iat,
+    exp: exp
+  });
+  const signingInput = headerB64 + '.' + claimB64;
+  const privateKey = String(sa.private_key).replace(/\\n/g, '\n');
+  const sigBytes = Utilities.computeRsaSha256Signature(signingInput, privateKey);
+  const sigB64 = Utilities.base64EncodeWebSafe(sigBytes).replace(/=+$/, '');
+  const jwt = signingInput + '.' + sigB64;
+
+  const resp = UrlFetchApp.fetch(tokenUri, {
+    method: 'post',
+    payload: {
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: jwt
+    },
+    muteHttpExceptions: true
+  });
+  if (resp.getResponseCode() !== 200) {
+    console.error('Error OAuth FCM (' + resp.getResponseCode() + '): ' + resp.getContentText());
+    return null;
+  }
+  const body = JSON.parse(resp.getContentText() || '{}');
+  if (!body.access_token) return null;
+  cache.put('fcm_oauth_tok_v1', body.access_token, 3000);
+  return { accessToken: body.access_token, projectId: sa.project_id };
+}
+
+function contarAvisosSinEnteradoUsuario(usr) {
+  try {
+    const todos = filas('Avisos').filter(a => !esEjemplo(a.id_aviso) && !String(a.id_padre || '').trim());
+    let cnt = 0;
+    todos.forEach(a => {
+      if (!usuarioPuedeVerAviso(a, usr)) return;
+      if (a.id_autor === usr.id_usuario) return;
+      const ent = parseEnteradosAviso(a.enterados_json);
+      if (!ent.some(x => x.id_usuario === usr.id_usuario)) cnt++;
+    });
+    return cnt;
+  } catch (_) {
+    return 1;
+  }
+}
+
+function enviarPushAviso(destFinal, autorId, titulo, mensaje, avisoId, padre) {
+  try {
+    const hPush = hoja('DispositivosPush');
+    if (!hPush) return 0;
+    const dispRows = filas('DispositivosPush').filter(x => String(x.token_fcm || '').trim());
+    if (!dispRows.length) return 0;
+
+    const usuariosActivos = filas('Usuarios').filter(x => !esEjemplo(x.id_usuario) && x.estado === 'activo');
+    const tokensDest = parsearDestinatarios(destFinal);
+    const destUsrMap = {};
+    usuariosActivos.forEach(usr => {
+      if (usr.id_usuario === autorId) return;
+      const esAutorPadre = padre && padre.id_autor && padre.id_autor !== 'SISTEMA' && usr.id_usuario === padre.id_autor;
+      if (esAutorPadre || destinatarioCoincideUsuario(tokensDest, usr)) {
+        destUsrMap[usr.id_usuario] = usr;
+      }
+    });
+
+    const targets = dispRows.filter(r => Boolean(destUsrMap[r.id_usuario]));
+    if (!targets.length) return 0;
+
+    const auth = obtenerAccesoFCM();
+    if (!auth) return 0;
+
+    const url = 'https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(auth.projectId) + '/messages:send';
+    const badgePorUsr = {};
+    const invalidFilas = [];
+    let enviados = 0;
+
+    targets.forEach(t => {
+      const uid = t.id_usuario;
+      if (badgePorUsr[uid] === undefined) {
+        badgePorUsr[uid] = Math.max(1, contarAvisosSinEnteradoUsuario(destUsrMap[uid]));
+      }
+      const payload = {
+        message: {
+          token: String(t.token_fcm).trim(),
+          data: {
+            title: String(titulo || 'Tablero Calidad · ISSSTE León').slice(0, 120),
+            body: String(mensaje || 'Tienes una nueva notificación.').slice(0, 220),
+            avisoId: String(avisoId || ''),
+            badge: String(badgePorUsr[uid])
+          },
+          webpush: {
+            headers: {
+              Urgency: 'high',
+              TTL: '86400'
+            }
+          }
+        }
+      };
+      try {
+        const resp = UrlFetchApp.fetch(url, {
+          method: 'post',
+          contentType: 'application/json',
+          headers: { Authorization: 'Bearer ' + auth.accessToken },
+          payload: JSON.stringify(payload),
+          muteHttpExceptions: true
+        });
+        const code = resp.getResponseCode();
+        if (code === 200) {
+          enviados++;
+        } else {
+          const txt = resp.getContentText() || '';
+          if (code === 404 || txt.indexOf('UNREGISTERED') !== -1 || txt.indexOf('INVALID_ARGUMENT') !== -1) {
+            invalidFilas.push(t._fila);
+          } else {
+            console.error('FCM error (' + code + '): ' + txt);
+          }
+        }
+      } catch (errSend) {
+        console.error('FCM fetch error: ' + errSend.message);
+      }
+    });
+
+    if (invalidFilas.length) {
+      invalidFilas.sort((a, b) => b - a).forEach(f => {
+        try { hPush.deleteRow(f); } catch (_) {}
+      });
+    }
+    return enviados;
+  } catch (err) {
+    console.error('Error en enviarPushAviso: ' + err.message);
+    return 0;
+  }
+}
+
