@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tablero-calidad-v2';
+const CACHE_NAME = 'tablero-calidad-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -61,4 +61,49 @@ self.addEventListener('fetch', event => {
       return cached || networkFetch;
     })
   );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const avisoId = data.avisoId || '';
+  const targetHash = avisoId ? '#avisos/' + avisoId : '#avisos';
+  const targetUrl = new URL('./' + targetHash, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          client.postMessage({ type: 'OPEN_AVISO', avisoId });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
+});
+
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {
+    payload = { title: 'Tablero Calidad', body: event.data ? event.data.text() : 'Tienes una nueva notificación.' };
+  }
+  const title = payload.title || 'Tablero Calidad · ISSSTE León';
+  const options = {
+    body: payload.body || 'Hay un nuevo aviso en el tablero.',
+    icon: './assets/pwa-icon-192.png',
+    badge: './assets/pwa-icon-192.png',
+    tag: payload.tag || 'tablero-aviso',
+    renotify: true,
+    data: { avisoId: payload.avisoId || '' }
+  };
+  event.waitUntil((async () => {
+    if (typeof payload.badge === 'number' && self.navigator && 'setAppBadge' in self.navigator) {
+      try {
+        if (payload.badge > 0) await self.navigator.setAppBadge(payload.badge);
+        else await self.navigator.clearAppBadge();
+      } catch (_) {}
+    }
+    await self.registration.showNotification(title, options);
+  })());
 });

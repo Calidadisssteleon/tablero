@@ -1018,6 +1018,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
           </div>
           <div class="u-pop-actions">
             <button type="button" class="u-pop-profile-btn" id="btnGoMyProfile">Mi expediente y datos de perfil</button>
+            <button type="button" class="u-pop-profile-btn" id="btnToggleNotif">🔔 Activar notificaciones</button>
             <button type="button" class="u-pop-logout-btn" id="btnLogout">Cerrar sesión</button>
           </div>
         </div>
@@ -1403,6 +1404,7 @@ $('btnLogout').onclick=async()=>{
   token=null;localStorage.removeItem('t_tok');
   sessionStorage.removeItem(NAV_STORAGE_KEY);
   historyDepth=0;
+  updateAppBadge(0);
   $('appSection').style.display='none';$('authSection').style.display='grid';
   $('loginTab').reset();$('authMsg').className='auth-msg';
 };
@@ -1415,6 +1417,15 @@ async function loadDash(preserveState=true){
     D=await api('obtenerTablero');
     $('authSection').style.display='none';
     $('appSection').style.display='flex';
+    syncAppBadgeAndNotifs(D,false);
+
+    // Si se abrió desde una notificación (#avisos/<id>), navegar directo al aviso
+    const hMatch=String(location.hash||'').match(/^#avisos(?:\/([^/?#]+))?$/);
+    if(hMatch){
+      const targetAvId=hMatch[1]||null;
+      nav('avisos',{avSelId:targetAvId,avMobileOpen:Boolean(targetAvId)});
+      return;
+    }
 
     // Ajustar mes inicial del calendario al de hoy de servidor si aún no se movió
     if(!preserveState){
@@ -1443,6 +1454,7 @@ async function loadDash(preserveState=true){
     }
   }catch(err){
     token=null;localStorage.removeItem('t_tok');
+    updateAppBadge(0);
     $('appSection').style.display='none';$('authSection').style.display='grid';
     authMsg(err.message,false);
   }
@@ -1503,6 +1515,8 @@ function renderApp(){
   if(appEl) appEl.classList.toggle('focus-mode',view==='claseReview');
 
   const sinEnt=D.avisos_sin_enterado||0;
+  updateAppBadge(sinEnt);
+  updateNotifBtnUi();
   const mDot=$('menuBadgeDot');
   if(mDot){
     if(sinEnt>0){mDot.style.display='inline-flex';mDot.textContent=sinEnt>99?'99+':sinEnt}
@@ -4364,11 +4378,199 @@ document.addEventListener('submit',async e=>{
   }
 });
 
+/* ══ NOTIFICACIONES DEL DISPOSITIVO, APP BADGE Y AUTO-SYNC (Android & Apple) ══ */
+const BASE_DOC_TITLE='Tablero Calidad · ISSSTE León';
+const SEEN_AV_KEY='t_seen_av_v1';
+let _pollTimer=null;
+let _pollBusy=false;
+
+function updateAppBadge(count){
+  const n=Math.max(0,Number(count)||0);
+  document.title=n>0?`(${n>99?'99+':n}) ${BASE_DOC_TITLE}`:BASE_DOC_TITLE;
+  try{
+    if('setAppBadge' in navigator){
+      if(n>0) navigator.setAppBadge(n).catch(()=>{});
+      else if('clearAppBadge' in navigator) navigator.clearAppBadge().catch(()=>{});
+    }
+  }catch(_){}
+}
+
+function updateNotifBtnUi(){
+  const btn=$('btnToggleNotif');
+  if(!btn) return;
+  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+  if(!('Notification' in window)){
+    btn.textContent=isIos&&!isStandalone?'📲 Instala la app para notificaciones':'🔕 Notificaciones no disponibles';
+    return;
+  }
+  const perm=Notification.permission;
+  if(perm==='granted'){
+    btn.textContent='🔔 Notificaciones activas ✓';
+  } else if(perm==='denied'){
+    btn.textContent='🔕 Notificaciones bloqueadas';
+  } else {
+    btn.textContent='🔔 Activar notificaciones';
+  }
+}
+
+async function showDeviceNotification(title,body,avisoId=''){
+  if(!('Notification' in window)||Notification.permission!=='granted') return;
+  const opts={
+    body:String(body||'Tienes una nueva notificación en el tablero.').slice(0,180),
+    icon:'./assets/pwa-icon-192.png',
+    badge:'./assets/pwa-icon-192.png',
+    tag:avisoId?('aviso-'+avisoId):'tablero-aviso',
+    renotify:true,
+    data:{avisoId:avisoId||''}
+  };
+  try{
+    if('serviceWorker' in navigator){
+      const reg=await navigator.serviceWorker.ready;
+      if(reg&&typeof reg.showNotification==='function'){
+        await reg.showNotification(title,opts);
+        return;
+      }
+    }
+  }catch(_){}
+  try{new Notification(title,opts)}catch(_){}
+}
+
+function syncAppBadgeAndNotifs(data,allowNotify=false){
+  if(!data||!data.usuario) return;
+  const sinEnt=data.avisos_sin_enterado||0;
+  updateAppBadge(sinEnt);
+
+  const avisos=Array.isArray(data.avisos)?data.avisos:[];
+  const uid=data.usuario.id;
+  const key=SEEN_AV_KEY+'_'+uid;
+  let prev=null;
+  try{prev=JSON.parse(localStorage.getItem(key)||'null')}catch(_){prev=null}
+
+  const nextMap={};
+  const novedades=[];
+  avisos.forEach(a=>{
+    const respLen=Array.isArray(a.respuestas)?a.respuestas.length:0;
+    nextMap[a.id]=respLen;
+    if(prev&&allowNotify){
+      if(!(a.id in prev)){
+        if(a.id_autor!==uid){
+          novedades.push({
+            id:a.id,
+            title:a.titulo||'Nuevo aviso en el tablero',
+            body:`${a.nombre_autor||'Sistema'}: ${a.mensaje||''}`
+          });
+        }
+      } else if(respLen>prev[a.id]){
+        const last=a.respuestas[respLen-1];
+        if(last&&last.id_usuario!==uid){
+          novedades.push({
+            id:a.id,
+            title:`Nueva respuesta · ${a.titulo||'Aviso'}`,
+            body:`${last.nombre_usuario||'Integrante'}: ${last.mensaje||''}`
+          });
+        }
+      }
+    }
+  });
+  try{localStorage.setItem(key,JSON.stringify(nextMap))}catch(_){}
+
+  if(novedades.length){
+    const n0=novedades[0];
+    const bodyTxt=novedades.length===1?n0.body:`${n0.body} (+${novedades.length-1} notificación(es) más)`;
+    showDeviceNotification(n0.title,bodyTxt,n0.id);
+  }
+}
+
+async function pollDashSilent(){
+  if(!token||!D||_pollBusy) return;
+  _pollBusy=true;
+  try{
+    const fresh=await api('obtenerTablero');
+    if(!fresh||!fresh.usuario) return;
+    syncAppBadgeAndNotifs(fresh,true);
+    const oldSin=D.avisos_sin_enterado||0;
+    const oldAvLen=(D.avisos||[]).length;
+    const newSin=fresh.avisos_sin_enterado||0;
+    const newAvLen=(fresh.avisos||[]).length;
+    D=fresh;
+    const ae=document.activeElement;
+    const typing=ae&&['INPUT','TEXTAREA','SELECT'].includes(ae.tagName);
+    const modalOpen=$('md')&&$('md').classList.contains('on');
+    if(!typing&&!modalOpen&&(oldSin!==newSin||oldAvLen!==newAvLen||view==='avisos')){
+      renderApp();
+    }
+  }catch(_){}
+  finally{_pollBusy=false}
+}
+
+if($('btnToggleNotif')){
+  $('btnToggleNotif').onclick=async()=>{
+    closeUserPop();
+    const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+    const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+    if(!('Notification' in window)){
+      if(isIos&&!isStandalone){
+        toast('En iPhone/iPad instala primero la app (Compartir → Agregar a pantalla de inicio) para activar notificaciones.',false);
+      } else {
+        toast('Este navegador no admite notificaciones del dispositivo.',false);
+      }
+      updateNotifBtnUi();
+      return;
+    }
+    if(Notification.permission==='denied'){
+      toast('Las notificaciones están bloqueadas en ajustes del navegador o dispositivo. Habilítalas para este sitio.',false);
+      updateNotifBtnUi();
+      return;
+    }
+    if(Notification.permission==='granted'){
+      await showDeviceNotification('Notificaciones activas','Recibirás avisos del Tablero de Calidad en este dispositivo.',avSelId||'');
+      if(D) updateAppBadge(D.avisos_sin_enterado||0);
+      toast('Las notificaciones están activas en este dispositivo.',true);
+      updateNotifBtnUi();
+      return;
+    }
+    try{
+      const perm=await Notification.requestPermission();
+      updateNotifBtnUi();
+      if(perm==='granted'){
+        if(D) updateAppBadge(D.avisos_sin_enterado||0);
+        await showDeviceNotification('Notificaciones activadas','Los avisos nuevos aparecerán aquí y en el ícono de la app.');
+        toast('Notificaciones activadas correctamente.',true);
+      } else {
+        toast('No se concedió permiso de notificaciones.',false);
+      }
+    }catch(_){
+      toast('No fue posible solicitar el permiso de notificaciones.',false);
+    }
+  };
+}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',e=>{
+    const msg=e.data||{};
+    if(msg.type==='OPEN_AVISO'&&D){
+      nav('avisos',{avSelId:msg.avisoId||null,avMobileOpen:Boolean(msg.avisoId)});
+    }
+  });
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&token&&D) pollDashSilent();
+});
+window.addEventListener('focus',()=>{
+  if(token&&D) pollDashSilent();
+});
+_pollTimer=setInterval(()=>{
+  if(document.visibilityState==='visible'&&token&&D) pollDashSilent();
+},45000);
+
 /* ══ PWA (Android & Apple) ══ */
 (function initPwa(){
   if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
     window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})});
   }
+  updateNotifBtnUi();
   const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
   const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
   const wrap=$('pwaInstallWrap'),btn=$('btnInstallPwa');
