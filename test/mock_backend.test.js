@@ -1201,8 +1201,16 @@ if (clasesPO.some(c => c.fecha !== '')) {
 if (clasesPO.some(c => !c.mes_proyectado || !['T1', 'T2', 'T3', 'T4'].includes(c.trimestre))) {
   throw new Error('Faltan mes_proyectado o trimestre T1-T4 en clases del PO');
 }
-if (!clasesPO.some(c => String(c.coordinador || '').includes('Nayar Ruiz Contreras'))) {
-  throw new Error('No se conservó coordinador externo esperado (Dr. Nayar Ruiz Contreras)');
+if (clasesPO.some(c => c.coordinador !== '')) {
+  throw new Error('Las clases oficiales no deben asignar coordinadores externos del Word por defecto');
+}
+const cR1PO = clasesPO.find(c => c.grado === 'R1');
+if (!cR1PO || cR1PO.id_expone !== idAna || cR1PO.id_revisor !== idLuis) {
+  throw new Error('R1 del PO debió asignarse por jerarquía (ponente R1 Ana, asesor R2 Luis): ' + JSON.stringify(cR1PO));
+}
+const cR2PO = clasesPO.find(c => c.grado === 'R2');
+if (!cR2PO || cR2PO.id_expone !== idLuis || !cR2PO.id_revisor || cR2PO.id_revisor === idLuis) {
+  throw new Error('R2 del PO debió asignarse a ponente R2 Luis con asesor de mayor jerarquía: ' + JSON.stringify(cR2PO));
 }
 const pendientesPrematuros = (dashPO.pendientes || []).filter(p =>
   String(p.titulo || p.accion || '').toLowerCase().includes('enviar presentación') &&

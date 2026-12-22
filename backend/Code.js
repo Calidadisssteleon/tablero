@@ -2886,6 +2886,87 @@ function cargarTemarioMasivo(d) {
   });
 }
 
+function construirMapaTurnosRevision(usuariosActivos) {
+  const mapa = {};
+  const activosSet = {};
+  usuariosActivos.forEach(u => { activosSet[u.id_usuario] = u; });
+  try {
+    const hT = hoja('Turnos_revision');
+    if (hT) {
+      filas('Turnos_revision').forEach(row => {
+        const g = String(row.grado_revisado || '').trim().toUpperCase();
+        if (!g) return;
+        const ids = String(row.orden_revisores || '')
+          .split(',')
+          .map(s => s.trim())
+          .filter(id => id && activosSet[id]);
+        if (ids.length) mapa[g] = ids;
+      });
+    }
+  } catch (_) {}
+  return mapa;
+}
+
+function usuarioEnRotacionExternaMes(uid, mesProy, rotaciones) {
+  if (!uid || !mesProy) return false;
+  const mIni = mesProy + '-01';
+  const mFin = ultimoDiaMesISO(mesProy);
+  if (!mFin) return false;
+  return (rotaciones || []).some(r =>
+    r.id_usuario === uid &&
+    r.tipo === 'externa' &&
+    r.fecha_inicio <= mIni &&
+    r.fecha_fin >= mFin
+  );
+}
+
+function asignarPonenteYAsesorPorJerarquia(grado, mesProy, usuariosActivos, rotaciones, turnosMap, contadores) {
+  const g = String(grado || '').trim().toUpperCase();
+
+  // 1. Ponente: residentes activos del grado correspondiente (evitando rotación externa de mes completo)
+  const expPoolBase = usuariosActivos
+    .filter(u => String(u.rol || '').trim().toUpperCase() === g)
+    .map(u => u.id_usuario);
+  const expDisp = expPoolBase.filter(id => !usuarioEnRotacionExternaMes(id, mesProy, rotaciones));
+  const expPool = expDisp.length ? expDisp : expPoolBase;
+  let idExp = '';
+  if (expPool.length) {
+    const kE = 'exp_' + g;
+    const idxE = (contadores[kE] || 0) % expPool.length;
+    idExp = expPool[idxE];
+    contadores[kE] = (contadores[kE] || 0) + 1;
+  }
+
+  // 2. Asesor / Revisor según jerarquía del tablero:
+  //    R1 -> R2 y R3 | R2 -> R3 | R3 -> Profesores Adjuntos / Titular
+  let revPoolBase = [];
+  if (turnosMap && Array.isArray(turnosMap[g]) && turnosMap[g].length) {
+    revPoolBase = turnosMap[g].slice();
+  } else if (g === 'R1') {
+    revPoolBase = usuariosActivos.filter(u => u.rol === 'R2' || u.rol === 'R3').map(u => u.id_usuario);
+  } else if (g === 'R2') {
+    revPoolBase = usuariosActivos.filter(u => u.rol === 'R3').map(u => u.id_usuario);
+  } else if (g === 'R3') {
+    revPoolBase = usuariosActivos.filter(u => ADMIN_ROLES.includes(u.rol)).map(u => u.id_usuario);
+  }
+  // Fallback si no hubiera residentes superiores activos en ese entorno
+  if (!revPoolBase.length) {
+    revPoolBase = usuariosActivos.filter(u => ADMIN_ROLES.includes(u.rol)).map(u => u.id_usuario);
+  }
+  revPoolBase = revPoolBase.filter(id => id && id !== idExp);
+  const revDisp = revPoolBase.filter(id => !usuarioEnRotacionExternaMes(id, mesProy, rotaciones));
+  const revPool = revDisp.length ? revDisp : revPoolBase;
+  let idRev = '';
+  if (revPool.length) {
+    const kR = 'rev_' + g;
+    const idxR = (contadores[kR] || 0) % revPool.length;
+    idRev = revPool[idxR];
+    contadores[kR] = (contadores[kR] || 0) + 1;
+  }
+
+  return { id_expone: idExp, id_revisor: idRev };
+}
+
 function cargarProgramaOperativoOficial(d) {
   admin(d.token);
   if (typeof PROGRAMA_OPERATIVO_DATA === 'undefined' || !PROGRAMA_OPERATIVO_DATA || !Array.isArray(PROGRAMA_OPERATIVO_DATA.clases)) {
@@ -2896,11 +2977,18 @@ function cargarProgramaOperativoOficial(d) {
     : ['R1', 'R2', 'R3'];
   const marcarPasadas = Boolean(d.marcar_pasadas_concluidas);
   const mesHoy = fechaHoyISO().slice(0, 7);
+  const usuarios = filas('Usuarios');
+  const usuariosActivos = usuarios.filter(u => !esEjemplo(u.id_usuario) && String(u.estado || '').trim().toLowerCase() === 'activo');
+  const rotaciones = obtenerRotacionesEfectivas(usuarios);
+  const turnosMap = construirMapaTurnosRevision(usuariosActivos);
+  const contadores = {};
+
   const clasesFiltradas = PROGRAMA_OPERATIVO_DATA.clases
     .filter(c => gradosSel.indexOf(String(c.grado || '').toUpperCase()) !== -1)
     .map((c, idx) => {
       const mProy = c.mes_proyectado || '';
       const esPasada = marcarPasadas && mProy && mProy < mesHoy;
+      const asig = asignarPonenteYAsesorPorJerarquia(c.grado, mProy, usuariosActivos, rotaciones, turnosMap, contadores);
       return {
         grado: c.grado,
         bloque: c.bloque,
@@ -2909,14 +2997,15 @@ function cargarProgramaOperativoOficial(d) {
         hora: '13:00',
         modalidad: 'vespertina',
         estatus: esPasada ? 'concluida' : 'programada',
+        id_expone: asig.id_expone,
+        id_revisor: asig.id_revisor,
         mes_proyectado: mProy,
         mes_limite_unidad: c.mes_limite_unidad || mProy,
         trimestre: c.trimestre || '',
-        coordinador: c.coordinador || '',
-        asesor: c.coordinador || '',
+        coordinador: '',
         duracion_estimada: c.duracion_estimada || '1 semana',
         orden: idx + 1,
-        observaciones: 'Programa Operativo Oficial ' + PROGRAMA_OPERATIVO_DATA.ciclo + (c.coordinador ? ' · Coord: ' + c.coordinador : '')
+        observaciones: 'Programa Operativo Oficial ' + PROGRAMA_OPERATIVO_DATA.ciclo
       };
     });
   if (!clasesFiltradas.length) throw new Error('Selecciona al menos un grado (R1, R2 o R3).');

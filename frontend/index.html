@@ -2647,10 +2647,10 @@ function claseRowHtml(c,idx=0){
     :(expEsDocente
       ?`<span class="pill b" style="font-size:11px">Ponencia docente</span>${gradoBadge}${trimBadge}${proyPill}${blkBadge}${cicBadge}`
       :`<span class="pill b" style="font-size:11px">Vespertina</span>${gradoBadge}${trimBadge}${c.fecha?`<span class="pill b" style="font-size:11px">Envío: ${fShort(c.limite_envio)}</span><span class="pill b" style="font-size:11px">Retro: ${fShort(c.limite_retro)}</span>`:proyPill}${blkBadge}${cicBadge}${desfaseBadge}${lockBadge}`);
-  const coordTxt=c.nombre_revisor||c.coordinador||'—';
+  const coordTxt=c.nombre_revisor||c.coordinador||'Sin asignar';
   const subTxt=esMatutina
     ?`Ponente: ${esc(c.nombre_expone||'Sin asignar')}${c.hora?' · '+esc(String(c.hora).slice(0,5))+' hrs':''}`
-    :`Ponente: ${esc(c.nombre_expone||'Sin asignar')} · Coord./Asesor: ${esc(coordTxt)}`;
+    :`Ponente: ${esc(c.nombre_expone||'Sin asignar')} · Asesor: ${esc(coordTxt)}`;
   const adminBtns=admin
     ?`<div class="cl-admin-btns">
         <button type="button" class="cl-icon-btn" data-act="editCls" data-id="${esc(c.id)}" title="Editar clase">${IC.edit} Editar</button>
@@ -3066,7 +3066,7 @@ function vClaseDetail(){
           </div>
           <div style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
             <span style="font-size:14px;color:var(--mut)">Ponente: <b style="color:var(--title)">${esc(c.nombre_expone||'Sin asignar')}</b></span>
-            ${esMatutina?'':`<span style="font-size:14px;color:var(--mut)">Coord./Asesor: <b style="color:var(--title)">${esc(c.nombre_revisor||c.coordinador||'—')}</b></span>`}
+            ${esMatutina?'':`<span style="font-size:14px;color:var(--mut)">Asesor: <b style="color:var(--title)">${esc(c.nombre_revisor||c.coordinador||'—')}</b></span>`}
           </div>
           ${c.observaciones?`<div style="margin-top:8px;font-size:12.5px;color:var(--mut);background:var(--chip);padding:8px 10px;border-radius:10px">${esc(c.observaciones)}</div>`:''}
         </div>
@@ -3411,9 +3411,9 @@ function openAddCls(existing=null){
       </div>
       <div id="cCicloPreview" style="margin-top:6px"><span class="pill ${cicInf.badgeCls}">Ciclo ${esc(cicInf.ciclo)} · ${esc(cicInf.rango)} (${esc(cicInf.badgeLabel)})</span></div>
       <div class="fld"><label>Ponente</label><select id="cExpone">${usOpts}</select></div>
-      <div class="fld" id="fldRevisorCls" style="${modCur==='matutina'?'display:none':''}"><label>Asesor / Revisor (usuario del tablero)</label><select id="cRevisor">${revOpts}</select></div>
-      <div class="fld" id="fldCoordCls" style="${modCur==='matutina'?'display:none':''}"><label>Coordinador / Profesor invitado (Programa Operativo)</label>
-        <input id="cCoordinador" list="dlCoords" value="${esc(e?(e.coordinador||''):'')}" placeholder="Ej. Dra. Luz Mariana Martínez Ramírez, Dr. Nayar Ruiz…" autocomplete="off">
+      <div class="fld" id="fldRevisorCls" style="${modCur==='matutina'?'display:none':''}"><label>Asesor / Revisor (jerarquía: R1→R2/R3 · R2→R3 · R3→Adjunto/Titular)</label><select id="cRevisor">${revOpts}</select></div>
+      <div class="fld" id="fldCoordCls" style="${modCur==='matutina'?'display:none':''}"><label>Profesor invitado / coordinador externo (opcional)</label>
+        <input id="cCoordinador" list="dlCoords" value="${esc(e?(e.coordinador||''):'')}" placeholder="Solo si hay profesor externo invitado" autocomplete="off">
         <datalist id="dlCoords">${dlCoords}</datalist>
       </div>
       <div id="noteMatutinaCls" style="${modCur==='matutina'?'':'display:none'};margin-top:6px;font-size:12px;color:var(--mut);background:var(--chip);padding:8px 10px;border-radius:10px">Las clases matutinas no requieren asesor ni revisión previa; únicamente se sube la presentación y se registra si se impartió o no.</div>
