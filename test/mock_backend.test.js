@@ -975,6 +975,10 @@ const tokensRestantes = sheetsData.DispositivosPush.slice(1).map(r => r[1]);
 if (tokensRestantes.includes('TOKEN_EXPIRADO_UNREGISTERED_123456') || !tokensRestantes.includes('TOKEN_ANA_VALIDO_ANDROID_PWA_1234567890')) {
   throw new Error('No se purgó el token UNREGISTERED o se borró el válido: ' + JSON.stringify(tokensRestantes));
 }
+const resProbar = dispatch('probarPush', { token: anaToken });
+if (!resProbar.ok || resProbar.data.enviados !== 1) {
+  throw new Error('probarPush debió enviar 1 notificación de prueba a Ana: ' + JSON.stringify(resProbar));
+}
 const resDelTok = dispatch('eliminarTokenPush', { token_fcm: 'TOKEN_ANA_VALIDO_ANDROID_PWA_1234567890' });
 if (!resDelTok.ok || !resDelTok.data.eliminado || sheetsData.DispositivosPush.length !== 1) {
   throw new Error('eliminarTokenPush debió remover el token al cerrar sesión: ' + JSON.stringify(resDelTok));

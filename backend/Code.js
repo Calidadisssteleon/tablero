@@ -134,7 +134,8 @@ function doPost(e) {
       registrarSancion,
       eliminarSancion,
       registrarTokenPush,
-      eliminarTokenPush
+      eliminarTokenPush,
+      probarPush
     };
     if (!acciones[d.accion]) throw new Error('Acción no válida: ' + d.accion);
     r = { ok: true, data: acciones[d.accion](d) };
@@ -3028,8 +3029,8 @@ function contarAvisosSinEnteradoUsuario(usr) {
     todos.forEach(a => {
       if (!usuarioPuedeVerAviso(a, usr)) return;
       if (a.id_autor === usr.id_usuario) return;
-      const ent = parseEnteradosAviso(a.enterados_json);
-      if (!ent.some(x => x.id_usuario === usr.id_usuario)) cnt++;
+      const ent = parsearEnterados(a.enterados_json);
+      if (!ent.some(x => (x.id || x.id_usuario) === usr.id_usuario)) cnt++;
     });
     return cnt;
   } catch (_) {
@@ -3048,7 +3049,8 @@ function enviarPushAviso(destFinal, autorId, titulo, mensaje, avisoId, padre) {
     const tokensDest = parsearDestinatarios(destFinal);
     const destUsrMap = {};
     usuariosActivos.forEach(usr => {
-      if (usr.id_usuario === autorId) return;
+      const esAutoDirecto = tokensDest.includes(usr.id_usuario);
+      if (usr.id_usuario === autorId && !esAutoDirecto) return;
       const esAutorPadre = padre && padre.id_autor && padre.id_autor !== 'SISTEMA' && usr.id_usuario === padre.id_autor;
       if (esAutorPadre || destinatarioCoincideUsuario(tokensDest, usr)) {
         destUsrMap[usr.id_usuario] = usr;
@@ -3122,5 +3124,32 @@ function enviarPushAviso(destFinal, autorId, titulo, mensaje, avisoId, padre) {
     console.error('Error en enviarPushAviso: ' + err.message);
     return 0;
   }
+}
+
+function probarPush(d) {
+  const u = sesion(d.token);
+  const auth = obtenerAccesoFCM();
+  if (!auth) {
+    throw new Error('Falta configurar la propiedad FCM_SERVICE_ACCOUNT en Apps Script (o el JSON es inválido).');
+  }
+  const hPush = hoja('DispositivosPush');
+  const misDisp = hPush
+    ? filas('DispositivosPush').filter(x => x.id_usuario === u.id_usuario && String(x.token_fcm || '').trim())
+    : [];
+  if (!misDisp.length) {
+    throw new Error('No hay dispositivos registrados para tu cuenta en DispositivosPush.');
+  }
+  const n = enviarPushAviso(
+    u.id_usuario,
+    'SISTEMA',
+    'Prueba Push · Tablero Calidad',
+    'Conexión Firebase activa para ' + u.nombre + ' (' + fechaHoraActualISO() + ').',
+    '',
+    null
+  );
+  if (n < 1) {
+    throw new Error('Firebase no pudo entregar la notificación a tus dispositivos registrados (revisa permisos o vuelve a activar notificaciones).');
+  }
+  return { enviados: n, mensaje: 'Notificación Push de prueba enviada a ' + n + ' dispositivo(s).' };
 }
 

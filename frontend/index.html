@@ -4388,7 +4388,7 @@ document.addEventListener('submit',async e=>{
 
 /* ══ NOTIFICACIONES DEL DISPOSITIVO, APP BADGE Y AUTO-SYNC (Android & Apple) ══ */
 const BASE_DOC_TITLE='Tablero Calidad · ISSSTE León';
-const SEEN_AV_KEY='t_seen_av_v1';
+const SEEN_AV_KEY='t_seen_av_v2';
 let _pollTimer=null;
 let _pollBusy=false;
 
@@ -4452,30 +4452,35 @@ function syncAppBadgeAndNotifs(data,allowNotify=false){
   const avisos=Array.isArray(data.avisos)?data.avisos:[];
   const uid=data.usuario.id;
   const key=SEEN_AV_KEY+'_'+uid;
+  try{localStorage.removeItem('t_seen_av_v1_'+uid)}catch(_){}
   let prev=null;
   try{prev=JSON.parse(localStorage.getItem(key)||'null')}catch(_){prev=null}
 
   const nextMap={};
   const novedades=[];
   avisos.forEach(a=>{
+    const avId=String(a.id_aviso||a.id||'').trim();
+    if(!avId) return;
     const respLen=Array.isArray(a.respuestas)?a.respuestas.length:0;
-    nextMap[a.id]=respLen;
+    nextMap[avId]=respLen;
     if(prev&&allowNotify){
-      if(!(a.id in prev)){
+      if(!(avId in prev)){
         if(a.id_autor!==uid){
           novedades.push({
-            id:a.id,
+            id:avId,
             title:a.titulo||'Nuevo aviso en el tablero',
             body:`${a.nombre_autor||'Sistema'}: ${a.mensaje||''}`
           });
         }
-      } else if(respLen>prev[a.id]){
+      } else if(respLen>prev[avId]){
         const last=a.respuestas[respLen-1];
-        if(last&&last.id_usuario!==uid){
+        const lastAutorId=last&&(last.id_autor||last.id_usuario);
+        const lastAutorNom=(last&&(last.nombre_autor||last.nombre_usuario))||'Integrante';
+        if(last&&lastAutorId!==uid){
           novedades.push({
-            id:a.id,
+            id:avId,
             title:`Nueva respuesta · ${a.titulo||'Aviso'}`,
-            body:`${last.nombre_usuario||'Integrante'}: ${last.mensaje||''}`
+            body:`${lastAutorNom}: ${last.mensaje||''}`
           });
         }
       }
@@ -4556,22 +4561,24 @@ function detectDevicePlatform(){
 
 async function syncFcmPushToken(forceRegister=false){
   try{
-    if(!token||!D||!D.usuario) return false;
-    if(!('Notification' in window)||Notification.permission!=='granted') return false;
-    if(!('serviceWorker' in navigator)) return false;
+    if(!token||!D||!D.usuario) return {ok:false,error:'Sin sesión activa'};
+    if(!('Notification' in window)||Notification.permission!=='granted') return {ok:false,error:'Permiso de notificaciones no concedido'};
+    if(!('serviceWorker' in navigator)) return {ok:false,error:'Service Worker no soportado'};
     const msg=initFirebaseMessaging();
-    if(!msg) return false;
+    if(!msg) return {ok:false,error:'SDK de Firebase Messaging no disponible'};
     const reg=await navigator.serviceWorker.ready;
     const fcmTok=await msg.getToken({vapidKey:FIREBASE_VAPID_KEY,serviceWorkerRegistration:reg});
-    if(!fcmTok) return false;
+    if(!fcmTok) return {ok:false,error:'No se obtuvo token FCM del dispositivo'};
     const prevTok=localStorage.getItem('t_fcm_tok')||'';
     const prevUid=localStorage.getItem('t_fcm_reg_uid')||'';
-    if(!forceRegister&&prevTok===fcmTok&&prevUid===D.usuario.id) return true;
+    if(!forceRegister&&prevTok===fcmTok&&prevUid===D.usuario.id) return {ok:true,token:fcmTok};
     await api('registrarTokenPush',{token_fcm:fcmTok,plataforma:detectDevicePlatform()});
     localStorage.setItem('t_fcm_tok',fcmTok);
     localStorage.setItem('t_fcm_reg_uid',D.usuario.id);
-    return true;
-  }catch(_){return false}
+    return {ok:true,token:fcmTok};
+  }catch(err){
+    return {ok:false,error:(err&&err.message)||'Error al vincular con Firebase'};
+  }
 }
 
 if($('btnToggleNotif')){
@@ -4594,10 +4601,18 @@ if($('btnToggleNotif')){
       return;
     }
     if(Notification.permission==='granted'){
-      const linked=await syncFcmPushToken(true);
-      await showDeviceNotification('Notificaciones activas',linked?'Dispositivo vinculado con Firebase Push (funciona incluso con la app cerrada).':'Recibirás avisos del Tablero de Calidad en este dispositivo.',avSelId||'');
+      const res=await syncFcmPushToken(true);
       if(D) updateAppBadge(D.avisos_sin_enterado||0);
-      toast(linked?'Notificaciones Push activas y vinculadas a este dispositivo.':'Las notificaciones están activas en este dispositivo.',true);
+      if(!res.ok){
+        toast('Permiso local activo, pero faltó vincular Firebase: '+res.error,false);
+      } else {
+        try{
+          const pr=await api('probarPush');
+          toast((pr&&pr.mensaje)||'Push de prueba enviado vía Firebase.',true);
+        }catch(errPush){
+          toast('Dispositivo registrado, pero falló prueba Push: '+errPush.message,false);
+        }
+      }
       updateNotifBtnUi();
       return;
     }
@@ -4606,9 +4621,18 @@ if($('btnToggleNotif')){
       updateNotifBtnUi();
       if(perm==='granted'){
         if(D) updateAppBadge(D.avisos_sin_enterado||0);
-        const linked=await syncFcmPushToken(true);
-        await showDeviceNotification('Notificaciones activadas',linked?'Vinculado a Firebase Push: los avisos llegarán incluso con la app cerrada.':'Los avisos nuevos aparecerán aquí y en el ícono de la app.');
-        toast(linked?'Notificaciones Push activadas y vinculadas correctamente.':'Notificaciones activadas correctamente.',true);
+        const res=await syncFcmPushToken(true);
+        if(res.ok){
+          try{
+            const pr=await api('probarPush');
+            toast((pr&&pr.mensaje)||'Notificaciones Push activadas y probadas con Firebase.',true);
+          }catch(errPush){
+            toast('Notificaciones activadas (pendiente en Apps Script: '+errPush.message+')',false);
+          }
+        } else {
+          await showDeviceNotification('Notificaciones activadas','Los avisos nuevos aparecerán aquí mientras la app esté abierta.');
+          toast('Notificaciones locales activadas ('+res.error+').',false);
+        }
       } else {
         toast('No se concedió permiso de notificaciones.',false);
       }
