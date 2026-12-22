@@ -3961,7 +3961,7 @@ function openReordenarClasesMd(opts={}){
 }
 
 /* ── IMPORTADOR DE TEMARIO: EXCEL (.xlsx) / CSV / TSV / PEGADO ── */
-const TEMARIO_COLS=['Unidad Didáctica','Temario','Fecha o Mes','Hora','Modalidad','Grado','Ponente','Coordinador','Observaciones'];
+const TEMARIO_COLS=['Bloque (Unidad Didáctica)','Tema','Grado','Fecha o Mes','Hora','Modalidad','Ponente','Asesor','Observaciones'];
 
 function normBusqLocal(s){
   let t=String(s||'').toLowerCase().trim();
@@ -4349,10 +4349,10 @@ function openUploadTemarioMd(){
   const [y1]=curCic.split('-').map(Number);
   const ejemploRows=[
     TEMARIO_COLS,
-    ['Ética','Principios éticos de la calidad','Marzo '+y1,'13:00','Vespertina','R1','R1','Dra. Luz Mariana Martínez Ramírez','Sin fecha exacta (~1 semana)'],
-    ['Educación','Enseñanza clínica en calidad',`${y1}-05-12`,'13:00','Vespertina','R2','Monserrat','Dr. Enrique Vázquez Cantero','Con fecha exacta definida'],
-    ['Sesiones Matutinas','Indicadores hospitalarios básicos',`${y1}-07-08`,'08:00','Matutina','R2','Monserrat','','Solo se registra si se impartió'],
-    ['Gestión de Calidad II','Análisis estratégico de servicios','Abril '+(y1+1),'13:00','Vespertina','R3','R3','Ing. David Zárate Virgen','Ejemplo próximo ciclo']
+    ['Ética','Principios éticos de la calidad','R1','Marzo '+y1,'13:00','Vespertina','Fernando','Monserrat','Sin fecha exacta (~1 semana)'],
+    ['Educación','Enseñanza clínica en calidad','R2',`${y1}-05-12`,'13:00','Vespertina','Monserrat','Rubi','Con fecha exacta definida'],
+    ['Sesiones Matutinas','Indicadores hospitalarios básicos','R2',`${y1}-07-08`,'08:00','Matutina','Monserrat','','Solo se registra si se impartió'],
+    ['Gestión de Calidad II','Análisis estratégico de servicios','R3','Abril '+(y1+1),'13:00','Vespertina','Rubi','David','Ejemplo próximo ciclo']
   ];
   const usersRef=((D&&D.usuarios)||[]).filter(u=>u.estado==='activo').map(u=>`${u.nombre} (${u.rol})`).join(' · ');
 
@@ -4430,14 +4430,14 @@ function openUploadTemarioMd(){
       <button type="button" class="btn btn-gh btn-sm" id="btnDlCsvTpl">📥 Descargar plantilla (.csv)</button>
     </div>
     <div class="imp-cols-grid">
-      <div class="imp-col-chip"><b>Unidad Didáctica</b>Bloque o módulo oficial</div>
-      <div class="imp-col-chip"><b>Temario *</b>Nombre completo de la clase</div>
+      <div class="imp-col-chip"><b>Bloque (Unidad Didáctica)</b>Unidad o módulo oficial</div>
+      <div class="imp-col-chip"><b>Tema *</b>Nombre completo de la clase</div>
+      <div class="imp-col-chip"><b>Grado</b>R1, R2, R3 o Todos</div>
       <div class="imp-col-chip"><b>Fecha o Mes</b>Opcional: YYYY-MM-DD, DD/MM/AAAA o "Marzo 2026"</div>
       <div class="imp-col-chip"><b>Hora</b>HH:MM (def. 13:00 / 08:00)</div>
       <div class="imp-col-chip"><b>Modalidad</b>Vespertina o Matutina</div>
-      <div class="imp-col-chip"><b>Grado</b>R1, R2, R3 o Todos</div>
-      <div class="imp-col-chip"><b>Ponente</b>Nombre o grado (R1/R2/R3)</div>
-      <div class="imp-col-chip"><b>Coordinador</b>Asesor o profesor invitado</div>
+      <div class="imp-col-chip"><b>Ponente</b>Nombre del residente o grado</div>
+      <div class="imp-col-chip"><b>Asesor</b>Jerarquía: R1→R2/R3 · R2→R3 · R3→Adjunto/Titular</div>
       <div class="imp-col-chip"><b>Observaciones</b>Notas opcionales</div>
     </div>
     <div style="font-size:11.5px;color:var(--mut);margin-bottom:10px"><b>Personal activo (referencia):</b> ${esc(usersRef||'—')}</div>
@@ -4447,7 +4447,7 @@ function openUploadTemarioMd(){
     </div>
     <div class="fld" style="margin-top:10px">
       <label>O pega aquí las filas copiadas desde Excel (con o sin encabezado)</label>
-      <textarea id="bulkTemPaste" rows="4" placeholder="Unidad Didáctica	Temario	Fecha o Mes	Hora	Modalidad	Grado	Ponente	Coordinador"></textarea>
+      <textarea id="bulkTemPaste" rows="4" placeholder="Bloque (Unidad Didáctica)	Tema	Grado	Fecha o Mes	Hora	Modalidad	Ponente	Asesor"></textarea>
     </div>
     <div id="impPreviewBox"></div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">

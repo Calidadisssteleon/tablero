@@ -2457,7 +2457,7 @@ function guardarClase(d) {
   if (!d.tema || !String(d.tema).trim()) throw new Error('El tema de la clase es obligatorio');
   return conBloqueo(() => {
     const hClases = hoja('Clases');
-    asegurarColumnasHoja('Clases', COLUMNAS_EXTRA_CLASES);
+    const h = asegurarColumnasHoja('Clases', COLUMNAS_EXTRA_CLASES);
     const modalidadVal = String(d.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
     const esMatutina = modalidadVal === 'matutina';
     const existing = d.id_clase ? filas('Clases').find(x => x.id_clase === d.id_clase) : null;
@@ -2633,34 +2633,30 @@ function guardarClase(d) {
       const estInicial = (d.estatus && ESTATUS_CLASE_VALIDOS.includes(String(d.estatus).trim().toLowerCase()))
         ? String(d.estatus).trim().toLowerCase()
         : 'programada';
-      hClases.appendRow([
-        newId,
-        d.tema,
-        gradoFinal,
-        fechaNorm,
-        horaVal,
-        expFinal,
-        revFinal,
-        estInicial,
-        0,
-        '',
-        d.observaciones || ''
-      ]);
-      const nuevaFila = filas('Clases').find(x => x.id_clase === newId);
-      if (nuevaFila) {
-        const extra = {
-          modalidad: modalidadVal,
-          ciclo: cicloVal,
-          bloque: bloqueVal,
-          mes_proyectado: mesProy,
-          mes_limite_unidad: mesLimVal,
-          trimestre: trimVal,
-          coordinador: coordVal,
-          duracion_estimada: durVal
-        };
-        if (d.orden !== undefined && d.orden !== '') extra.orden = Number(d.orden);
-        actualizar('Clases', nuevaFila._fila, extra);
-      }
+      const objNuevo = {
+        id_clase: newId,
+        bloque: bloqueVal,
+        tema: d.tema,
+        grado: gradoFinal,
+        ciclo: cicloVal,
+        trimestre: trimVal,
+        mes_proyectado: mesProy,
+        mes_limite_unidad: mesLimVal,
+        fecha: fechaNorm,
+        hora: horaVal,
+        modalidad: modalidadVal,
+        id_expone: expFinal,
+        id_revisor: revFinal,
+        estatus: estInicial,
+        impartida: '',
+        duracion_estimada: durVal,
+        orden: (d.orden !== undefined && d.orden !== '') ? Number(d.orden) : '',
+        intentos_usados: 0,
+        id_cambio: '',
+        observaciones: d.observaciones || '',
+        coordinador: coordVal
+      };
+      hClases.appendRow(h.map(col => objNuevo[col] !== undefined ? objNuevo[col] : ''));
 
       if (conf.bloqueos.length > 0 && d.forzar_conflicto) {
         registrarAvisoSistema({

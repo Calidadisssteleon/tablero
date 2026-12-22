@@ -89,25 +89,14 @@ function poblarDatosReales(d) {
     // 4. CLASES REALES
     const hClases = hoja('Clases');
     if (hClases) {
+      const hCols = asegurarColumnasHoja('Clases', COLUMNAS_EXTRA_CLASES);
       const lastRowC = hClases.getLastRow();
       if (lastRowC > 1) {
-        hClases.getRange(2, 1, lastRowC - 1, hClases.getLastColumn()).clearContent();
+        hClases.getRange(2, 1, lastRowC - 1, hCols.length).clearContent();
       }
-      const filasC = CLASES_DATA.map(c => [
-        c.id_clase,
-        c.tema,
-        c.grado,
-        c.fecha,
-        c.hora,
-        c.id_expone,
-        c.id_revisor,
-        c.estatus,
-        c.intentos_usados,
-        c.id_cambio,
-        c.observaciones
-      ]);
+      const filasC = CLASES_DATA.map(c => hCols.map(col => c[col] !== undefined ? c[col] : ''));
       if (filasC.length) {
-        hClases.getRange(2, 1, filasC.length, 11).setValues(filasC);
+        hClases.getRange(2, 1, filasC.length, hCols.length).setValues(filasC);
       }
       resumen.clases = 'Cargadas ' + filasC.length + ' clases reales con fechas y estatus.';
     }
