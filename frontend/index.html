@@ -2666,6 +2666,7 @@ function claseRowHtml(c,idx=0){
   } else {
     dtBox=`<div class="dt-box proy"><b>S/F</b><span>Por def.</span></div>`;
   }
+  const esPasadaSinCerrar=!esFinal&&esClasePasada(c);
   return`<div class="cl-row ${tone}" data-open-cls="${esc(c.id)}">
     ${dtBox}
     <div class="cl-m">
@@ -2673,6 +2674,7 @@ function claseRowHtml(c,idx=0){
       <small>${subTxt}</small>
       <div class="cl-meta-pills">
         ${metaPills}
+        ${esPasadaSinCerrar?'<span class="pill g">Pasada · por cerrar</span>':''}
         ${diff!==null&&diff>=0&&diff<=7&&!esFinal?`<span style="color:var(--warn);font-size:12px;font-weight:700">${dl}</span>`:''}
       </div>
     </div>
@@ -2684,17 +2686,33 @@ function claseRowHtml(c,idx=0){
   </div>`;
 }
 
+function esClasePasada(c){
+  const hoy=hoyISO(),mesHoy=hoy.slice(0,7);
+  if(c.fecha) return c.fecha<hoy;
+  if(c.mes_proyectado) return c.mes_proyectado<mesHoy;
+  return false;
+}
+
 function vClases(){
   const listCiclo=clasesDelCicloActivo();
-  let list=aplicarFiltrosClases([...listCiclo]);const u=D.usuario;
-  if(clsFilt==='prox') list=list.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus));
-  else if(clsFilt==='mis') list=list.filter(c=>c.id_expone===u.id||c.id_revisor===u.id);
-  else if(clsFilt==='rev') list=list.filter(c=>c.modalidad!=='matutina'&&(c.estatus==='en revisión'||c.estatus==='por calificar'));
-  else if(clsFilt==='fin') list=list.filter(c=>ESTATUS_FINALES_CLASE.includes(c.estatus));
+  const base=aplicarFiltrosClases([...listCiclo]);const u=D.usuario;
+  const proxList=base.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus)&&!esClasePasada(c));
+  const misList=base.filter(c=>c.id_expone===u.id||c.id_revisor===u.id);
+  const revList=base.filter(c=>c.modalidad!=='matutina'&&(c.estatus==='en revisión'||c.estatus==='por calificar'));
+  const finList=base.filter(c=>ESTATUS_FINALES_CLASE.includes(c.estatus)||esClasePasada(c));
+  const pasadasSinCerrar=finList.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus));
 
-  const segs=['prox:Próximas','mis:Mis clases','rev:Por revisar','fin:Concluidas'].map(s=>{
-    const[k,l]=s.split(':');return`<button type="button" class="${clsFilt===k?'on':''}" data-cls-flt="${k}">${l}</button>`;
-  }).join('');
+  let list=proxList;
+  if(clsFilt==='mis') list=misList;
+  else if(clsFilt==='rev') list=revList;
+  else if(clsFilt==='fin') list=finList;
+
+  const segs=[
+    ['prox',`Próximas (${proxList.length})`],
+    ['mis',`Mis clases (${misList.length})`],
+    ['rev',`Por revisar (${revList.length})`],
+    ['fin',`Concluidas (${finList.length})`]
+  ].map(([k,l])=>`<button type="button" class="${clsFilt===k?'on':''}" data-cls-flt="${k}">${l}</button>`).join('');
 
   let sidebar=mkMiniCal(listCiclo.filter(c=>c.fecha));
   sidebar+=`<div class="cls-side-btns">
@@ -2704,7 +2722,27 @@ function vClases(){
     <button type="button" class="btn btn-gh" id="btnUploadTem">${IC.upload} Cargar temario / PO</button>`;
   sidebar+=`</div>`;
 
-  let main=renderCicloBarHtml(listCiclo,true)+`<div class="seg" id="clsSegs">${segs}</div>`;
+  const sinUnidadCount=listCiclo.filter(c=>!String(c.bloque||'').trim()).length;
+  const bannerPO=(isAdmin()&&sinUnidadCount>0)
+    ?`<div class="po-card" style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <b style="color:var(--nv);font-size:13.5px">⚠️ Clases del listado anterior detectadas (${sinUnidadCount} sin Unidad Didáctica oficial)</b>
+            <div style="font-size:12px;color:var(--mut);margin-top:2px">El <b>Temario original</b> ya tiene el Programa Operativo Oficial 2026–2027, pero tu hoja <b>Clases</b> aún tiene el temario anterior. Sincroniza en 1 clic para ver las 91 clases oficiales por Unidad Didáctica (Control, Ética, Planeación, etc.) y pasar los meses ya vencidos a Concluidas.</div>
+          </div>
+          <button type="button" class="btn btn-nv btn-sm" id="btnQuickSyncPO">📋 Sincronizar con Programa Oficial</button>
+        </div>
+      </div>`
+    :'';
+
+  const bannerPasadas=(isAdmin()&&clsFilt==='fin'&&pasadasSinCerrar.length>0)
+    ?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--chip);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:10px">
+        <span style="font-size:12.5px;color:var(--txt)">Hay <b>${pasadasSinCerrar.length}</b> clase(s) de fechas/meses pasados aún con estatus pendiente de cierre.</span>
+        <button type="button" class="btn btn-ok btn-sm" id="btnCerrarPasadas">✓ Marcar ${pasadasSinCerrar.length} pasada(s) como concluidas</button>
+      </div>`
+    :'';
+
+  let main=renderCicloBarHtml(listCiclo,true)+bannerPO+`<div class="seg" id="clsSegs">${segs}</div>`+bannerPasadas;
   if(clsAgrup==='unidades'||clsFilt==='fin'){
     const bs=buildBloques(list);
     main+=`<div id="bloques">`;
@@ -4378,9 +4416,12 @@ function openUploadTemarioMd(){
         <label><input type="checkbox" class="po-grado-chk" value="R2" checked> R2 (33 temas · 11 Unidades · 4 Trim.)</label>
         <label><input type="checkbox" class="po-grado-chk" value="R3" checked> R3 (9 temas · 4 Unidades · 4 Trim.)</label>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
-        <label class="av-chk" style="margin:0"><input type="checkbox" id="poReemplazar" checked> Reemplazar clases pendientes de esos grados en 2026–2027</label>
-        <button type="button" class="btn btn-nv btn-sm" id="btnLoadPOOficial">📋 Cargar Programa Oficial</button>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+        <label class="av-chk" style="margin:0"><input type="checkbox" id="poReemplazarTodas" checked> Reemplazar <b>todas</b> las clases de esos grados en 2026–2027 (limpia el listado anterior no oficial)</label>
+        <label class="av-chk" style="margin:0"><input type="checkbox" id="poMarcarPasadas" checked> Marcar automáticamente como <b>concluidas</b> las clases de meses ya pasados</label>
+        <div style="display:flex;justify-content:flex-end;margin-top:4px">
+          <button type="button" class="btn btn-nv btn-sm" id="btnLoadPOOficial">📋 Cargar Programa Oficial</button>
+        </div>
       </div>
     </div>
     <p class="md-sub">O bien, sube tu propio archivo <b>.xlsx</b> / <b>.csv</b> o pega filas desde Excel. La fecha exacta es opcional (puedes poner un mes como <i>Marzo 2026</i> o dejarlo vacío para definir después).</p>
@@ -4425,9 +4466,10 @@ function openUploadTemarioMd(){
   if($('btnLoadPOOficial')) $('btnLoadPOOficial').onclick=async()=>{
     const grados=Array.from(document.querySelectorAll('.po-grado-chk:checked')).map(c=>c.value);
     if(!grados.length){toast('Selecciona al menos un grado (R1, R2 o R3).',false);return}
-    const reemplazar=Boolean($('poReemplazar')&&$('poReemplazar').checked);
-    const msg=reemplazar
-      ?`¿Cargar el Programa Operativo Oficial 2026–2027 para ${grados.join(', ')}?\n\nSe reemplazarán únicamente las clases pendientes (no concluidas) de esos grados en el ciclo 2026–2027.`
+    const reemplazarTodas=Boolean($('poReemplazarTodas')&&$('poReemplazarTodas').checked);
+    const marcarPasadas=Boolean($('poMarcarPasadas')&&$('poMarcarPasadas').checked);
+    const msg=reemplazarTodas
+      ?`¿Reemplazar TODAS las clases de ${grados.join(', ')} en el ciclo 2026–2027 por el Programa Operativo Oficial?${marcarPasadas?'\n\nLos meses ya pasados se marcarán automáticamente como concluidos.':''}`
       :`¿Cargar el Programa Operativo Oficial 2026–2027 para ${grados.join(', ')} sin borrar clases existentes?`;
     if(!confirm(msg)) return;
     const btn=$('btnLoadPOOficial');
@@ -4435,7 +4477,9 @@ function openUploadTemarioMd(){
     try{
       const r=await api('cargarProgramaOperativoOficial',{
         grados,
-        reemplazar_pendientes_ciclo:reemplazar,
+        reemplazar_todas_ciclo:reemplazarTodas,
+        reemplazar_pendientes_ciclo:false,
+        marcar_pasadas_concluidas:marcarPasadas,
         notificar:Boolean($('impNotif')&&$('impNotif').checked),
         notificar_general:Boolean($('impNotif')&&$('impNotif').checked)
       });
@@ -5501,6 +5545,39 @@ function attachEv(){
   const br2=$('btnReordenarTem');if(br2) br2.onclick=()=>openReordenarClasesMd();
   const bu=$('btnUploadTem');if(bu) bu.onclick=()=>openUploadTemarioMd();
   const bu2=$('btnUploadTem2');if(bu2) bu2.onclick=()=>openUploadTemarioMd();
+  const bqpo=$('btnQuickSyncPO');
+  if(bqpo) bqpo.onclick=async()=>{
+    if(!confirm('¿Reemplazar el listado anterior de Clases del ciclo 2026–2027 por las 91 clases del Programa Operativo Oficial (R1, R2 y R3)?\n\nLas clases de meses ya pasados se marcarán automáticamente como concluidas.')) return;
+    bqpo.disabled=true;bqpo.textContent='Sincronizando…';
+    try{
+      const r=await api('cargarProgramaOperativoOficial',{
+        grados:['R1','R2','R3'],
+        reemplazar_todas_ciclo:true,
+        marcar_pasadas_concluidas:true,
+        notificar:true,
+        notificar_general:true
+      });
+      toast((r&&r.mensaje)||'Programa Operativo Oficial sincronizado.',true);
+      clsCiclo='2026-2027';
+      await loadDash(true);
+    }catch(err){
+      toast(err.message,false);
+      bqpo.disabled=false;bqpo.textContent='📋 Sincronizar con Programa Oficial';
+    }
+  };
+  const bcp=$('btnCerrarPasadas');
+  if(bcp) bcp.onclick=async()=>{
+    if(!confirm('¿Marcar todas las clases de fechas o meses pasados de este filtro como "concluida"?')) return;
+    bcp.disabled=true;bcp.textContent='Cerrando pasadas…';
+    try{
+      const r=await api('sincronizarConcluidasPasadas',{ciclo:clsCiclo,grado:clsGrado});
+      toast((r&&r.mensaje)||'Clases pasadas actualizadas.',true);
+      await loadDash(true);
+    }catch(err){
+      toast(err.message,false);
+      bcp.disabled=false;
+    }
+  };
 
   // Clase detail actions
   const btnTogUp=$('btnToggleUploadPres');

@@ -125,6 +125,7 @@ function doPost(e) {
       eliminarClasesMasivo,
       cargarTemarioMasivo,
       cargarProgramaOperativoOficial,
+      sincronizarConcluidasPasadas,
       reordenarClases,
       calificarClase,
       actualizarGuardia,
@@ -2751,17 +2752,18 @@ function cargarTemarioMasivo(d) {
     const h = asegurarColumnasHoja('Clases', COLUMNAS_EXTRA_CLASES);
     const usuarios = filas('Usuarios');
 
-    if (d.reemplazar_pendientes_ciclo && d.ciclo_objetivo) {
+    if ((d.reemplazar_pendientes_ciclo || d.reemplazar_todas_ciclo) && d.ciclo_objetivo) {
       const cicloObj = String(d.ciclo_objetivo).trim();
       const modObj = d.modalidad_objetivo ? String(d.modalidad_objetivo).trim().toLowerCase() : '';
       const gradosObj = Array.isArray(d.grados_objetivo) && d.grados_objetivo.length
         ? d.grados_objetivo.map(g => String(g).trim().toUpperCase())
         : null;
+      const incluirFinales = Boolean(d.reemplazar_todas_ciclo);
       const aBorrar = filas('Clases')
         .filter(x => {
           if (esEjemplo(x.id_clase)) return false;
           const est = String(x.estatus || '').trim().toLowerCase();
-          if (ESTATUS_FINALES_CLASE.includes(est)) return false;
+          if (!incluirFinales && ESTATUS_FINALES_CLASE.includes(est)) return false;
           const fCand = normalizarFechaISO(x.fecha);
           const fX = /^\d{4}-\d{2}-\d{2}$/.test(fCand) ? fCand : '';
           const mX = normalizarMesProyectado(x.mes_proyectado || (!fX ? x.fecha : ''), x.ciclo || cicloObj);
@@ -2815,6 +2817,8 @@ function cargarTemarioMasivo(d) {
       const durEst = String(item.duracion_estimada || '1 semana').trim();
       const orden = (item.orden !== undefined && item.orden !== '' && !isNaN(Number(item.orden))) ? Number(item.orden) : (idx + 1);
       const obs = String(item.observaciones || '').trim();
+      const estRaw = String(item.estatus || 'programada').trim().toLowerCase();
+      const estatus = ESTATUS_CLASE_VALIDOS.includes(estRaw) ? estRaw : 'programada';
       const newId = 'C' + nowBase + '_' + idx;
 
       const obj = {
@@ -2825,7 +2829,7 @@ function cargarTemarioMasivo(d) {
         hora: hora,
         id_expone: idExp,
         id_revisor: idRev,
-        estatus: 'programada',
+        estatus: estatus,
         intentos_usados: 0,
         id_cambio: '',
         observaciones: obs,
@@ -2890,24 +2894,31 @@ function cargarProgramaOperativoOficial(d) {
   const gradosSel = Array.isArray(d.grados) && d.grados.length
     ? d.grados.map(g => String(g).trim().toUpperCase())
     : ['R1', 'R2', 'R3'];
+  const marcarPasadas = Boolean(d.marcar_pasadas_concluidas);
+  const mesHoy = fechaHoyISO().slice(0, 7);
   const clasesFiltradas = PROGRAMA_OPERATIVO_DATA.clases
     .filter(c => gradosSel.indexOf(String(c.grado || '').toUpperCase()) !== -1)
-    .map((c, idx) => ({
-      grado: c.grado,
-      bloque: c.bloque,
-      tema: c.tema,
-      fecha: '',
-      hora: '13:00',
-      modalidad: 'vespertina',
-      mes_proyectado: c.mes_proyectado || '',
-      mes_limite_unidad: c.mes_limite_unidad || c.mes_proyectado || '',
-      trimestre: c.trimestre || '',
-      coordinador: c.coordinador || '',
-      asesor: c.coordinador || '',
-      duracion_estimada: c.duracion_estimada || '1 semana',
-      orden: idx + 1,
-      observaciones: 'Programa Operativo Oficial ' + PROGRAMA_OPERATIVO_DATA.ciclo + (c.coordinador ? ' · Coord: ' + c.coordinador : '')
-    }));
+    .map((c, idx) => {
+      const mProy = c.mes_proyectado || '';
+      const esPasada = marcarPasadas && mProy && mProy < mesHoy;
+      return {
+        grado: c.grado,
+        bloque: c.bloque,
+        tema: c.tema,
+        fecha: '',
+        hora: '13:00',
+        modalidad: 'vespertina',
+        estatus: esPasada ? 'concluida' : 'programada',
+        mes_proyectado: mProy,
+        mes_limite_unidad: c.mes_limite_unidad || mProy,
+        trimestre: c.trimestre || '',
+        coordinador: c.coordinador || '',
+        asesor: c.coordinador || '',
+        duracion_estimada: c.duracion_estimada || '1 semana',
+        orden: idx + 1,
+        observaciones: 'Programa Operativo Oficial ' + PROGRAMA_OPERATIVO_DATA.ciclo + (c.coordinador ? ' · Coord: ' + c.coordinador : '')
+      };
+    });
   if (!clasesFiltradas.length) throw new Error('Selecciona al menos un grado (R1, R2 o R3).');
   return cargarTemarioMasivo({
     token: d.token,
@@ -2915,8 +2926,43 @@ function cargarProgramaOperativoOficial(d) {
     ciclo_objetivo: PROGRAMA_OPERATIVO_DATA.ciclo,
     grados_objetivo: gradosSel,
     reemplazar_pendientes_ciclo: Boolean(d.reemplazar_pendientes_ciclo),
+    reemplazar_todas_ciclo: Boolean(d.reemplazar_todas_ciclo),
     notificar: d.notificar !== false,
     notificar_general: d.notificar_general !== false
+  });
+}
+
+function sincronizarConcluidasPasadas(d) {
+  admin(d.token);
+  return conBloqueo(() => {
+    const hoy = fechaHoyISO();
+    const mesHoy = hoy.slice(0, 7);
+    const cicloObj = d.ciclo && d.ciclo !== 'todos' ? String(d.ciclo).trim() : '';
+    const gradoObj = d.grado && d.grado !== 'todos' ? String(d.grado).trim().toUpperCase() : '';
+    const lista = filas('Clases');
+    let actualizadas = 0;
+    lista.forEach(c => {
+      if (esEjemplo(c.id_clase)) return;
+      const est = String(c.estatus || '').trim().toLowerCase();
+      if (ESTATUS_FINALES_CLASE.includes(est)) return;
+      const fCand = normalizarFechaISO(c.fecha);
+      const fExact = /^\d{4}-\d{2}-\d{2}$/.test(fCand) ? fCand : '';
+      const mProy = normalizarMesProyectado(c.mes_proyectado || (!fExact ? c.fecha : ''), c.ciclo || cicloObj) || (fExact ? fExact.slice(0, 7) : '');
+      const cCiclo = fExact ? calcularCicloResidencia(fExact) : (mProy ? calcularCicloResidencia(mProy + '-01') : String(c.ciclo || '').trim());
+      if (cicloObj && cCiclo !== cicloObj) return;
+      if (gradoObj && String(c.grado || '').trim().toUpperCase() !== gradoObj) return;
+      const esPasada = (fExact && fExact < hoy) || (!fExact && mProy && mProy < mesHoy);
+      if (esPasada) {
+        actualizar('Clases', c._fila, { estatus: 'concluida' });
+        actualizadas++;
+      }
+    });
+    return {
+      actualizadas: actualizadas,
+      mensaje: actualizadas
+        ? (actualizadas + ' clase(s) pasada(s) marcada(s) como concluidas.')
+        : 'No había clases pasadas pendientes de cerrar.'
+    };
   });
 }
 

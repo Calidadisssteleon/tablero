@@ -1368,4 +1368,44 @@ if (resClsSobrePerm.ok || !/permiso|vacaci|candado/i.test(resClsSobrePerm.error)
 }
 console.log('✓ 35. Candado bidireccional entre Solicitudes y Clases verificado');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (35/35) ---');
+// 36. Reemplazo total del ciclo oficial + marcado automático de meses pasados + sincronizarConcluidasPasadas
+const resPORepl = dispatch('cargarProgramaOperativoOficial', {
+  token: adminToken,
+  grados: ['R1', 'R2', 'R3'],
+  reemplazar_todas_ciclo: true,
+  marcar_pasadas_concluidas: true,
+  notificar: false
+});
+if (!resPORepl.ok || resPORepl.data.creadas !== 91) {
+  throw new Error('Falló reemplazo total PO: ' + JSON.stringify(resPORepl));
+}
+const dashPORepl = dispatch('obtenerTablero', { token: adminToken }).data;
+const cls2627 = dashPORepl.clases.filter(c => c.ciclo === '2026-2027');
+if (cls2627.length !== 91) {
+  throw new Error('Tras reemplazar_todas_ciclo deben quedar exactamente 91 clases en 2026-2027, encontradas: ' + cls2627.length);
+}
+const mesHoyTest = context.fechaHoyISO().slice(0, 7);
+const pasadasOfic = cls2627.filter(c => c.mes_proyectado && c.mes_proyectado < mesHoyTest);
+if (pasadasOfic.length > 0 && pasadasOfic.some(c => c.estatus !== 'concluida')) {
+  throw new Error('Las clases con mes_proyectado anterior al mes actual debieron marcarse como concluidas');
+}
+const resClsPasada = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Pasada Sin Cerrar Test',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2025-05-10',
+  hora: '13:00'
+});
+if (!resClsPasada.ok) throw new Error('Falló crear clase pasada de prueba: ' + resClsPasada.error);
+const resSyncPas = dispatch('sincronizarConcluidasPasadas', { token: adminToken, ciclo: '2025-2026' });
+if (!resSyncPas.ok || resSyncPas.data.actualizadas < 1) {
+  throw new Error('sincronizarConcluidasPasadas debió cerrar la clase pasada: ' + JSON.stringify(resSyncPas));
+}
+const clsPasadaPost = dispatch('obtenerTablero', { token: adminToken }).data.clases.find(c => c.tema === 'Clase Pasada Sin Cerrar Test');
+if (!clsPasadaPost || clsPasadaPost.estatus !== 'concluida') {
+  throw new Error('La clase pasada debió quedar en estatus concluida: ' + JSON.stringify(clsPasadaPost));
+}
+console.log('✓ 36. Reemplazo total del ciclo oficial, meses pasados concluidos y sincronizarConcluidasPasadas verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (36/36) ---');
