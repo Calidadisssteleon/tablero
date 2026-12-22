@@ -818,8 +818,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .imp-col-chip{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px}
 .imp-col-chip b{color:var(--title);display:block}
 /* ═══ PROGRAMA OPERATIVO, UNIDADES DIDÁCTICAS Y CANDADOS DE DISPONIBILIDAD ═══ */
-.dt-box.proy{background:var(--chip);color:var(--title);border:1.5px dashed var(--gold)}
-.dt-box.proy span{color:var(--mut);font-size:9.5px}
+.dt-box.proy,.cl-row .dt-box.proy{background:var(--chip);color:var(--title);border:1.5px dashed var(--gold);box-shadow:none}
+.dt-box.proy b,.cl-row .dt-box.proy b{color:var(--title)}
+.dt-box.proy span,.cl-row .dt-box.proy span{color:var(--mut);font-size:9.5px}
 .cls-filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
 .cls-pills{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .cls-pills button{
@@ -827,22 +828,28 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   border-radius:99px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;transition:.14s;
 }
 .cls-pills button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.disp-box{margin-top:10px;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--chip);font-size:12.5px}
-.disp-box.lock{border-color:#DC2626;background:rgba(220,38,38,.08)}
-.disp-box.warn{border-color:#D97706;background:rgba(217,119,6,.08)}
-.disp-box.ok{border-color:#15803D;background:rgba(21,128,61,.06)}
-.disp-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
-.disp-chip{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--card)}
-.disp-chip.in{border-color:#86EFAC;color:#166534;background:#F0FDF4}
-.disp-chip.out{border-color:#FDBA74;color:#9A3412;background:#FFF7ED}
-.disp-chip.vac{border-color:#FCA5A5;color:#991B1B;background:#FEF2F2}
+.disp-box{margin-top:10px;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:12.5px}
+.disp-box b{color:var(--title)}
+.disp-box.lock{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.disp-box.lock b{color:var(--bad)}
+.disp-box.warn{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+.disp-box.warn b{color:var(--warn)}
+.disp-box.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.disp-box.ok b{color:var(--ok)}
+.disp-item-lock{color:var(--bad);font-weight:700;margin-top:4px}
+.disp-item-warn{color:var(--warn);font-weight:600;margin-top:4px}
+.disp-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.disp-chip{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.disp-chip.in{border-color:var(--ok);color:var(--ok);background:var(--ok-bg)}
+.disp-chip.out{border-color:var(--warn);color:var(--warn);background:var(--warn-bg)}
+.disp-chip.vac{border-color:var(--bad);color:var(--bad);background:var(--bad-bg)}
 .po-card{
-  border:1.5px solid var(--gold);background:rgba(212,166,58,.08);
+  border:1.5px solid var(--gold);background:var(--gold-lt);color:var(--ink);
   border-radius:14px;padding:13px 14px;margin-bottom:14px;
 }
 .po-card h4{margin:0 0 4px;font-size:14px;color:var(--title)}
 .po-card p{margin:0 0 10px;font-size:12px;color:var(--mut)}
-.po-chks{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.po-chks{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;color:var(--ink)}
 @media(max-width:640px){
   .mat-opt-grid{grid-template-columns:1fr}
   .reord-row{grid-template-columns:auto 24px minmax(0,1fr)}
@@ -2727,7 +2734,7 @@ function vClases(){
     ?`<div class="po-card" style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div style="flex:1;min-width:220px">
-            <b style="color:var(--nv);font-size:13.5px">⚠️ Clases del listado anterior detectadas (${sinUnidadCount} sin Unidad Didáctica oficial)</b>
+            <b style="color:var(--title);font-size:13.5px">⚠️ Clases del listado anterior detectadas (${sinUnidadCount} sin Unidad Didáctica oficial)</b>
             <div style="font-size:12px;color:var(--mut);margin-top:2px">El <b>Temario original</b> ya tiene el Programa Operativo Oficial 2026–2027, pero tu hoja <b>Clases</b> aún tiene el temario anterior. Sincroniza en 1 clic para ver las 91 clases oficiales por Unidad Didáctica (Control, Ética, Planeación, etc.) y pasar los meses ya vencidos a Concluidas.</div>
           </div>
           <button type="button" class="btn btn-nv btn-sm" id="btnQuickSyncPO">📋 Sincronizar con Programa Oficial</button>
@@ -2736,8 +2743,8 @@ function vClases(){
     :'';
 
   const bannerPasadas=(isAdmin()&&clsFilt==='fin'&&pasadasSinCerrar.length>0)
-    ?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--chip);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:10px">
-        <span style="font-size:12.5px;color:var(--txt)">Hay <b>${pasadasSinCerrar.length}</b> clase(s) de fechas/meses pasados aún con estatus pendiente de cierre.</span>
+    ?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px">
+        <span style="font-size:12.5px;color:var(--ink)">Hay <b>${pasadasSinCerrar.length}</b> clase(s) de fechas/meses pasados aún con estatus pendiente de cierre.</span>
         <button type="button" class="btn btn-ok btn-sm" id="btnCerrarPasadas">✓ Marcar ${pasadasSinCerrar.length} pasada(s) como concluidas</button>
       </div>`
     :'';
@@ -3419,7 +3426,7 @@ function openAddCls(existing=null){
       <div id="noteMatutinaCls" style="${modCur==='matutina'?'':'display:none'};margin-top:6px;font-size:12px;color:var(--mut);background:var(--chip);padding:8px 10px;border-radius:10px">Las clases matutinas no requieren asesor ni revisión previa; únicamente se sube la presentación y se registra si se impartió o no.</div>
       <div id="clsDispBox" class="disp-box"></div>
       <div id="wrapForzarConflicto" style="display:none;margin-top:8px">
-        <label class="av-chk" style="color:#991B1B;font-weight:700"><input type="checkbox" id="cForzarConflicto"> Autorizar excepción de coordinación pese al candado (envía aviso urgente)</label>
+        <label class="av-chk" style="color:var(--bad);font-weight:700"><input type="checkbox" id="cForzarConflicto"> Autorizar excepción de coordinación pese al candado (envía aviso urgente)</label>
       </div>
       <div class="fld"><label>Estatus de la clase</label>
         <select id="cEstatus">${ESTATUS_CLASE_OPCIONES.map(([v,l])=>`<option value="${esc(v)}" ${estCur===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
@@ -3457,8 +3464,8 @@ function openAddCls(existing=null){
       if(disp.bloqueos.length){cls='lock';hd='🔒 Candado activo (bloqueo automático)'}
       else if(disp.advertencias.length){cls='warn';hd='⚠️ Avisos de disponibilidad / proyección'}
       box.className='disp-box '+cls;
-      const itemsHtml=disp.bloqueos.map(x=>`<div style="color:#991B1B;font-weight:700;margin-top:3px">• ${esc(x)}</div>`).join('')
-        +disp.advertencias.map(x=>`<div style="color:#92400E;margin-top:3px">• ${esc(x)}</div>`).join('');
+      const itemsHtml=disp.bloqueos.map(x=>`<div class="disp-item-lock">• ${esc(x)}</div>`).join('')
+        +disp.advertencias.map(x=>`<div class="disp-item-warn">• ${esc(x)}</div>`).join('');
       const chipsHtml=disp.detalleGrado.length
         ?`<div class="disp-chips">${disp.detalleGrado.map(ch=>`<span class="disp-chip ${ch.cls}">${esc(ch.txt)}</span>`).join('')}</div>`
         :'';
@@ -3765,7 +3772,7 @@ function openReordenarClasesMd(opts={}){
           <span class="pill ${nuevas?'ok':'b'}">${nuevas} clase(s) nueva(s)</span>
           ${conBloqueo?`<span class="pill c">🔒 ${conBloqueo} conflicto(s)</span>`:''}
         </div>
-        ${conBloqueo?`<label class="av-chk" style="margin-bottom:8px;color:#991B1B;font-weight:700"><input type="checkbox" id="reordForzarConf"> Autorizar excepciones de coordinación sobre los candados detectados</label>`:''}
+        ${conBloqueo?`<label class="av-chk" style="margin-bottom:8px;color:var(--bad);font-weight:700"><input type="checkbox" id="reordForzarConf"> Autorizar excepciones de coordinación sobre los candados detectados</label>`:''}
         <div class="fld" style="margin:0 0 8px"><label>Motivo del ajuste (opcional, se incluye en el aviso)</label>
           <input id="reordMotivo" value="${esc(reordState.motivo)}" placeholder="Ej. Ajuste por rotación externa o periodo vacacional…">
         </div>
@@ -4407,7 +4414,7 @@ function openUploadTemarioMd(){
     <div class="po-card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
         <div>
-          <b style="font-size:14px;color:var(--nv)">📋 Cargar Programa Operativo Oficial 2026–2027</b>
+          <b style="font-size:14px;color:var(--title)">📋 Cargar Programa Operativo Oficial 2026–2027</b>
           <div style="font-size:12px;color:var(--mut);margin-top:2px">Carga directa por <b>Unidad Didáctica → Temario</b> (~1 semana por clase, <b>sin fecha exacta obligatoria</b>). R2 y R3 quedan organizados en los 4 trimestres (T1–T4, Mar–Feb) y se pueden ajustar después con candados de rotaciones y permisos.</div>
         </div>
       </div>
