@@ -122,6 +122,9 @@ function doPost(e) {
       intercambiarGuardia,
       guardarClase,
       eliminarClase,
+      eliminarClasesMasivo,
+      cargarTemarioMasivo,
+      reordenarClases,
       calificarClase,
       actualizarGuardia,
       subirPresentacion,
@@ -1312,13 +1315,20 @@ function obtenerTablero(d) {
 
   const avisosSinEnterado = avisos.filter(a => a.requiere_mi_enterado && !a.mi_enterado).length;
 
-  // 2. Clases con cálculo de plazos y datos de evaluación por rúbrica
+  // 2. Clases con cálculo de plazos, ciclo de residencia (mar–feb) y datos de evaluación
+  const cicloActual = calcularCicloResidencia(hoyISO);
   const todasClases = filas('Clases').filter(c => !esEjemplo(c.id_clase));
   const clases = todasClases.map(c => {
     const fechaISO = normalizarFechaISO(c.fecha);
     const modalidad = String(c.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
-    const limiteEnvio = restarDiasISO(fechaISO, 7);
-    const limiteRetro = restarDiasISO(fechaISO, 5);
+    const esMatutina = modalidad === 'matutina';
+    const limiteEnvio = esMatutina ? '' : restarDiasISO(fechaISO, 7);
+    const limiteRetro = esMatutina ? '' : restarDiasISO(fechaISO, 5);
+    const ciclo = fechaISO ? calcularCicloResidencia(fechaISO) : (String(c.ciclo || '').trim() || cicloActual);
+    const bloque = String(c.bloque || '').trim();
+    const ordenRaw = (c.orden !== undefined && c.orden !== '') ? Number(c.orden) : null;
+    const orden = (ordenRaw !== null && !isNaN(ordenRaw)) ? ordenRaw : null;
+    const impartida = String(c.impartida || '').trim().toLowerCase();
     const expInfo = mapaUsuarios[c.id_expone];
     const revInfo = mapaUsuarios[c.id_revisor];
     const evalInfo = c.evaluado_por ? mapaUsuarios[c.evaluado_por] : null;
@@ -1333,13 +1343,17 @@ function obtenerTablero(d) {
       tema: c.tema,
       grado: c.grado,
       modalidad: modalidad,
+      ciclo: ciclo,
+      bloque: bloque,
+      orden: orden,
+      impartida: impartida,
       fecha: fechaISO,
       hora: c.hora,
       id_expone: c.id_expone,
-      id_revisor: c.id_revisor,
+      id_revisor: esMatutina ? '' : c.id_revisor,
       rol_expone: expInfo ? expInfo.rol : '',
       nombre_expone: expInfo ? expInfo.nombre : c.id_expone,
-      nombre_revisor: revInfo ? revInfo.nombre : c.id_revisor,
+      nombre_revisor: esMatutina ? '' : (revInfo ? revInfo.nombre : c.id_revisor),
       estatus: c.estatus,
       intentos: parseInt(c.intentos_usados || '0', 10),
       limite_envio: limiteEnvio,
@@ -1357,7 +1371,12 @@ function obtenerTablero(d) {
       evaluado_en: c.evaluado_en || '',
       evaluacion: evaluacion
     };
-  }).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+  }).sort((a, b) => {
+    if (a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
+    const hA = String(a.hora || ''), hB = String(b.hora || '');
+    if (hA !== hB) return hA < hB ? -1 : 1;
+    return ((a.orden !== null ? a.orden : 999999) - (b.orden !== null ? b.orden : 999999));
+  });
 
   // 3. Guardias (siempre con fecha YYYY-MM-DD y estatus real de cumplida)
   const todasGuardias = filas('Guardias').filter(g => !esEjemplo(g.id_guardia));
@@ -1486,6 +1505,26 @@ function obtenerTablero(d) {
 
   clases.forEach(c => {
     const expEsDocente = ADMIN_ROLES.includes(c.rol_expone);
+    const esFinal = ESTATUS_FINALES_CLASE.includes(String(c.estatus || '').trim().toLowerCase());
+    if (c.modalidad === 'matutina') {
+      if (!esAdmin && !expEsDocente && c.id_expone === u.id_usuario && !esFinal && !c.url_presentacion) {
+        pendientes.push({
+          titulo: 'Subir presentación (Matutina): ' + c.tema,
+          detalle: 'Sesión del ' + c.fecha + ' · Sin revisión previa',
+          urgente: Boolean(c.fecha && c.fecha <= hoyISO),
+          id_clase: c.id
+        });
+      }
+      if (!expEsDocente && !esFinal && c.fecha && c.fecha <= hoyISO && puedeEvaluarClase(u, c, c.rol_expone)) {
+        pendientes.push({
+          titulo: 'Calificar clase matutina: ' + c.tema,
+          detalle: 'Ponente: ' + c.nombre_expone + ' · Registrar si se impartió o no',
+          urgente: true,
+          id_clase: c.id
+        });
+      }
+      return;
+    }
     if (!esAdmin && !expEsDocente && c.id_expone === u.id_usuario && (c.estatus === 'programada' || c.estatus === 'corrección')) {
       pendientes.push({
         titulo: 'Enviar presentación: ' + c.tema,
@@ -1573,7 +1612,7 @@ function obtenerTablero(d) {
       { valor: filas('Usuarios').filter(x => x.estado === 'pendiente').length, etiqueta: 'Accesos por autorizar', nav_to: 'solic' }
     ];
   } else {
-    const misClasesProx = clases.filter(c => c.id_expone === u.id_usuario && c.estatus !== 'concluida' && c.fecha >= hoyISO).length;
+    const misClasesProx = clases.filter(c => c.id_expone === u.id_usuario && !ESTATUS_FINALES_CLASE.includes(String(c.estatus || '').trim().toLowerCase()) && c.fecha >= hoyISO).length;
     tarjetas = [
       { valor: pendientes.length, etiqueta: 'Mis pendientes' },
       { valor: proxGuardia ? proxGuardia.fecha : '—', etiqueta: 'Próxima guardia', nav_to: 'guardias' },
@@ -1596,6 +1635,7 @@ function obtenerTablero(d) {
 
   return {
     hoy: hoyISO,
+    ciclo_actual: cicloActual,
     usuario: {
       id: u.id_usuario,
       nombre: u.nombre,
@@ -1629,6 +1669,9 @@ function enviarPresentacion(d) {
   return conBloqueo(() => {
     const c = filas('Clases').find(x => x.id_clase === d.id_clase);
     if (!c) throw new Error('Clase no encontrada');
+    if (String(c.modalidad || '').trim().toLowerCase() === 'matutina') {
+      throw new Error('Las clases matutinas no requieren envío a revisión previa; solo sube tu presentación en el detalle de la clase.');
+    }
     if (c.id_expone !== u.id_usuario && !ADMIN_ROLES.includes(u.rol)) {
       throw new Error('Solo el ponente asignado puede enviar la presentación');
     }
@@ -1665,6 +1708,9 @@ function registrarRetroalimentacion(d) {
   return conBloqueo(() => {
     const c = filas('Clases').find(x => x.id_clase === d.id_clase);
     if (!c) throw new Error('Clase no encontrada');
+    if (String(c.modalidad || '').trim().toLowerCase() === 'matutina') {
+      throw new Error('Las clases matutinas no llevan revisión previa ni retroalimentación.');
+    }
     if (c.id_revisor !== u.id_usuario && !ADMIN_ROLES.includes(u.rol)) {
       throw new Error('Solo el asesor/revisor asignado o la coordinación puede emitir retroalimentación');
     }
@@ -1972,7 +2018,104 @@ function intercambiarGuardia(d) {
 }
 
 const JERARQUIA_ROL = { rotante: 0, R1: 1, R2: 2, R3: 3, adjunto: 4, titular: 5 };
-const ESTATUS_CLASE_VALIDOS = ['programada', 'en revisión', 'corrección', 'por calificar', 'concluida', 'dada por vista', 'anulada', 'reasignada'];
+const ESTATUS_CLASE_VALIDOS = ['programada', 'en revisión', 'corrección', 'por calificar', 'concluida', 'dada por vista', 'anulada', 'reasignada', 'no impartida'];
+const ESTATUS_FINALES_CLASE = ['concluida', 'dada por vista', 'anulada', 'no impartida'];
+
+function calcularCicloResidencia(fechaISO) {
+  const norm = normalizarFechaISO(fechaISO);
+  const m = norm.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    const hoy = fechaHoyISO();
+    const mh = hoy.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!mh) return '2026-2027';
+    const yh = Number(mh[1]);
+    const moh = Number(mh[2]);
+    return moh >= 3 ? (yh + '-' + (yh + 1)) : ((yh - 1) + '-' + yh);
+  }
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  return mo >= 3 ? (y + '-' + (y + 1)) : ((y - 1) + '-' + y);
+}
+
+function asegurarColumnasHoja(nombreHoja, columnas) {
+  const hSheet = hoja(nombreHoja);
+  if (!hSheet) throw new Error('Hoja no encontrada: ' + nombreHoja);
+  const lastCol = hSheet.getLastColumn();
+  let h = lastCol > 0 ? hSheet.getRange(1, 1, 1, lastCol).getValues()[0] : [];
+  (columnas || []).forEach(col => {
+    if (h.indexOf(col) === -1) {
+      const newCol = h.length + 1;
+      hSheet.getRange(1, newCol).setValue(col);
+      h.push(col);
+    }
+  });
+  return h;
+}
+
+function normalizarTextoBusqueda(s) {
+  let t = String(s || '').toLowerCase().trim();
+  if (typeof t.normalize === 'function') {
+    t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  t = t.replace(/\b(dr|dra|ing|lic|mgces|mtro|mtra)\.\s*/g, '');
+  t = t.replace(/\b(dr|dra|ing|lic|mgces|mtro|mtra)\s+/g, '');
+  t = t.replace(/\s+/g, ' ').trim();
+  return t;
+}
+
+function resolverUsuarioTexto(texto, usuarios) {
+  const raw = String(texto || '').trim();
+  if (!raw || !usuarios || !usuarios.length) return '';
+  const low = raw.toLowerCase();
+  const activos = usuarios.filter(u => String(u.estado || '').trim().toLowerCase() === 'activo');
+  const pool = activos.concat(usuarios.filter(u => String(u.estado || '').trim().toLowerCase() !== 'activo'));
+
+  // 1. Exact id_usuario
+  let found = pool.find(u => String(u.id_usuario || '').trim().toLowerCase() === low);
+  if (found) return found.id_usuario;
+  // 2. Exact correo
+  found = pool.find(u => String(u.correo || '').trim().toLowerCase() === low);
+  if (found) return found.id_usuario;
+  // 3. Exact normalized nombre
+  const norm = normalizarTextoBusqueda(raw);
+  if (!norm) return '';
+  found = pool.find(u => normalizarTextoBusqueda(u.nombre) === norm);
+  if (found) return found.id_usuario;
+  // 4. All tokens present in normalized nombre
+  const toks = norm.split(' ').filter(Boolean);
+  if (toks.length) {
+    found = pool.find(u => {
+      const nu = normalizarTextoBusqueda(u.nombre);
+      return toks.every(tk => nu.indexOf(tk) !== -1);
+    });
+    if (found) return found.id_usuario;
+  }
+  return '';
+}
+
+function siguienteFechaSlot(fechasOrdenadas) {
+  const limpias = (fechasOrdenadas || []).map(normalizarFechaISO).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f));
+  if (!limpias.length) {
+    return restarDiasISO(fechaHoyISO(), -7);
+  }
+  const parse = s => {
+    const p = s.split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  };
+  let diff = 7;
+  if (limpias.length >= 2) {
+    const dPrev = parse(limpias[limpias.length - 2]);
+    const dLast = parse(limpias[limpias.length - 1]);
+    const rawDiff = Math.round((dLast.getTime() - dPrev.getTime()) / 86400000);
+    if (rawDiff >= 1 && rawDiff <= 14) diff = rawDiff;
+  }
+  const nextDt = parse(limpias[limpias.length - 1]);
+  nextDt.setDate(nextDt.getDate() + diff);
+  const dow = nextDt.getDay();
+  if (dow === 6) nextDt.setDate(nextDt.getDate() + 2);
+  else if (dow === 0) nextDt.setDate(nextDt.getDate() + 1);
+  return nextDt.getFullYear() + '-' + ('0' + (nextDt.getMonth() + 1)).slice(-2) + '-' + ('0' + nextDt.getDate()).slice(-2);
+}
 
 function puedeEvaluarClase(actor, clase, rolExpone) {
   if (!actor || !clase) return false;
@@ -1991,22 +2134,33 @@ function guardarClase(d) {
   if (!d.tema || !d.fecha) throw new Error('Tema y fecha son obligatorios');
   return conBloqueo(() => {
     const hClases = hoja('Clases');
+    asegurarColumnasHoja('Clases', ['modalidad', 'ciclo', 'bloque', 'orden', 'impartida']);
     const modalidadVal = String(d.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
+    const esMatutina = modalidadVal === 'matutina';
+    const fechaNorm = normalizarFechaISO(d.fecha);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaNorm)) throw new Error('Fecha no válida (usa YYYY-MM-DD)');
+    const horaVal = String(d.hora || (esMatutina ? '08:00' : '13:00')).trim();
+    const cicloVal = calcularCicloResidencia(fechaNorm);
+    const bloqueVal = d.bloque !== undefined ? String(d.bloque || '').trim() : undefined;
+
     if (d.id_clase) {
       const c = filas('Clases').find(x => x.id_clase === d.id_clase);
       if (!c) throw new Error('Clase no encontrada');
-      const expFinal = d.id_expone || c.id_expone;
-      const revFinal = d.id_revisor || c.id_revisor;
+      const fechaAnt = normalizarFechaISO(c.fecha);
+      const expFinal = d.id_expone !== undefined ? d.id_expone : c.id_expone;
+      const revFinal = esMatutina ? '' : (d.id_revisor !== undefined ? d.id_revisor : c.id_revisor);
       const campos = {
         tema: d.tema,
         grado: d.grado || c.grado,
         modalidad: modalidadVal,
-        fecha: d.fecha,
-        hora: d.hora || c.hora,
+        ciclo: cicloVal,
+        fecha: fechaNorm,
+        hora: horaVal || c.hora,
         id_expone: expFinal,
         id_revisor: revFinal,
         observaciones: d.observaciones !== undefined ? d.observaciones : c.observaciones
       };
+      if (bloqueVal !== undefined) campos.bloque = bloqueVal;
       if (d.estatus !== undefined && String(d.estatus).trim() !== '') {
         const estNorm = String(d.estatus).trim().toLowerCase();
         if (!ESTATUS_CLASE_VALIDOS.includes(estNorm)) {
@@ -2015,33 +2169,87 @@ function guardarClase(d) {
         campos.estatus = estNorm;
       }
       actualizar('Clases', c._fila, campos);
+
+      const fechaCambio = Boolean(fechaAnt && fechaAnt !== fechaNorm);
       const destCls = [expFinal, revFinal].filter((v, i, arr) => v && v !== a.id_usuario && arr.indexOf(v) === i);
+      if (fechaCambio && d.notificar_general) destCls.push('residentes');
       if (destCls.length) {
         registrarAvisoSistema({
           tipo: 'sistema',
           modulo: 'clases',
           ref_id: c.id_clase,
           destinatario: destCls,
-          titulo: 'Clase actualizada: ' + d.tema,
-          mensaje: a.nombre + ' actualizó la programación de "' + d.tema + '" para el ' + normalizarFechaISO(d.fecha) + ' (' + (d.hora || c.hora || '13:00') + ')' + (campos.estatus ? ' · Estatus: ' + campos.estatus.toUpperCase() : '') + '.',
-          prioridad: 'normal',
+          titulo: fechaCambio ? ('Fecha de clase reprogramada: ' + d.tema) : ('Clase actualizada: ' + d.tema),
+          mensaje: fechaCambio
+            ? (a.nombre + ' movió la fecha de "' + d.tema + '" del ' + fechaAnt + ' al ' + fechaNorm + ' (' + horaVal + ').')
+            : (a.nombre + ' actualizó la programación de "' + d.tema + '" para el ' + fechaNorm + ' (' + horaVal + ')' + (campos.estatus ? ' · Estatus: ' + campos.estatus.toUpperCase() : '') + '.'),
+          prioridad: fechaCambio ? 'urgente' : 'normal',
           id_autor: a.id_usuario
         });
       }
       return 'Clase actualizada con éxito.';
     } else {
+      const movidas = [];
+      if (d.insertar_y_recorrer) {
+        const existentes = filas('Clases').filter(x => !esEjemplo(x.id_clase));
+        const aRecorrer = existentes
+          .filter(x => {
+            const modX = String(x.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
+            const fX = normalizarFechaISO(x.fecha);
+            const estX = String(x.estatus || '').trim().toLowerCase();
+            return !ESTATUS_FINALES_CLASE.includes(estX) &&
+              modX === modalidadVal &&
+              fX && calcularCicloResidencia(fX) === cicloVal &&
+              fX >= fechaNorm;
+          })
+          .sort((x, y) => {
+            const fx = normalizarFechaISO(x.fecha), fy = normalizarFechaISO(y.fecha);
+            if (fx !== fy) return fx < fy ? -1 : 1;
+            const hx = String(x.hora || ''), hy = String(y.hora || '');
+            if (hx !== hy) return hx < hy ? -1 : 1;
+            return ((Number(x.orden) || 999999) - (Number(y.orden) || 999999));
+          });
+
+        if (aRecorrer.length) {
+          const fechasOrig = aRecorrer.map(x => normalizarFechaISO(x.fecha));
+          const nuevaUltima = siguienteFechaSlot(fechasOrig);
+          const usuariosMap = {};
+          filas('Usuarios').forEach(u => { usuariosMap[u.id_usuario] = u; });
+
+          aRecorrer.forEach((cls, i) => {
+            const fAnt = normalizarFechaISO(cls.fecha);
+            const fNew = (i < aRecorrer.length - 1) ? fechasOrig[i + 1] : nuevaUltima;
+            const hNew = (i < aRecorrer.length - 1) ? (aRecorrer[i + 1].hora || cls.hora) : cls.hora;
+            const cNew = calcularCicloResidencia(fNew);
+            actualizar('Clases', cls._fila, { fecha: fNew, hora: hNew, ciclo: cNew });
+            if (fAnt !== fNew) {
+              movidas.push({
+                id_clase: cls.id_clase,
+                tema: cls.tema,
+                fecha_anterior: fAnt,
+                fecha_nueva: fNew,
+                id_expone: cls.id_expone,
+                id_revisor: cls.id_revisor,
+                nombre_expone: usuariosMap[cls.id_expone] ? usuariosMap[cls.id_expone].nombre : ''
+              });
+            }
+          });
+        }
+      }
+
       const newId = 'C' + Date.now();
       const estInicial = (d.estatus && ESTATUS_CLASE_VALIDOS.includes(String(d.estatus).trim().toLowerCase()))
         ? String(d.estatus).trim().toLowerCase()
         : 'programada';
+      const revNuevo = esMatutina ? '' : (d.id_revisor || '');
       hClases.appendRow([
         newId,
         d.tema,
         d.grado || 'R1',
-        d.fecha,
-        d.hora || '13:00',
+        fechaNorm,
+        horaVal,
         d.id_expone || '',
-        d.id_revisor || '',
+        revNuevo,
         estInicial,
         0,
         '',
@@ -2049,9 +2257,13 @@ function guardarClase(d) {
       ]);
       const nuevaFila = filas('Clases').find(x => x.id_clase === newId);
       if (nuevaFila) {
-        actualizar('Clases', nuevaFila._fila, { modalidad: modalidadVal });
+        const extra = { modalidad: modalidadVal, ciclo: cicloVal, bloque: bloqueVal || '' };
+        if (d.orden !== undefined && d.orden !== '') extra.orden = Number(d.orden);
+        actualizar('Clases', nuevaFila._fila, extra);
       }
-      const destCls = [d.id_expone, d.id_revisor].filter((v, i, arr) => v && v !== a.id_usuario && arr.indexOf(v) === i);
+
+      const destCls = [d.id_expone, revNuevo].filter((v, i, arr) => v && v !== a.id_usuario && arr.indexOf(v) === i);
+      if (d.notificar_general) destCls.push('residentes');
       if (destCls.length) {
         registrarAvisoSistema({
           tipo: 'sistema',
@@ -2059,10 +2271,32 @@ function guardarClase(d) {
           ref_id: newId,
           destinatario: destCls,
           titulo: 'Nueva clase asignada: ' + d.tema,
-          mensaje: a.nombre + ' programó la clase "' + d.tema + '" (' + (d.grado || 'R1') + ') para el ' + normalizarFechaISO(d.fecha) + ' a las ' + (d.hora || '13:00') + '.',
+          mensaje: a.nombre + ' programó la clase "' + d.tema + '" (' + (d.grado || 'R1') + ', ' + (esMatutina ? 'Matutina' : 'Vespertina') + ') para el ' + fechaNorm + ' a las ' + horaVal + (bloqueVal ? ' · Bloque: ' + bloqueVal : '') + '.',
           prioridad: 'normal',
           id_autor: a.id_usuario
         });
+      }
+
+      if (movidas.length) {
+        const destMov = [];
+        movidas.forEach(m => {
+          if (m.id_expone) destMov.push(m.id_expone);
+          if (m.id_revisor) destMov.push(m.id_revisor);
+        });
+        destMov.push('residentes');
+        const lineas = movidas.slice(0, 25).map(m => '• ' + m.tema + (m.nombre_expone ? ' (' + m.nombre_expone + ')' : '') + ': ' + m.fecha_anterior + ' → ' + m.fecha_nueva).join('\n');
+        const extraTxt = movidas.length > 25 ? ('\n… y ' + (movidas.length - 25) + ' clase(s) más.') : '';
+        registrarAvisoSistema({
+          tipo: 'sistema',
+          modulo: 'clases',
+          ref_id: '',
+          destinatario: destMov,
+          titulo: 'Reprogramación de ' + movidas.length + ' clase(s) por nueva sesión',
+          mensaje: a.nombre + ' insertó "' + d.tema + '" el ' + fechaNorm + ' y recorrió las fechas siguientes:\n' + lineas + extraTxt,
+          prioridad: 'urgente',
+          id_autor: a.id_usuario
+        });
+        return 'Clase programada y se recorrieron ' + movidas.length + ' clase(s) siguiente(s) con sus avisos.';
       }
       return 'Clase programada con éxito.';
     }
@@ -2080,6 +2314,280 @@ function eliminarClase(d) {
   });
 }
 
+function eliminarClasesMasivo(d) {
+  admin(d.token);
+  const ids = Array.isArray(d.ids_clases) ? d.ids_clases.map(x => String(x || '').trim()).filter(Boolean) : [];
+  if (!ids.length) throw new Error('Selecciona al menos una clase para eliminar');
+  return conBloqueo(() => {
+    const setIds = {};
+    ids.forEach(id => { setIds[id] = true; });
+    const aBorrar = filas('Clases')
+      .filter(x => setIds[x.id_clase])
+      .sort((a, b) => b._fila - a._fila);
+    const hClases = hoja('Clases');
+    aBorrar.forEach(c => hClases.deleteRow(c._fila));
+    return { mensaje: aBorrar.length + ' clase(s) eliminada(s) del programa.', eliminadas: aBorrar.length };
+  });
+}
+
+function cargarTemarioMasivo(d) {
+  const a = admin(d.token);
+  const lista = Array.isArray(d.clases) ? d.clases : [];
+  if (!lista.length) throw new Error('No se recibieron clases para cargar.');
+  return conBloqueo(() => {
+    const hClases = hoja('Clases');
+    const h = asegurarColumnasHoja('Clases', ['modalidad', 'ciclo', 'bloque', 'orden', 'impartida']);
+    const usuarios = filas('Usuarios');
+
+    if (d.reemplazar_pendientes_ciclo && d.ciclo_objetivo) {
+      const cicloObj = String(d.ciclo_objetivo).trim();
+      const modObj = d.modalidad_objetivo ? String(d.modalidad_objetivo).trim().toLowerCase() : '';
+      const aBorrar = filas('Clases')
+        .filter(x => {
+          if (esEjemplo(x.id_clase)) return false;
+          const est = String(x.estatus || '').trim().toLowerCase();
+          if (ESTATUS_FINALES_CLASE.includes(est)) return false;
+          const fX = normalizarFechaISO(x.fecha);
+          const cX = fX ? calcularCicloResidencia(fX) : String(x.ciclo || '').trim();
+          const mX = String(x.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
+          return cX === cicloObj && (!modObj || mX === modObj);
+        })
+        .sort((x, y) => y._fila - x._fila);
+      aBorrar.forEach(c => hClases.deleteRow(c._fila));
+    }
+
+    const nowBase = Date.now();
+    const rowsMatrix = [];
+    const creadas = [];
+    const ciclosSet = {};
+    const destSet = [];
+
+    lista.forEach((item, idx) => {
+      const tema = String(item.tema || '').trim();
+      const fecha = normalizarFechaISO(item.fecha);
+      if (!tema || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        throw new Error('Fila ' + (idx + 1) + ' inválida: se requieren Tema y Fecha válida (YYYY-MM-DD).');
+      }
+      const modRaw = String(item.modalidad || 'vespertina').trim().toLowerCase();
+      const modalidad = modRaw.indexOf('mat') === 0 ? 'matutina' : 'vespertina';
+      const hora = String(item.hora || (modalidad === 'matutina' ? '08:00' : '13:00')).trim();
+      const idExp = resolverUsuarioTexto(item.id_expone || item.ponente || '', usuarios);
+      const idRev = modalidad === 'matutina' ? '' : resolverUsuarioTexto(item.id_revisor || item.asesor || item.revisor || '', usuarios);
+      const expUsr = usuarios.find(u => u.id_usuario === idExp);
+      const gradoRaw = String(item.grado || (expUsr && RESIDENTE_ROLES.includes(expUsr.rol) ? expUsr.rol : 'R1')).trim().toUpperCase();
+      const grado = ['R1', 'R2', 'R3'].includes(gradoRaw) ? gradoRaw : (gradoRaw === 'TODOS' ? 'Todos' : 'R1');
+      const bloque = String(item.bloque || '').trim();
+      const ciclo = calcularCicloResidencia(fecha);
+      const orden = (item.orden !== undefined && item.orden !== '' && !isNaN(Number(item.orden))) ? Number(item.orden) : (idx + 1);
+      const obs = String(item.observaciones || '').trim();
+      const newId = 'C' + nowBase + '_' + idx;
+
+      const obj = {
+        id_clase: newId,
+        tema: tema,
+        grado: grado,
+        fecha: fecha,
+        hora: hora,
+        id_expone: idExp,
+        id_revisor: idRev,
+        estatus: 'programada',
+        intentos_usados: 0,
+        id_cambio: '',
+        observaciones: obs,
+        modalidad: modalidad,
+        ciclo: ciclo,
+        bloque: bloque,
+        orden: orden,
+        impartida: ''
+      };
+      rowsMatrix.push(h.map(col => obj[col] !== undefined ? obj[col] : ''));
+      creadas.push(obj);
+      ciclosSet[ciclo] = true;
+      if (idExp) destSet.push(idExp);
+      if (idRev) destSet.push(idRev);
+    });
+
+    const startRow = hClases.getLastRow() + 1;
+    hClases.getRange(startRow, 1, rowsMatrix.length, h.length).setValues(rowsMatrix);
+
+    const ciclosUnicos = Object.keys(ciclosSet).sort();
+    if (d.notificar !== false) {
+      if (d.notificar_general !== false) destSet.push('residentes');
+      const destClean = destSet.filter((v, i, arr) => v && arr.indexOf(v) === i);
+      const fechasOrd = creadas.map(x => x.fecha).sort();
+      const muestra = creadas.slice(0, 12).map(x => '• ' + x.fecha + ' (' + (x.modalidad === 'matutina' ? 'Matutina' : 'Vespertina') + '): ' + x.tema).join('\n');
+      const resto = creadas.length > 12 ? ('\n… y ' + (creadas.length - 12) + ' clase(s) más.') : '';
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'clases',
+        ref_id: '',
+        destinatario: destClean.length ? destClean : ['residentes'],
+        titulo: 'Temario cargado: ' + creadas.length + ' clase(s) (' + ciclosUnicos.join(', ') + ')',
+        mensaje: a.nombre + ' cargó ' + creadas.length + ' clase(s) del ' + fechasOrd[0] + ' al ' + fechasOrd[fechasOrd.length - 1] + ' (Ciclo ' + ciclosUnicos.join(', ') + ').\n' + muestra + resto,
+        prioridad: 'normal',
+        id_autor: a.id_usuario
+      });
+    }
+
+    return {
+      mensaje: creadas.length + ' clase(s) cargadas exitosamente.',
+      creadas: creadas.length,
+      ciclos: ciclosUnicos
+    };
+  });
+}
+
+function reordenarClases(d) {
+  const a = admin(d.token);
+  const items = Array.isArray(d.items) ? d.items : [];
+  if (!items.length) throw new Error('No hay clases para reordenar.');
+  return conBloqueo(() => {
+    const hClases = hoja('Clases');
+    const h = asegurarColumnasHoja('Clases', ['modalidad', 'ciclo', 'bloque', 'orden', 'impartida']);
+    const existentes = filas('Clases');
+    const usuarios = filas('Usuarios');
+    const mapaU = {};
+    usuarios.forEach(u => { mapaU[u.id_usuario] = u; });
+
+    const movidas = [];
+    const nuevas = [];
+    const nowBase = Date.now();
+    const hoy = fechaHoyISO();
+    const limUrg = restarDiasISO(hoy, -14);
+
+    items.forEach((item, idx) => {
+      const ordenVal = idx + 1;
+      const fechaNueva = normalizarFechaISO(item.fecha);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaNueva)) {
+        throw new Error('Fecha inválida en posición ' + ordenVal + ': ' + item.fecha);
+      }
+      const bloqueVal = item.bloque !== undefined ? String(item.bloque || '').trim() : undefined;
+
+      if (item.es_nueva || !item.id_clase) {
+        const modVal = String(item.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
+        const esMat = modVal === 'matutina';
+        const horaVal = String(item.hora || (esMat ? '08:00' : '13:00')).trim();
+        const temaVal = String(item.tema || '').trim();
+        if (!temaVal) throw new Error('La nueva clase en la posición ' + ordenVal + ' requiere tema.');
+        const expId = resolverUsuarioTexto(item.id_expone || item.ponente || '', usuarios) || String(item.id_expone || '');
+        const revId = esMat ? '' : (resolverUsuarioTexto(item.id_revisor || item.asesor || '', usuarios) || String(item.id_revisor || ''));
+        const cicloVal = calcularCicloResidencia(fechaNueva);
+        const newId = 'C' + nowBase + '_N' + idx;
+        const obj = {
+          id_clase: newId,
+          tema: temaVal,
+          grado: item.grado || 'R1',
+          fecha: fechaNueva,
+          hora: horaVal,
+          id_expone: expId,
+          id_revisor: revId,
+          estatus: 'programada',
+          intentos_usados: 0,
+          id_cambio: '',
+          observaciones: item.observaciones || '',
+          modalidad: modVal,
+          ciclo: cicloVal,
+          bloque: bloqueVal || '',
+          orden: ordenVal,
+          impartida: ''
+        };
+        const filaArr = h.map(col => obj[col] !== undefined ? obj[col] : '');
+        hClases.appendRow(filaArr);
+        nuevas.push(obj);
+      } else {
+        const c = existentes.find(x => x.id_clase === item.id_clase);
+        if (!c) return;
+        const fechaAnt = normalizarFechaISO(c.fecha);
+        const modFinal = item.modalidad !== undefined
+          ? (String(item.modalidad).trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina')
+          : (String(c.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina');
+        const horaNueva = String(item.hora || c.hora || (modFinal === 'matutina' ? '08:00' : '13:00')).trim();
+        const cicloNuevo = calcularCicloResidencia(fechaNueva);
+        const temaFinal = item.tema !== undefined ? String(item.tema).trim() : c.tema;
+        const expFinal = item.id_expone !== undefined ? item.id_expone : c.id_expone;
+        const revFinal = modFinal === 'matutina' ? '' : (item.id_revisor !== undefined ? item.id_revisor : c.id_revisor);
+        const campos = {
+          fecha: fechaNueva,
+          hora: horaNueva,
+          ciclo: cicloNuevo,
+          orden: ordenVal
+        };
+        if (bloqueVal !== undefined) campos.bloque = bloqueVal;
+        if (item.tema !== undefined) campos.tema = temaFinal;
+        if (item.grado !== undefined) campos.grado = item.grado;
+        if (item.id_expone !== undefined) campos.id_expone = expFinal;
+        if (item.id_revisor !== undefined || modFinal === 'matutina') campos.id_revisor = revFinal;
+        actualizar('Clases', c._fila, campos);
+
+        if (fechaAnt && fechaNueva && fechaAnt !== fechaNueva) {
+          movidas.push({
+            id_clase: c.id_clase,
+            tema: temaFinal,
+            fecha_anterior: fechaAnt,
+            fecha_nueva: fechaNueva,
+            hora_nueva: horaNueva,
+            id_expone: expFinal,
+            id_revisor: revFinal,
+            bloque: bloqueVal !== undefined ? bloqueVal : (c.bloque || '')
+          });
+        }
+      }
+    });
+
+    if (movidas.length > 0 && d.notificar !== false) {
+      const destMov = [];
+      movidas.forEach(m => {
+        if (m.id_expone) destMov.push(m.id_expone);
+        if (m.id_revisor) destMov.push(m.id_revisor);
+      });
+      if (d.notificar_general !== false) destMov.push('residentes');
+      const detalleLineas = movidas.slice(0, 25).map(m =>
+        '• ' + m.tema + (mapaU[m.id_expone] ? ' (' + mapaU[m.id_expone].nombre + ')' : '') + ': ' + m.fecha_anterior + ' → ' + m.fecha_nueva
+      ).join('\n') + (movidas.length > 25 ? ('\n… y ' + (movidas.length - 25) + ' clase(s) más.') : '');
+      const urgente = movidas.some(m => (m.fecha_nueva && m.fecha_nueva <= limUrg) || (m.fecha_anterior && m.fecha_anterior <= limUrg));
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'clases',
+        ref_id: movidas.length === 1 ? movidas[0].id_clase : '',
+        destinatario: destMov,
+        titulo: movidas.length === 1 ? ('Fecha reprogramada: ' + movidas[0].tema) : ('Reprogramación de ' + movidas.length + ' clases (cambio de orden)'),
+        mensaje: a.nombre + ' actualizó el orden del programa de clases' + (d.motivo ? ' (' + d.motivo + ')' : '') + '. Fechas actualizadas:\n' + detalleLineas,
+        prioridad: urgente ? 'urgente' : 'normal',
+        id_autor: a.id_usuario
+      });
+    }
+
+    if (nuevas.length > 0 && d.notificar !== false) {
+      const destNuevas = [];
+      nuevas.forEach(n => {
+        if (n.id_expone) destNuevas.push(n.id_expone);
+        if (n.id_revisor) destNuevas.push(n.id_revisor);
+      });
+      if (d.notificar_general !== false) destNuevas.push('residentes');
+      const lineasNuevas = nuevas.slice(0, 20).map(n =>
+        '• ' + n.fecha + ' (' + (n.modalidad === 'matutina' ? 'Matutina' : 'Vespertina') + '): ' + n.tema + (mapaU[n.id_expone] ? ' — ' + mapaU[n.id_expone].nombre : '')
+      ).join('\n') + (nuevas.length > 20 ? ('\n… y ' + (nuevas.length - 20) + ' clase(s) más.') : '');
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'clases',
+        ref_id: nuevas.length === 1 ? nuevas[0].id_clase : '',
+        destinatario: destNuevas,
+        titulo: nuevas.length === 1 ? ('Nueva clase programada: ' + nuevas[0].tema) : ('Nuevas clases agregadas al programa (' + nuevas.length + ')'),
+        mensaje: a.nombre + ' agregó ' + nuevas.length + ' nueva(s) clase(s) al calendario:\n' + lineasNuevas,
+        prioridad: 'normal',
+        id_autor: a.id_usuario
+      });
+    }
+
+    return {
+      mensaje: 'Orden actualizado: ' + movidas.length + ' fecha(s) reprogramada(s)' + (nuevas.length ? ' y ' + nuevas.length + ' clase(s) nueva(s)' : '') + '.',
+      movidas: movidas.length,
+      nuevas: nuevas.length,
+      detalle_movidas: movidas
+    };
+  });
+}
+
 function calificarClase(d) {
   const actor = sesion(d.token);
   if (!d.id_clase) throw new Error('ID de clase requerido');
@@ -2094,6 +2602,86 @@ function calificarClase(d) {
     }
 
     const modalidad = String(d.modalidad || c.modalidad || 'vespertina').trim().toLowerCase() === 'matutina' ? 'matutina' : 'vespertina';
+    if (modalidad === 'matutina') {
+      const impRaw = d.impartida;
+      let impVal = '';
+      if (impRaw === true) impVal = 'sí';
+      else if (impRaw === false) impVal = 'no';
+      else {
+        const s = String(impRaw !== undefined && impRaw !== null ? impRaw : '').trim().toLowerCase();
+        if (['si', 'sí', 'true', '1', 'impartida'].includes(s)) impVal = 'sí';
+        else if (['no', 'false', '0', 'no impartida'].includes(s)) impVal = 'no';
+      }
+      if (!impVal) {
+        throw new Error('Indica si la clase matutina se impartió o no se impartió.');
+      }
+      const seImpartio = impVal === 'sí';
+      const nuevoEstatus = seImpartio ? 'concluida' : 'no impartida';
+      const nivelFinal = seImpartio ? 'Impartida' : 'No impartida';
+      const notaMat = String(d.nota !== undefined ? d.nota : (d.observaciones || '')).trim();
+      const evaluadoEn = fechaHoraActualISO();
+      const evaluacionObj = {
+        modalidad: 'matutina',
+        tipo: 'imparticion_matutina',
+        impartida: impVal,
+        nivel: nivelFinal,
+        nota: notaMat,
+        evaluado_por: actor.id_usuario,
+        nombre_evaluador: actor.nombre,
+        rol_evaluador: actor.rol,
+        evaluado_en: evaluadoEn
+      };
+      const resumenObs = 'Clase matutina: ' + nivelFinal.toUpperCase() + (notaMat ? ' · ' + notaMat : '');
+      actualizar('Clases', c._fila, {
+        estatus: nuevoEstatus,
+        modalidad: 'matutina',
+        impartida: impVal,
+        calificacion_final: '',
+        equivalente_10: '',
+        nivel_evaluacion: nivelFinal,
+        evaluado_por: actor.id_usuario,
+        evaluado_en: evaluadoEn,
+        evaluacion_json: JSON.stringify(evaluacionObj),
+        observaciones: resumenObs
+      });
+      hoja('Revisiones').appendRow([
+        'EV' + Date.now(),
+        c.id_clase,
+        0,
+        actor.id_usuario,
+        new Date(),
+        new Date(),
+        new Date(),
+        'MATUTINA',
+        resumenObs,
+        '',
+        nuevoEstatus
+      ]);
+      const destNotif = [c.id_expone];
+      if (!seImpartio || !ADMIN_ROLES.includes(actor.rol)) {
+        destNotif.push('coordinacion');
+      }
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'clases',
+        ref_id: c.id_clase,
+        destinatario: destNotif.filter(Boolean),
+        titulo: 'Clase matutina registrada: ' + c.tema + ' (' + nivelFinal + ')',
+        mensaje: actor.nombre + ' registró que la clase matutina "' + c.tema + '" (' + normalizarFechaISO(c.fecha) + ') ' + (seImpartio ? 'SÍ SE IMPARTIÓ' : 'NO SE IMPARTIÓ') + (notaMat ? ' · ' + notaMat : '') + '.',
+        prioridad: seImpartio ? 'normal' : 'urgente',
+        id_autor: actor.id_usuario
+      });
+      return {
+        mensaje: 'Clase matutina registrada como: ' + nivelFinal + '.',
+        estatus: nuevoEstatus,
+        impartida: impVal,
+        calificacion_final: null,
+        equivalente_10: null,
+        nivel_evaluacion: nivelFinal,
+        evaluacion: evaluacionObj
+      };
+    }
+
     const normCandado = (v, def) => {
       const s = String(v !== undefined && v !== null && v !== '' ? v : def).trim().toLowerCase();
       if (s === 'sí' || s === 'si' || s === 'true') return 'si';
@@ -2324,6 +2912,8 @@ function subirPresentacion(d) {
     const usuarios = filas('Usuarios');
     const expInfo = usuarios.find(x => x.id_usuario === c.id_expone);
     const expEsDocente = expInfo && ADMIN_ROLES.includes(expInfo.rol);
+    const esMatutina = String(c.modalidad || '').trim().toLowerCase() === 'matutina';
+    const sinRevision = expEsDocente || esMatutina;
 
     let urlFinal = String(d.url_presentacion || '').trim();
     let nombreArchivo = String(d.nombre_archivo || d.archivo_nombre || '').trim();
@@ -2344,10 +2934,10 @@ function subirPresentacion(d) {
       throw new Error('Selecciona un archivo (.pptx / .pdf) o pega un enlace válido de Drive/Slides/Canva.');
     }
 
-    const intentos = expEsDocente
+    const intentos = sinRevision
       ? parseInt(c.intentos_usados || '0', 10)
       : parseInt(c.intentos_usados || '0', 10) + 1;
-    const nuevoEstatus = expEsDocente ? (c.estatus || 'programada') : 'en revisión';
+    const nuevoEstatus = sinRevision ? (c.estatus || 'programada') : 'en revisión';
     const subidaEn = fechaHoraActualISO();
 
     actualizar('Clases', c._fila, {
@@ -2359,7 +2949,7 @@ function subirPresentacion(d) {
       pres_subida_por: u.id_usuario
     });
 
-    if (!expEsDocente) {
+    if (!sinRevision) {
       const revisor = usuarios.find(x => x.id_usuario === c.id_revisor);
       if (revisor && revisor.correo) {
         avisar(
@@ -2380,7 +2970,9 @@ function subirPresentacion(d) {
       });
     }
     return {
-      mensaje: expEsDocente ? 'Presentación cargada y disponible en la clase.' : 'Presentación subida y enviada a revisión con éxito.',
+      mensaje: esMatutina
+        ? 'Presentación guardada en la clase matutina.'
+        : (expEsDocente ? 'Presentación cargada y disponible en la clase.' : 'Presentación subida y enviada a revisión con éxito.'),
       url_presentacion: urlFinal,
       nombre_archivo_pres: nombreArchivo,
       estatus: nuevoEstatus

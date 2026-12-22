@@ -1,41 +1,52 @@
 # CONTEXTO.md — Tablero de Control de Residencia (Calidad de la Atención Clínica · ISSSTE León)
 
-> Documento de traspaso vigente al **21 de diciembre de 2026** (**requiere desplegar `backend/Code.js` en Apps Script y configurar la propiedad `FCM_SERVICE_ACCOUNT`**).
+> Documento de traspaso vigente al **22 de diciembre de 2026** (**requiere desplegar `backend/Code.js` en Apps Script con `clasp` desde PC y configurar `FCM_SERVICE_ACCOUNT`**).
 > **Preferencia de flujo:** hacer `commit` y `push` a `main` al terminar cada modificación para ver los cambios al instante en Vercel/Netlify.
 
 ---
 
 ## 1. Estado actual y archivos clave
 - **Arquitectura:** PWA estática Vanilla HTML5/CSS3/JS (`frontend/`, sin build step, desplegable en Vercel y Netlify) conectada por `POST` (`text/plain;charset=utf-8`, `redirect: 'follow'`) a Google Apps Script V8 (`backend/`) sobre Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`), Google Drive (`DriveApp`) y Firebase Cloud Messaging HTTP v1 (`tablero-calidad-issste`).
-- **`backend/Code.js`**: API unificada (`doGet`, `doPost`), auth/sesiones/recuperación, `obtenerTablero`, avisos/chat interno (`crearAviso`, `confirmarEnterado`, `eliminarAviso`, `registrarAvisoSistema`), motor Push FCM HTTP v1 (`asegurarHojaPush`, `registrarTokenPush`, `eliminarTokenPush`, `obtenerAccesoFCM`, `enviarPushAviso` con limpieza de tokens `UNREGISTERED` y cálculo de `badge`), clases con estatus editable, subida de presentaciones a Drive y rúbrica oficial (`guardarClase`, `subirPresentacion`, `registrarRetroalimentacion`, `calificarClase`, `puedeEvaluarClase`), guardias, solicitudes, expedientes, gestión jerárquica, evaluaciones, sanciones y correos HTML.
+- **`backend/Code.js`**: API unificada (`doGet`, `doPost`), auth/sesiones/recuperación, `obtenerTablero` (incluye `ciclo_actual`, `ciclo`, `bloque`, `orden`, `impartida` y pendientes diferenciados vespertina/matutina), avisos/chat interno y Push FCM HTTP v1 (`DispositivosPush`), clases con ciclos marzo–febrero (`calcularCicloResidencia`, `ESTATUS_FINALES_CLASE` con `'no impartida'`), `guardarClase` (`bloque`, `ciclo`, `insertar_y_recorrer` con avisos), `cargarTemarioMasivo` (batch `setValues`, `resolverUsuarioTexto`), `reordenarClases` (movimientos + nuevas clases + avisos), `eliminarClase` / `eliminarClasesMasivo` (titular y adjunto), `subirPresentacion` / `enviarPresentacion` / `registrarRetroalimentacion` / `calificarClase` (rúbrica para vespertinas y solo impartida/no impartida para matutinas), guardias, solicitudes, expedientes, evaluaciones y sanciones.
 - **`backend/appsscript.json`**, **`backend/Datos.js`**, **`backend/Poblador.js`**, **`.clasp.json`**: Manifiesto V8 (`America/Mexico_City`), datos oficiales y vínculo Clasp (`1Jcy8zvjNb7rMHDxzCGo3PUaLz1pU-93RhMycORZlsKHRatshgOzHDmN5`, cuenta `dave90ia@gmail.com`).
-- **`frontend/index.html`**: Interfaz completa (`Inicio`, `Avisos`, `Clases` con `vClaseDetail` + pantalla completa `vClaseReview`, `Temario Anual`, `Guardias`, `Solicitudes`, `Expedientes`), 3 temas con alto contraste sidebar/tablero, menú lateral colapsable en PC, selector de tema solo íconos, burbuja de perfil con `#btnToggleNotif`, SDK Firebase Messaging compat (`FIREBASE_CONFIG`, `FIREBASE_VAPID_KEY`, `initFirebaseMessaging`, `syncFcmPushToken`), App Badge (`updateAppBadge`), auto-sync silencioso y memoria de navegación.
-- **`frontend/manifest.webmanifest`**, **`frontend/sw.js` (`v4`)**, **`frontend/assets/pwa-icon-*.png`**, **`frontend/assets/apple-touch-icon.png`**: PWA `"Tablero Calidad"` con rotación libre (`"orientation": "any"`), manejo de `push` (payloads FCM `data` + `setAppBadge` en segundo plano) y `notificationclick` (`#avisos/<id>`).
+- **`frontend/index.html`**: Interfaz completa (`Inicio`, `Avisos`, `Clases` con selector de ciclo Mar–Feb `clsCiclo`, acciones rápidas Editar/Eliminar para titular y adjunto, `vClaseDetail` + `vClaseReview`, `Temario Anual`, `Guardias`, `Solicitudes`, `Expedientes`), modal `openReordenarClasesMd` (reordenar 1 clase, selección o bloque completo + insertar nueva clase + diff y avisos), modal `openUploadTemarioMd` (generador/lector `.xlsx` sin dependencias + CSV/TSV/pegado Excel + vista previa), modal matutina en `openEvaluarClaseMd`, 3 temas, menú colapsable, FCM Push y auto-sync.
+- **`frontend/manifest.webmanifest`**, **`frontend/sw.js` (`v5`)**, **`frontend/assets/pwa-icon-*.png`**, **`frontend/assets/apple-touch-icon.png`**: PWA `"Tablero Calidad"` con rotación libre, manejo de `push` (payloads FCM `data` + `setAppBadge`) y `notificationclick` (`#avisos/<id>`).
 - **`frontend/temario-original.js`**, **`vercel.json`**, **`netlify.toml`**: Catálogo oficial, despliegue estático (`frontend`) y redirección SPA (`/*` → `/index.html`, `200`).
-- **`test/mock_backend.test.js`**: Suite local de **26 pruebas unitarias** (incluye mocks de Sheets, `DriveApp`, `CacheService`, `LockService`, `MailApp`, `PropertiesService` y `UrlFetchApp` para FCM).
+- **`test/mock_backend.test.js`**: Suite local de **31 pruebas unitarias** (Sheets con `getLastRow`/`setValues`, Drive, Cache, Lock, Mail, Properties, FCM y flujos nuevos de clases).
 
 ---
 
 ## 2. Cambios completados y probados en esta sesión
-- **Notificaciones Push reales con Firebase Cloud Messaging HTTP v1 (`backend/Code.js`, `frontend/index.html`, `frontend/sw.js` `v4`):**
-  - **Backend (`backend/Code.js`):** Hoja automática `DispositivosPush`, endpoints `registrarTokenPush`, `eliminarTokenPush` y `probarPush` (diagnóstico real vía FCM), autenticación OAuth2 RS256 (`obtenerAccesoFCM` leyendo `FCM_SERVICE_ACCOUNT` desde *Propiedades del script*, caché 50 min) y `enviarPushAviso` conectado a `crearAviso` y `registrarAvisoSistema` (con `parsearEnterados` corregido para el `badge`, auto-envío permitido si el remitente se selecciona explícitamente y purga de tokens `UNREGISTERED`).
-  - **Frontend (`frontend/index.html`, `frontend/sw.js` `v4`):** Carga de Firebase App/Messaging compat (`v10.14.1`), `syncFcmPushToken()` con diagnóstico visible y prueba real (`probarPush`) al tocar `#btnToggleNotif`, corrección de `a.id_aviso`/`last.id_autor` en `syncAppBadgeAndNotifs` (`t_seen_av_v2`) para eliminar repeticiones de avisos anteriores, recepción en primer plano (`onMessage`), desvinculación en `btnLogout` y soporte en `sw.js` para payloads FCM v1 `data` + `navigator.setAppBadge()`.
-- **Verificación:** `node --check backend/Code.js`, `node --check frontend/sw.js`, `FRONTEND_JS_OK` y `node test/mock_backend.test.js` (**26/26 OK**).
+- **Carga masiva de temario desde Excel/CSV (`backend/Code.js`, `frontend/index.html`):**
+  - Nuevo endpoint `cargarTemarioMasivo` (permisos titular y adjunto, columnas automáticas `modalidad`, `ciclo`, `bloque`, `orden`, `impartida`, resolución flexible de `Ponente`/`Asesor` y aviso consolidado).
+  - En `frontend/index.html`, `openUploadTemarioMd` incluye descarga de plantilla `.xlsx` y `.csv` de 9 columnas (`Fecha`, `Hora`, `Modalidad`, `Bloque`, `Tema`, `Grado`, `Ponente`, `Asesor`, `Observaciones`), lectura `.xlsx`/CSV/TSV/pegado directo desde Excel, fechas seriales y vista previa antes de cargar (con opción opcional de reemplazar pendientes del mismo ciclo).
+- **Ciclos de residencia marzo–febrero (`backend/Code.js`, `frontend/index.html`):**
+  - `calcularCicloResidencia` asigna `YYYY-(YYYY+1)` de marzo a diciembre y `(YYYY-1)-YYYY` de enero a febrero; `renderCicloBarHtml` y `#selCicloCls` diferencian *Año en curso*, *Próximo ciclo* y *Ciclo anterior* (o *Todos*).
+- **Edición, eliminación y reordenamiento de clases/bloques con avisos (`backend/Code.js`, `frontend/index.html`):**
+  - Botones directos Editar/Eliminar por clase y Mover/Eliminar por bloque para profesor titular y adjunto (`eliminarClasesMasivo`).
+  - `openReordenarClasesMd` + `reordenarClases` permiten mover 1 clase, varias seleccionadas o bloques enteros, insertar nuevas clases recorriendo las fechas siguientes y generar avisos automáticos con cambios (`fecha_anterior → fecha_nueva`) y nuevas clases. `guardarClase` también soporta `insertar_y_recorrer`.
+- **Flujo simplificado de clases matutinas (`backend/Code.js`, `frontend/index.html`):**
+  - Sin asesor, sin plazos de envío/retro, sin intentos ni revisión previa (`enviarPresentacion` y `registrarRetroalimentacion` bloqueados en backend; `subirPresentacion` solo guarda el archivo sin cambiar a `'en revisión'`).
+  - `calificarClase` con `modalidad: 'matutina'` solo registra si se impartió (`concluida` / `Impartida`) o no (`no impartida` / `No impartida`).
+- **Service Worker (`frontend/sw.js`):** Caché actualizado a `tablero-calidad-v5`.
+- **Verificación:** `node --check backend/Code.js`, `node --check frontend/sw.js`, `FRONTEND_JS_OK` (259762 chars), `XLSX_AND_PARSER_OK` (roundtrip `.xlsx` + serial Excel + parser TSV) y `node test/mock_backend.test.js` (**31/31 OK**).
 
 ---
 
 ## 3. Decisiones técnicas, configuraciones o dependencias críticas que no se deben romper
 - **Endpoint activo:** `https://script.google.com/macros/s/AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke/exec` (Deployment ID: `AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke`).
-- **Propiedad secreta en Apps Script:** `FCM_SERVICE_ACCOUNT` (JSON completo de la cuenta de servicio de Firebase `tablero-calidad-issste`). **Nunca** subir este JSON al repositorio.
-- **Payloads FCM v1 `data`-only:** Se envían en `message.data` + `webpush.headers.Urgency = 'high'` para que nuestro `sw.js` (`v4`) controle `showNotification()` + `setAppBadge()` sin duplicar notificaciones y cumpliendo los requisitos de Safari iOS 16.4+.
-- **Service Worker (`frontend/sw.js` `v4`):** Solo cachea `GET` del mismo origen; nunca intercepta `POST` ni llamadas a `script.google.com`.
+- **Ciclos de residencia:** Siempre **marzo–febrero** (`month >= 3` → `Y-(Y+1)`, `month <= 2` → `(Y-1)-Y`).
+- **Columnas dinámicas en `Clases`:** `asegurarColumnasHoja` agrega `modalidad`, `ciclo`, `bloque`, `orden`, `impartida` sin romper filas existentes.
+- **Permisos de clases:** Titular y Adjunto (`ADMIN_ROLES`) comparten control total de edición, eliminación, carga masiva y reordenamiento; residentes solo suben su presentación y evalúan según jerarquía.
+- **Propiedad secreta en Apps Script:** `FCM_SERVICE_ACCOUNT` (nunca subir al repo). Payloads FCM v1 `data`-only para `sw.js` (`v5`).
 - **CORS Apps Script:** Usar siempre `POST` con `Content-Type: text/plain;charset=utf-8` y `redirect: 'follow'`.
-- **Entorno Windows PowerShell 5.1:** Despliegue backend: `clasp.cmd push -f` y `clasp.cmd deploy -i AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke`.
+- **Despliegue backend (PC):** `clasp.cmd push -f` y `clasp.cmd deploy -i AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke`.
 
 ---
 
 ## 4. Siguientes pasos pendientes
-- **Configurar `FCM_SERVICE_ACCOUNT` y desplegar `backend/Code.js` en Apps Script:** Pegar el JSON de cuenta de servicio en *Propiedades del script* y actualizar la implementación de Apps Script (`clasp` desde PC o copiando `backend/Code.js` + gestionar implementación).
-- **Probar Push en Android e iPhone:** Abrir la PWA instalada, tocar la burbuja de perfil → **«🔔 Activar notificaciones»**, cerrar la app y enviar un aviso desde otra cuenta para verificar la alerta en barra y el globito numérico.
-- **Paso a producción de correos:** Desactivar `CORREO_PRUEBAS` (`''`) en `backend/Code.js` cuando concluyan las pruebas.
+- **Desplegar `backend/Code.js` en Apps Script (`clasp` desde PC)** para activar en producción `cargarTemarioMasivo`, `reordenarClases`, `eliminarClasesMasivo`, ciclos Mar–Feb y flujo matutino.
+- **Cargar el Excel oficial del año en curso** desde `Clases → Cargar temario` (o compartirlo en el chat para validarlo/cargarlo).
+- **Configurar `FCM_SERVICE_ACCOUNT` y probar Push** en Android e iPhone si aún está pendiente.
+- **Paso a producción de correos:** Vaciar `CORREO_PRUEBAS` (`''`) en `backend/Code.js` cuando concluyan las pruebas.
 - **Módulos futuros ("Próximamente"):** `Rotaciones`, `Calificaciones` y `Tesis`.

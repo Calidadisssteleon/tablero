@@ -72,6 +72,9 @@ const mockSpreadsheetApp = {
           getLastColumn() {
             return sheetsData[name][0].length;
           },
+          getLastRow() {
+            return sheetsData[name].length;
+          },
           getRange(row, col, numRows = 1, numCols = 1) {
             return {
               getValues() {
@@ -82,6 +85,17 @@ const mockSpreadsheetApp = {
                   sheetsData[name][row - 1].push('');
                 }
                 sheetsData[name][row - 1][col - 1] = val;
+              },
+              setValues(vals) {
+                vals.forEach((rArr, rIdx) => {
+                  const targetRow = row - 1 + rIdx;
+                  while (sheetsData[name].length <= targetRow) sheetsData[name].push([]);
+                  rArr.forEach((val, cIdx) => {
+                    const targetCol = col - 1 + cIdx;
+                    while (sheetsData[name][targetRow].length < targetCol) sheetsData[name][targetRow].push('');
+                    sheetsData[name][targetRow][targetCol] = val;
+                  });
+                });
               }
             };
           },
@@ -985,4 +999,181 @@ if (!resDelTok.ok || !resDelTok.data.eliminado || sheetsData.DispositivosPush.le
 }
 console.log('✓ 26. Notificaciones Push Firebase (FCM HTTP v1), badge y limpieza automática verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (26/26) ---');
+// 27. Ciclos de residencia (marzo–febrero)
+const resBulkCiclos = dispatch('cargarTemarioMasivo', {
+  token: adminToken,
+  clases: [
+    { fecha: '2026-07-10', hora: '13:00', modalidad: 'vespertina', bloque: 'Bloque A', tema: 'Ética médica 2026', grado: 'R1', ponente: 'Ana', asesor: 'Luis' },
+    { fecha: '2027-02-20', hora: '13:00', modalidad: 'vespertina', bloque: 'Bloque A', tema: 'Cierre ciclo feb 2027', grado: 'R1', ponente: 'Ana', asesor: 'Luis' },
+    { fecha: '2027-03-02', hora: '13:00', modalidad: 'vespertina', bloque: 'Bloque B', tema: 'Inicio ciclo mar 2027', grado: 'R1', ponente: 'Ana', asesor: 'Luis' }
+  ],
+  notificar: true
+});
+if (!resBulkCiclos.ok || resBulkCiclos.data.creadas !== 3) {
+  throw new Error('Falló cargarTemarioMasivo para prueba de ciclos: ' + JSON.stringify(resBulkCiclos));
+}
+if (JSON.stringify(resBulkCiclos.data.ciclos) !== JSON.stringify(['2026-2027', '2027-2028'])) {
+  throw new Error('Ciclos calculados incorrectos: ' + JSON.stringify(resBulkCiclos.data.ciclos));
+}
+const dashCic = dispatch('obtenerTablero', { token: adminToken }).data;
+const cJul = dashCic.clases.find(c => c.tema === 'Ética médica 2026');
+const cFeb = dashCic.clases.find(c => c.tema === 'Cierre ciclo feb 2027');
+const cMar = dashCic.clases.find(c => c.tema === 'Inicio ciclo mar 2027');
+if (!cJul || cJul.ciclo !== '2026-2027' || !cFeb || cFeb.ciclo !== '2026-2027' || !cMar || cMar.ciclo !== '2027-2028') {
+  throw new Error('Diferenciación de ciclos Marzo–Febrero incorrecta: ' + JSON.stringify({ cJul, cFeb, cMar }));
+}
+console.log('✓ 27. Ciclos de residencia Marzo–Febrero diferenciados correctamente');
+
+// 28. Permisos de Profesor Adjunto (sin permiso_titular) y Titular vs Residentes para editar/eliminar/cargar/reordenar
+const resAdjCreate = dispatch('crearProfesorAdjunto', {
+  token: adminToken,
+  nombre: 'Dra. Adjunta Prueba',
+  correo: 'adjunta.clases@issste.gob.mx',
+  password: 'Password123',
+  permiso_titular: false
+});
+if (!resAdjCreate.ok) throw new Error('Falló crearProfesorAdjunto: ' + resAdjCreate.error);
+const adjLogin = dispatch('login', { correo: 'adjunta.clases@issste.gob.mx', password: 'Password123' });
+if (!adjLogin.ok) throw new Error('Falló login de adjunta: ' + adjLogin.error);
+const adjToken = adjLogin.data.token;
+
+// Residentes NO deben poder guardar/eliminar/cargar/reordenar
+if (dispatch('guardarClase', { token: anaToken, tema: 'No debe', fecha: '2026-08-10' }).ok) {
+  throw new Error('Residente R1 no debe poder crear clases');
+}
+if (dispatch('eliminarClasesMasivo', { token: anaToken, ids_clases: [cJul.id] }).ok) {
+  throw new Error('Residente R1 no debe poder eliminar clases masivamente');
+}
+// Adjunto SÍ puede editar y crear
+const resAdjEdit = dispatch('guardarClase', {
+  token: adjToken,
+  id_clase: cMar.id,
+  tema: 'Inicio ciclo mar 2027 (Editado por Adjunto)',
+  bloque: 'Bloque B',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2027-03-04',
+  hora: '13:00',
+  id_expone: idAna,
+  id_revisor: idLuis
+});
+if (!resAdjEdit.ok) throw new Error('Profesor adjunto debe poder editar clases: ' + resAdjEdit.error);
+// Adjunto SÍ puede eliminar masivamente
+const resAdjBulkDel = dispatch('eliminarClasesMasivo', { token: adjToken, ids_clases: [cMar.id] });
+if (!resAdjBulkDel.ok || resAdjBulkDel.data.eliminadas !== 1) {
+  throw new Error('Profesor adjunto debe poder eliminar clases: ' + JSON.stringify(resAdjBulkDel));
+}
+console.log('✓ 28. Permisos de Profesor Adjunto y Titular verificados (Residentes bloqueados)');
+
+// 29. Carga masiva mixta (vespertina + matutina), resolución de nombres y aviso consolidado
+const avAntesBulk = sheetsData.Avisos.length;
+const resImportMix = dispatch('cargarTemarioMasivo', {
+  token: adjToken,
+  clases: [
+    { fecha: '2026-09-01', hora: '13:00', modalidad: 'Vespertina', bloque: 'Bloque 1', tema: 'Tema Vesp 1', grado: 'R1', ponente: 'Ana', asesor: 'Luis' },
+    { fecha: '2026-09-08', hora: '13:00', modalidad: 'Vespertina', bloque: 'Bloque 2', tema: 'Tema Vesp 2', grado: 'R2', ponente: 'Luis', asesor: 'Dra. Adjunta Prueba' },
+    { fecha: '2026-09-09', hora: '08:00', modalidad: 'Matutina', bloque: 'Matutinas', tema: 'Tema Matutino 1', grado: 'R1', ponente: 'Ana', asesor: 'Luis' }
+  ],
+  notificar: true
+});
+if (!resImportMix.ok || resImportMix.data.creadas !== 3) {
+  throw new Error('Falló carga masiva mixta: ' + JSON.stringify(resImportMix));
+}
+const dashMix = dispatch('obtenerTablero', { token: adminToken }).data;
+const cV1 = dashMix.clases.find(c => c.tema === 'Tema Vesp 1');
+const cV2 = dashMix.clases.find(c => c.tema === 'Tema Vesp 2');
+const cM1 = dashMix.clases.find(c => c.tema === 'Tema Matutino 1');
+if (!cV1 || cV1.id_expone !== idAna || cV1.id_revisor !== idLuis || cV1.bloque !== 'Bloque 1') {
+  throw new Error('Resolución de nombres o bloque incorrecto en vespertina: ' + JSON.stringify(cV1));
+}
+if (!cM1 || cM1.modalidad !== 'matutina' || cM1.id_revisor !== '' || cM1.limite_envio !== '' || cM1.limite_retro !== '') {
+  throw new Error('Clase matutina debe quedar sin revisor ni plazos de revisión: ' + JSON.stringify(cM1));
+}
+if (sheetsData.Avisos.length <= avAntesBulk) {
+  throw new Error('cargarTemarioMasivo debió generar aviso en Avisos');
+}
+console.log('✓ 29. Carga masiva mixta, resolución de nombres y aviso consolidado verificados');
+
+// 30. Reordenamiento de bloques/clases + inserción con recorrido y avisos automáticos
+const avAntesReord = sheetsData.Avisos.length;
+const resReord = dispatch('reordenarClases', {
+  token: adjToken,
+  motivo: 'Intercambio de bloques',
+  items: [
+    { id_clase: cV2.id, fecha: '2026-09-01', hora: '13:00', bloque: 'Bloque 2' },
+    { es_nueva: true, tema: 'Tema Nuevo Insertado', grado: 'R1', modalidad: 'vespertina', fecha: '2026-09-08', hora: '13:00', bloque: 'Bloque 2', id_expone: idAna, id_revisor: idLuis },
+    { id_clase: cV1.id, fecha: '2026-09-15', hora: '13:00', bloque: 'Bloque 1' }
+  ],
+  notificar: true,
+  notificar_general: true
+});
+if (!resReord.ok || resReord.data.movidas !== 2 || resReord.data.nuevas !== 1) {
+  throw new Error('Resultado de reordenarClases incorrecto: ' + JSON.stringify(resReord));
+}
+const avisosNuevosReord = sheetsData.Avisos.slice(avAntesReord).map(r => r[3] + ' | ' + r[4]).join('\n');
+if (!avisosNuevosReord.includes('→') || !avisosNuevosReord.includes('Tema Nuevo Insertado')) {
+  throw new Error('No se generaron avisos de fechas movidas y nueva clase: ' + avisosNuevosReord);
+}
+// Insertar clase y recorrer siguientes desde guardarClase
+const resInsRec = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Emergente Recorre',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2026-09-01',
+  hora: '13:00',
+  id_expone: idAna,
+  id_revisor: idLuis,
+  insertar_y_recorrer: true
+});
+if (!resInsRec.ok) throw new Error('Falló guardarClase con insertar_y_recorrer: ' + resInsRec.error);
+const dashPostIns = dispatch('obtenerTablero', { token: adminToken }).data;
+const cV2Mov = dashPostIns.clases.find(c => c.id === cV2.id);
+if (!cV2Mov || cV2Mov.fecha !== '2026-09-08') {
+  throw new Error('cV2 debió recorrerse al 2026-09-08 tras insertar en 2026-09-01: ' + JSON.stringify(cV2Mov));
+}
+console.log('✓ 30. Reordenamiento de bloques, inserción con recorrido y avisos automáticos verificados');
+
+// 31. Flujo de clases matutinas (sin revisión previa ni retroalimentación, solo impartida / no impartida)
+if (dispatch('enviarPresentacion', { token: anaToken, id_clase: cM1.id }).ok) {
+  throw new Error('enviarPresentacion debe bloquearse para clases matutinas');
+}
+if (dispatch('registrarRetroalimentacion', { token: adminToken, id_clase: cM1.id, resultado: 'corrección', observaciones: 'No aplica' }).ok) {
+  throw new Error('registrarRetroalimentacion debe bloquearse para clases matutinas');
+}
+const resSubMat = dispatch('subirPresentacion', {
+  token: anaToken,
+  id_clase: cM1.id,
+  url_presentacion: 'https://docs.google.com/presentation/d/MATUTINA_TEST/view',
+  nombre_archivo: 'Matutina.pptx'
+});
+if (!resSubMat.ok || resSubMat.data.estatus !== 'programada') {
+  throw new Error('subirPresentacion en matutina no debe enviarla a "en revisión": ' + JSON.stringify(resSubMat));
+}
+const cM1PostSub = dispatch('obtenerTablero', { token: adminToken }).data.clases.find(c => c.id === cM1.id);
+if (cM1PostSub.intentos !== 0 || cM1PostSub.estatus !== 'programada') {
+  throw new Error('Matutina tras subir presentación debe seguir programada con 0 intentos: ' + JSON.stringify(cM1PostSub));
+}
+const resCalMatNo = dispatch('calificarClase', {
+  token: adjToken,
+  id_clase: cM1.id,
+  modalidad: 'matutina',
+  impartida: 'no',
+  nota: 'Suspendida por contingencia'
+});
+if (!resCalMatNo.ok || resCalMatNo.data.estatus !== 'no impartida' || resCalMatNo.data.calificacion_final !== null) {
+  throw new Error('Matutina no impartida incorrecta: ' + JSON.stringify(resCalMatNo));
+}
+const resCalMatSi = dispatch('calificarClase', {
+  token: adjToken,
+  id_clase: cM1.id,
+  modalidad: 'matutina',
+  impartida: 'sí',
+  nota: 'Impartida en tiempo'
+});
+if (!resCalMatSi.ok || resCalMatSi.data.estatus !== 'concluida' || resCalMatSi.data.nivel_evaluacion !== 'Impartida' || resCalMatSi.data.calificacion_final !== null) {
+  throw new Error('Matutina impartida incorrecta: ' + JSON.stringify(resCalMatSi));
+}
+console.log('✓ 31. Flujo completo de clases matutinas (sin revisión, solo impartida / no impartida) verificado');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (31/31) ---');
