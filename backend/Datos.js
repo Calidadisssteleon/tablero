@@ -2050,3 +2050,1703 @@ const GUARDIAS_DATA = [
     "observaciones": "Rol oficial de guardia"
   }
 ];
+
+const VACACIONES_OFICIALES_DATA = [
+  {
+    "id_vacacion": "VAC01",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_RUBI",
+    "residente": "Dra. Rubi Daniela Sotelo Serna",
+    "grado": "R3",
+    "periodo": 1,
+    "fecha_inicio": "2026-07-06",
+    "fecha_fin": "2026-07-17"
+  },
+  {
+    "id_vacacion": "VAC02",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_RUBI",
+    "residente": "Dra. Rubi Daniela Sotelo Serna",
+    "grado": "R3",
+    "periodo": 2,
+    "fecha_inicio": "2026-12-21",
+    "fecha_fin": "2027-01-01"
+  },
+  {
+    "id_vacacion": "VAC03",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "periodo": 1,
+    "fecha_inicio": "2026-06-01",
+    "fecha_fin": "2026-06-12"
+  },
+  {
+    "id_vacacion": "VAC04",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "periodo": 2,
+    "fecha_inicio": "2026-10-18",
+    "fecha_fin": "2026-10-29"
+  },
+  {
+    "id_vacacion": "VAC05",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "periodo": 1,
+    "fecha_inicio": "2026-07-06",
+    "fecha_fin": "2026-07-17"
+  },
+  {
+    "id_vacacion": "VAC06",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "periodo": 2,
+    "fecha_inicio": "2026-12-01",
+    "fecha_fin": "2026-12-15"
+  },
+  {
+    "id_vacacion": "VAC07",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "periodo": 1,
+    "fecha_inicio": "2026-05-04",
+    "fecha_fin": "2026-05-15"
+  },
+  {
+    "id_vacacion": "VAC08",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "periodo": 2,
+    "fecha_inicio": "2026-10-26",
+    "fecha_fin": "2026-11-06"
+  },
+  {
+    "id_vacacion": "VAC09",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_FERNANDO",
+    "residente": "Dr. Fernando Manuel Hernández Ortiz",
+    "grado": "R1",
+    "periodo": 1,
+    "fecha_inicio": "2026-07-20",
+    "fecha_fin": "2026-07-31"
+  },
+  {
+    "id_vacacion": "VAC10",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_FERNANDO",
+    "residente": "Dr. Fernando Manuel Hernández Ortiz",
+    "grado": "R1",
+    "periodo": 2,
+    "fecha_inicio": "2026-11-30",
+    "fecha_fin": "2026-12-11"
+  },
+  {
+    "id_vacacion": "VAC11",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_JOSE",
+    "residente": "Dr. José Antonio Ayala Uribe",
+    "grado": "R1",
+    "periodo": 1,
+    "fecha_inicio": "2026-07-20",
+    "fecha_fin": "2026-07-31"
+  },
+  {
+    "id_vacacion": "VAC12",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_JOSE",
+    "residente": "Dr. José Antonio Ayala Uribe",
+    "grado": "R1",
+    "periodo": 2,
+    "fecha_inicio": "2026-11-30",
+    "fecha_fin": "2026-12-11"
+  }
+];
+
+const ROTACIONES_OFICIALES_DATA = [
+  {
+    "id_rotacion": "ROT01",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_RUBI",
+    "residente": "Dra. Rubi Daniela Sotelo Serna",
+    "grado": "R3",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Urgencias",
+    "fecha_inicio": "2026-03-01",
+    "fecha_fin": "2026-04-30",
+    "meses": [
+      "2026-03",
+      "2026-04"
+    ],
+    "adscrito": "Dr. Ordoñez"
+  },
+  {
+    "id_rotacion": "ROT02",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_RUBI",
+    "residente": "Dra. Rubi Daniela Sotelo Serna",
+    "grado": "R3",
+    "tipo": "externa",
+    "hospital": "Secretaría de Salud de Querétaro (SESEQ)",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-05-01",
+    "fecha_fin": "2026-06-30",
+    "meses": [
+      "2026-05",
+      "2026-06"
+    ],
+    "adscrito": "Dr. Luque"
+  },
+  {
+    "id_rotacion": "ROT03",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_RUBI",
+    "residente": "Dra. Rubi Daniela Sotelo Serna",
+    "grado": "R3",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Recursos Humanos",
+    "fecha_inicio": "2026-07-01",
+    "fecha_fin": "2026-08-31",
+    "meses": [
+      "2026-07",
+      "2026-08"
+    ],
+    "adscrito": "Ing. Cárdenas"
+  },
+  {
+    "id_rotacion": "ROT04",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_RUBI",
+    "residente": "Dra. Rubi Daniela Sotelo Serna",
+    "grado": "R3",
+    "tipo": "externa",
+    "hospital": "Hospital Español CDMX",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-09-01",
+    "fecha_fin": "2026-10-31",
+    "meses": [
+      "2026-09",
+      "2026-10"
+    ],
+    "adscrito": "Dr. Puppo"
+  },
+  {
+    "id_rotacion": "ROT05",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_RUBI",
+    "residente": "Dra. Rubi Daniela Sotelo Serna",
+    "grado": "R3",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Servicios Generales",
+    "fecha_inicio": "2026-11-01",
+    "fecha_fin": "2026-12-31",
+    "meses": [
+      "2026-11",
+      "2026-12"
+    ],
+    "adscrito": "Lic. Aviña"
+  },
+  {
+    "id_rotacion": "ROT06",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_RUBI",
+    "residente": "Dra. Rubi Daniela Sotelo Serna",
+    "grado": "R3",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Calidad",
+    "fecha_inicio": "2027-01-01",
+    "fecha_fin": "2027-02-28",
+    "meses": [
+      "2027-01",
+      "2027-02"
+    ],
+    "adscrito": "Dra. Luz Mariana Martínez Ramírez"
+  },
+  {
+    "id_rotacion": "ROT07",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-03-01",
+    "fecha_fin": "2026-04-30",
+    "meses": [
+      "2026-03",
+      "2026-04"
+    ],
+    "adscrito": "Dra. Luz Mariana Martínez Ramírez"
+  },
+  {
+    "id_rotacion": "ROT08",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Servicios Generales",
+    "fecha_inicio": "2026-05-01",
+    "fecha_fin": "2026-06-30",
+    "meses": [
+      "2026-05",
+      "2026-06"
+    ],
+    "adscrito": "Lic. Aviña"
+  },
+  {
+    "id_rotacion": "ROT09",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "tipo": "externa",
+    "hospital": "Secretaría de Salud de Querétaro (SESEQ)",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-07-01",
+    "fecha_fin": "2026-08-31",
+    "meses": [
+      "2026-07",
+      "2026-08"
+    ],
+    "adscrito": "Dr. Luque"
+  },
+  {
+    "id_rotacion": "ROT10",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "tipo": "externa",
+    "hospital": "Hospital General de San Juan del Río",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-09-01",
+    "fecha_fin": "2026-09-30",
+    "meses": [
+      "2026-09"
+    ],
+    "adscrito": "Dr. Ramírez"
+  },
+  {
+    "id_rotacion": "ROT11",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Urgencias",
+    "fecha_inicio": "2026-10-01",
+    "fecha_fin": "2026-10-31",
+    "meses": [
+      "2026-10"
+    ],
+    "adscrito": "Dr. Ordoñez"
+  },
+  {
+    "id_rotacion": "ROT12",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "tipo": "externa",
+    "hospital": "Hospital Español CDMX",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-11-01",
+    "fecha_fin": "2026-12-31",
+    "meses": [
+      "2026-11",
+      "2026-12"
+    ],
+    "adscrito": "Dr. Puppo"
+  },
+  {
+    "id_rotacion": "ROT13",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R3_ANDREA",
+    "residente": "Dra. Andrea Guadalupe Méndez Rodríguez",
+    "grado": "R3",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Calidad",
+    "fecha_inicio": "2027-01-01",
+    "fecha_fin": "2027-02-28",
+    "meses": [
+      "2027-01",
+      "2027-02"
+    ],
+    "adscrito": "Dra. Luz Mariana Martínez Ramírez"
+  },
+  {
+    "id_rotacion": "ROT14",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Oncología",
+    "fecha_inicio": "2026-03-01",
+    "fecha_fin": "2026-04-30",
+    "meses": [
+      "2026-03",
+      "2026-04"
+    ],
+    "adscrito": "HR/HAE León"
+  },
+  {
+    "id_rotacion": "ROT15",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "tipo": "externa",
+    "hospital": "Hospital Regional de Alta Especialidad del Bajío (HRAEB)",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-05-01",
+    "fecha_fin": "2026-06-30",
+    "meses": [
+      "2026-05",
+      "2026-06"
+    ],
+    "adscrito": "Dra. Ayala"
+  },
+  {
+    "id_rotacion": "ROT16",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Enseñanza",
+    "fecha_inicio": "2026-07-01",
+    "fecha_fin": "2026-08-31",
+    "meses": [
+      "2026-07",
+      "2026-08"
+    ],
+    "adscrito": "Dr. Osvaldo Rafael Ramírez Ibarra"
+  },
+  {
+    "id_rotacion": "ROT17",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Coordinación de Calidad",
+    "fecha_inicio": "2026-09-01",
+    "fecha_fin": "2026-09-30",
+    "meses": [
+      "2026-09"
+    ],
+    "adscrito": "Dra. Luz Mariana Martínez Ramírez"
+  },
+  {
+    "id_rotacion": "ROT18",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "tipo": "externa",
+    "hospital": "CAISAME León",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-10-01",
+    "fecha_fin": "2026-11-30",
+    "meses": [
+      "2026-10",
+      "2026-11"
+    ],
+    "adscrito": "Dr. Juárez"
+  },
+  {
+    "id_rotacion": "ROT19",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Ginecología",
+    "fecha_inicio": "2026-12-01",
+    "fecha_fin": "2027-01-31",
+    "meses": [
+      "2026-12",
+      "2027-01"
+    ],
+    "adscrito": "Dr. Zaragoza"
+  },
+  {
+    "id_rotacion": "ROT20",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_MONSERRAT",
+    "residente": "Dra. Monserrat García Vega",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Medicina Interna",
+    "fecha_inicio": "2027-02-01",
+    "fecha_fin": "2027-02-28",
+    "meses": [
+      "2027-02"
+    ],
+    "adscrito": "Dr. González"
+  },
+  {
+    "id_rotacion": "ROT21",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Fisioterapia",
+    "fecha_inicio": "2026-03-01",
+    "fecha_fin": "2026-04-30",
+    "meses": [
+      "2026-03",
+      "2026-04"
+    ],
+    "adscrito": "HR/HAE León"
+  },
+  {
+    "id_rotacion": "ROT22",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Coordinación de Calidad",
+    "fecha_inicio": "2026-05-01",
+    "fecha_fin": "2026-06-30",
+    "meses": [
+      "2026-05",
+      "2026-06"
+    ],
+    "adscrito": "Dra. Luz Mariana Martínez Ramírez"
+  },
+  {
+    "id_rotacion": "ROT23",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Enseñanza",
+    "fecha_inicio": "2026-07-01",
+    "fecha_fin": "2026-07-31",
+    "meses": [
+      "2026-07"
+    ],
+    "adscrito": "Dr. Osvaldo Rafael Ramírez Ibarra"
+  },
+  {
+    "id_rotacion": "ROT24",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "tipo": "externa",
+    "hospital": "Hospital Regional de Alta Especialidad del Bajío (HRAEB)",
+    "servicio": "Calidad",
+    "fecha_inicio": "2026-08-01",
+    "fecha_fin": "2026-09-30",
+    "meses": [
+      "2026-08",
+      "2026-09"
+    ],
+    "adscrito": "Dra. Ayala"
+  },
+  {
+    "id_rotacion": "ROT25",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Pediatría",
+    "fecha_inicio": "2026-10-01",
+    "fecha_fin": "2026-11-30",
+    "meses": [
+      "2026-10",
+      "2026-11"
+    ],
+    "adscrito": "Dra. Arceo"
+  },
+  {
+    "id_rotacion": "ROT26",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Ginecología",
+    "fecha_inicio": "2026-12-01",
+    "fecha_fin": "2026-12-31",
+    "meses": [
+      "2026-12"
+    ],
+    "adscrito": "Dr. Zaragoza"
+  },
+  {
+    "id_rotacion": "ROT27",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R2_LUZMARIEL",
+    "residente": "Dra. Luzmariel Terrones",
+    "grado": "R2",
+    "tipo": "externa",
+    "hospital": "CAISAME León",
+    "servicio": "Calidad",
+    "fecha_inicio": "2027-01-01",
+    "fecha_fin": "2027-02-28",
+    "meses": [
+      "2027-01",
+      "2027-02"
+    ],
+    "adscrito": "Dr. Juárez"
+  },
+  {
+    "id_rotacion": "ROT28",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_FERNANDO",
+    "residente": "Dr. Fernando Manuel Hernández Ortiz",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Planeación",
+    "fecha_inicio": "2026-03-01",
+    "fecha_fin": "2026-04-30",
+    "meses": [
+      "2026-03",
+      "2026-04"
+    ],
+    "adscrito": "Dr. Sánchez"
+  },
+  {
+    "id_rotacion": "ROT29",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_FERNANDO",
+    "residente": "Dr. Fernando Manuel Hernández Ortiz",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Atención al Derechohabiente (ADH)",
+    "fecha_inicio": "2026-05-01",
+    "fecha_fin": "2026-06-30",
+    "meses": [
+      "2026-05",
+      "2026-06"
+    ],
+    "adscrito": "Dra. Rodríguez"
+  },
+  {
+    "id_rotacion": "ROT30",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_FERNANDO",
+    "residente": "Dr. Fernando Manuel Hernández Ortiz",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Urgencias",
+    "fecha_inicio": "2026-07-01",
+    "fecha_fin": "2026-08-31",
+    "meses": [
+      "2026-07",
+      "2026-08"
+    ],
+    "adscrito": "Dr. Ordoñez"
+  },
+  {
+    "id_rotacion": "ROT31",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_FERNANDO",
+    "residente": "Dr. Fernando Manuel Hernández Ortiz",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "SAME",
+    "fecha_inicio": "2026-09-01",
+    "fecha_fin": "2026-10-31",
+    "meses": [
+      "2026-09",
+      "2026-10"
+    ],
+    "adscrito": "Ing. José David Zárate Virgen"
+  },
+  {
+    "id_rotacion": "ROT32",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_FERNANDO",
+    "residente": "Dr. Fernando Manuel Hernández Ortiz",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Enfermería",
+    "fecha_inicio": "2026-11-01",
+    "fecha_fin": "2026-12-31",
+    "meses": [
+      "2026-11",
+      "2026-12"
+    ],
+    "adscrito": "Lic. Torres"
+  },
+  {
+    "id_rotacion": "ROT33",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_FERNANDO",
+    "residente": "Dr. Fernando Manuel Hernández Ortiz",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Cirugía",
+    "fecha_inicio": "2027-01-01",
+    "fecha_fin": "2027-02-28",
+    "meses": [
+      "2027-01",
+      "2027-02"
+    ],
+    "adscrito": "HR/HAE León"
+  },
+  {
+    "id_rotacion": "ROT34",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_JOSE",
+    "residente": "Dr. José Antonio Ayala Uribe",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Atención al Derechohabiente (ADH)",
+    "fecha_inicio": "2026-03-01",
+    "fecha_fin": "2026-04-30",
+    "meses": [
+      "2026-03",
+      "2026-04"
+    ],
+    "adscrito": "Dra. Rodríguez"
+  },
+  {
+    "id_rotacion": "ROT35",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_JOSE",
+    "residente": "Dr. José Antonio Ayala Uribe",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Planeación",
+    "fecha_inicio": "2026-05-01",
+    "fecha_fin": "2026-06-30",
+    "meses": [
+      "2026-05",
+      "2026-06"
+    ],
+    "adscrito": "Dr. Sánchez"
+  },
+  {
+    "id_rotacion": "ROT36",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_JOSE",
+    "residente": "Dr. José Antonio Ayala Uribe",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "SAME",
+    "fecha_inicio": "2026-07-01",
+    "fecha_fin": "2026-08-31",
+    "meses": [
+      "2026-07",
+      "2026-08"
+    ],
+    "adscrito": "Ing. José David Zárate Virgen"
+  },
+  {
+    "id_rotacion": "ROT37",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_JOSE",
+    "residente": "Dr. José Antonio Ayala Uribe",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Urgencias",
+    "fecha_inicio": "2026-09-01",
+    "fecha_fin": "2026-10-31",
+    "meses": [
+      "2026-09",
+      "2026-10"
+    ],
+    "adscrito": "Dr. Ordoñez"
+  },
+  {
+    "id_rotacion": "ROT38",
+    "ciclo": "2026-2027",
+    "id_usuario": "U_R1_JOSE",
+    "residente": "Dr. José Antonio Ayala Uribe",
+    "grado": "R1",
+    "tipo": "intrahospitalaria",
+    "hospital": "HR/HAE León",
+    "servicio": "Cirugía",
+    "fecha_inicio": "2026-11-01",
+    "fecha_fin": "2027-02-28",
+    "meses": [
+      "2026-11",
+      "2026-12",
+      "2027-01",
+      "2027-02"
+    ],
+    "adscrito": "HR/HAE León"
+  }
+];
+
+const PROGRAMA_OPERATIVO_DATA = {
+  "ciclo": "2026-2027",
+  "fecha_inicio": "2026-03-01",
+  "fecha_fin": "2027-02-28",
+  "sede": "Hospital HR/HAE León",
+  "aval": "Universidad de Guanajuato",
+  "profesor_titular": "Dra. Luz Mariana Martínez Ramírez",
+  "profesores_adjuntos": [
+    "Ing. José David Zárate Virgen",
+    "MGCES. Gabriela Álvarez Sánchez"
+  ],
+  "profesores_colaboradores": [
+    "Dr. Enrique Vázquez Cantero",
+    "Dra. Tania Gómez Lara",
+    "Dr. Nayar Ruiz Contreras",
+    "Dr. Luis Alberto Raygadas Rivera",
+    "Dr. Gustavo Iván Bueno Ríos"
+  ],
+  "clases": [
+    {
+      "grado": "R1",
+      "bloque": "Ética",
+      "tema": "Contexto Histórico",
+      "mes_proyectado": "2026-03",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Ética",
+      "tema": "Deontología Médica",
+      "mes_proyectado": "2026-03",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Ética",
+      "tema": "Códigos de ética",
+      "mes_proyectado": "2026-03",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Ética",
+      "tema": "Derechos Humanos",
+      "mes_proyectado": "2026-04",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Ética",
+      "tema": "Comités de ética e investigación",
+      "mes_proyectado": "2026-04",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Ética",
+      "tema": "Ética organizacional",
+      "mes_proyectado": "2026-04",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Ética",
+      "tema": "Asesoría ética",
+      "mes_proyectado": "2026-04",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Comunicación Efectiva",
+      "tema": "Liderazgo",
+      "mes_proyectado": "2026-05",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-05"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Comunicación Efectiva",
+      "tema": "Comunicación",
+      "mes_proyectado": "2026-05",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-05"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Comunicación Efectiva",
+      "tema": "Negociación",
+      "mes_proyectado": "2026-05",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-05"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Comunicación Efectiva",
+      "tema": "Manejo de conflictos",
+      "mes_proyectado": "2026-05",
+      "trimestre": "T1",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-05"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Cuidados al final de la vida",
+      "tema": "Tanatología",
+      "mes_proyectado": "2026-06",
+      "trimestre": "T2",
+      "coordinador": "Dr. Nayar Ruiz Contreras",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-06"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Cuidados al final de la vida",
+      "tema": "Marco legal de la eutanasia y otros conceptos",
+      "mes_proyectado": "2026-06",
+      "trimestre": "T2",
+      "coordinador": "Dr. Nayar Ruiz Contreras",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-06"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Planeación",
+      "tema": "Funciones de los administradores introducción y Planeación",
+      "mes_proyectado": "2026-06",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Planeación",
+      "tema": "Conceptos de planeación",
+      "mes_proyectado": "2026-06",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Planeación",
+      "tema": "Planeación estratégica",
+      "mes_proyectado": "2026-06",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Planeación",
+      "tema": "Diagrama de Pert, gantt y Ruta crítica",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Planeación",
+      "tema": "Marketing en administración",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Organización",
+      "tema": "Organización",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Organización",
+      "tema": "Estructura organizacional, proceso de organizar y tipos de organización",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Organización",
+      "tema": "Niveles organizacionales y gestión administrativa, enfoque situacional, el espíritu emprendedor e intraemprendedor y reingeniería de la organización",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Organización",
+      "tema": "Departamentalización",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Organización",
+      "tema": "Autoridad y poder",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Organización",
+      "tema": "Relación entre planear y organizar, necesidad de reajuste, organigramas, tipos como construir un organigrama",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Integración del personal",
+      "tema": "Integración del personal",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Función de dirección, definición, factores, ciclo del empleado, líder inspirador, dignidad personal e importancia",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Motivación, teorías de motivación, factores claves para la motivación, pirámide de maslow, relación con el trabajo, otras teorías de la motivación y modelos de motivación",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Personalidades individuales, técnicas especiales de motivación, enriquecimiento del puesto",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Liderazgo en Dirección, tipos, cuadrícula gerencial ¿Cómo se lleva en una organización?",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Comités, equipos y toma grupal de decisiones",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Coaching, conceptos",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Coaching tipos: Rapport, articular ideas, creencias y valores, etc.",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Dirección Estratégica",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Dirección",
+      "tema": "Reuniones efectivas",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Control",
+      "tema": "Introducción de Control, Dupont, proceso de control básico, analítica de negocios. (Tipos de Control)",
+      "mes_proyectado": "2026-09",
+      "trimestre": "T3",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Control",
+      "tema": "Puntos de control clave, control como sistema de realimentación, información y control en tiempo real",
+      "mes_proyectado": "2026-09",
+      "trimestre": "T3",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Control",
+      "tema": "Requisitos del sistema de corrección anticipativa, sistemas Push y Pull, Control de desempeño general y control de pérdidas y ganancias",
+      "mes_proyectado": "2026-09",
+      "trimestre": "T3",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Control",
+      "tema": "Requisitos de los controles efectivos",
+      "mes_proyectado": "2026-09",
+      "trimestre": "T3",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Control",
+      "tema": "Presupuesto y cuadro de mando integral",
+      "mes_proyectado": "2026-10",
+      "trimestre": "T3",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Control",
+      "tema": "Uso de nuevas tecnologías: Sistemas de información y gestión, tecnologías de la información, motores de la innovación.",
+      "mes_proyectado": "2026-10",
+      "trimestre": "T3",
+      "coordinador": "Ing. David Zárate Virgen",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Control",
+      "tema": "Garantizar la accesibilidad del conocimiento, principios de visualización.",
+      "mes_proyectado": "2026-10",
+      "trimestre": "T3",
+      "coordinador": "Ing. David Zárate Virgen",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Control",
+      "tema": "Administrar por números, modelo de toma de decisiones basado en datos, uso de las computadoras en el manejo de la información y sistema de inteligencia artificial.",
+      "mes_proyectado": "2026-10",
+      "trimestre": "T3",
+      "coordinador": "Ing. David Zárate Virgen",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Calidad",
+      "tema": "Introducción de calidad, definición de calidad, definición de modelos de calidad y definición de sistemas de gestión de calidad. Resumen",
+      "mes_proyectado": "2026-11",
+      "trimestre": "T3",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Calidad",
+      "tema": "Modelo Europeo",
+      "mes_proyectado": "2026-11",
+      "trimestre": "T3",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Calidad",
+      "tema": "Hoshin Kanri",
+      "mes_proyectado": "2026-12",
+      "trimestre": "T4",
+      "coordinador": "Dra. Tania Gómez Lara",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Calidad",
+      "tema": "Modelo Canadiense.",
+      "mes_proyectado": "2026-12",
+      "trimestre": "T4",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Calidad",
+      "tema": "Premio Deming.",
+      "mes_proyectado": "2027-01",
+      "trimestre": "T4",
+      "coordinador": "Dra. Luz Mariana Martínez Ramírez",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Calidad",
+      "tema": "Modelos mexicanos",
+      "mes_proyectado": "2027-01",
+      "trimestre": "T4",
+      "coordinador": "Dra. Tania Gómez Lara",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    },
+    {
+      "grado": "R1",
+      "bloque": "Calidad",
+      "tema": "Herramientas Estadísticas de Calidad.",
+      "mes_proyectado": "2027-02",
+      "trimestre": "T4",
+      "coordinador": "Dr. Enrique Vázquez Cantero",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Profesionalismo Médico",
+      "tema": "Ética y profesionalismo.",
+      "mes_proyectado": "2026-03",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Profesionalismo Médico",
+      "tema": "Aspectos legales del profesionalismo.",
+      "mes_proyectado": "2026-03",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Profesionalismo Médico",
+      "tema": "El profesional de la medicina y la industria farmacéutica.",
+      "mes_proyectado": "2026-03",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Profesionalismo Médico",
+      "tema": "El profesional reflexivo",
+      "mes_proyectado": "2026-04",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Profesionalismo Médico",
+      "tema": "Estrategias para enseñar y modelar el profesionalismo.",
+      "mes_proyectado": "2026-04",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Profesionalismo Médico",
+      "tema": "Evaluación del profesionalismo: Autoevaluación, evaluación por pares, evaluación por pacientes, evaluación de 360 grados, observación",
+      "mes_proyectado": "2026-04",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-04"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Concepto de educación en ciencias de la salud",
+      "mes_proyectado": "2026-05",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Competencias y habilidades para la educación",
+      "mes_proyectado": "2026-05",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Comunicación asertiva",
+      "mes_proyectado": "2026-05",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Educación a profesionales de la salud",
+      "mes_proyectado": "2026-06",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Educación a paciente",
+      "mes_proyectado": "2026-06",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Educación a grupos sociales",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Herramientas para la evaluación de la enseñanza",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Tecnologías de informática en salud",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Educación",
+      "tema": "Evaluación del desempeño clínico",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Gestión de Calidad en Unidades de Atención Clínica",
+      "tema": "Seguridad del paciente",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Gestión de Calidad en Unidades de Atención Clínica",
+      "tema": "Teoría organizacional",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Gestión de Calidad en Unidades de Atención Clínica",
+      "tema": "Análisis y gestión de riesgos",
+      "mes_proyectado": "2026-08",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-08"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Dimensiones de la Calidad",
+      "tema": "Seguridad",
+      "mes_proyectado": "2026-09",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Dimensiones de la Calidad",
+      "tema": "Efectividad",
+      "mes_proyectado": "2026-09",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Dimensiones de la Calidad",
+      "tema": "Centrada en el paciente",
+      "mes_proyectado": "2026-09",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Dimensiones de la Calidad",
+      "tema": "Oportunidad",
+      "mes_proyectado": "2026-10",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Dimensiones de la Calidad",
+      "tema": "Eficiencia",
+      "mes_proyectado": "2026-10",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Dimensiones de la Calidad",
+      "tema": "Equidad",
+      "mes_proyectado": "2026-10",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-10"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Epidemiología clínica",
+      "tema": "Aplicación de herramientas estadísticas de calidad en la gestión clínica",
+      "mes_proyectado": "2026-11",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-11"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Teoría organizacional",
+      "tema": "Contexto general de las instituciones de atención clínica",
+      "mes_proyectado": "2026-11",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-11"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Identificación y gestión de Riesgos laborales",
+      "tema": "Identificación y gestión de Riesgos de infraestructura",
+      "mes_proyectado": "2026-12",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-12"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Mejora de procesos (Metodología)",
+      "tema": "Toma de decisiones basados en evidencia",
+      "mes_proyectado": "2026-12",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-12"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Sistemas de salud en México",
+      "tema": "Legislación vigente",
+      "mes_proyectado": "2026-12",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-12"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Sistemas de salud en México",
+      "tema": "Políticas públicas",
+      "mes_proyectado": "2026-12",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-12"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Evaluación de la Calidad en la atención",
+      "tema": "Mejora continua",
+      "mes_proyectado": "2027-01",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-01"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Evaluación de la Calidad en la atención",
+      "tema": "Medicina Basada en evidencia",
+      "mes_proyectado": "2027-01",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-01"
+    },
+    {
+      "grado": "R2",
+      "bloque": "Fármaco-Economía",
+      "tema": "Fármaco-Economía",
+      "mes_proyectado": "2027-02",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Gestión de Calidad en Unidades de Atención Clínica II",
+      "tema": "Administración de Proyectos",
+      "mes_proyectado": "2026-03",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-05"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Gestión de Calidad en Unidades de Atención Clínica II",
+      "tema": "Aplicación de métodos estadísticos para el control y la mejora",
+      "mes_proyectado": "2026-04",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-05"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Gestión de Calidad en Unidades de Atención Clínica II",
+      "tema": "Aseguramiento de la calidad",
+      "mes_proyectado": "2026-05",
+      "trimestre": "T1",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-05"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Dirección de operaciones",
+      "tema": "Dirección Médica",
+      "mes_proyectado": "2026-06",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Dirección de operaciones",
+      "tema": "Administración de operaciones",
+      "mes_proyectado": "2026-07",
+      "trimestre": "T2",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2026-07"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Diseño de objetivos estratégicos",
+      "tema": "Elaboración de planes alternativos",
+      "mes_proyectado": "2026-10",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-01"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Diseño de objetivos estratégicos",
+      "tema": "Estrategias y líneas de acción",
+      "mes_proyectado": "2026-11",
+      "trimestre": "T3",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-01"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Diseño de objetivos estratégicos",
+      "tema": "Monitoreo y control",
+      "mes_proyectado": "2027-01",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-01"
+    },
+    {
+      "grado": "R3",
+      "bloque": "Finanzas",
+      "tema": "Finanzas",
+      "mes_proyectado": "2027-02",
+      "trimestre": "T4",
+      "coordinador": "",
+      "duracion_estimada": "1 semana",
+      "mes_limite_unidad": "2027-02"
+    }
+  ]
+};

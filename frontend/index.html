@@ -817,6 +817,32 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .imp-cols-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin:8px 0}
 .imp-col-chip{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px}
 .imp-col-chip b{color:var(--title);display:block}
+/* ═══ PROGRAMA OPERATIVO, UNIDADES DIDÁCTICAS Y CANDADOS DE DISPONIBILIDAD ═══ */
+.dt-box.proy{background:var(--chip);color:var(--title);border:1.5px dashed var(--gold)}
+.dt-box.proy span{color:var(--mut);font-size:9.5px}
+.cls-filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cls-pills{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.cls-pills button{
+  border:1px solid var(--line);background:var(--card);color:var(--mut);
+  border-radius:99px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;transition:.14s;
+}
+.cls-pills button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.disp-box{margin-top:10px;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--chip);font-size:12.5px}
+.disp-box.lock{border-color:#DC2626;background:rgba(220,38,38,.08)}
+.disp-box.warn{border-color:#D97706;background:rgba(217,119,6,.08)}
+.disp-box.ok{border-color:#15803D;background:rgba(21,128,61,.06)}
+.disp-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.disp-chip{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--card)}
+.disp-chip.in{border-color:#86EFAC;color:#166534;background:#F0FDF4}
+.disp-chip.out{border-color:#FDBA74;color:#9A3412;background:#FFF7ED}
+.disp-chip.vac{border-color:#FCA5A5;color:#991B1B;background:#FEF2F2}
+.po-card{
+  border:1.5px solid var(--gold);background:rgba(212,166,58,.08);
+  border-radius:14px;padding:13px 14px;margin-bottom:14px;
+}
+.po-card h4{margin:0 0 4px;font-size:14px;color:var(--title)}
+.po-card p{margin:0 0 10px;font-size:12px;color:var(--mut)}
+.po-chks{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 @media(max-width:640px){
   .mat-opt-grid{grid-template-columns:1fr}
   .reord-row{grid-template-columns:auto 24px minmax(0,1fr)}
@@ -1122,6 +1148,9 @@ let view='inicio';
 let viewState={};
 let clsFilt='prox';
 let clsCiclo='';
+let clsGrado='todos';
+let clsTrim='todos';
+let clsAgrup='unidades';
 let calY=new Date().getFullYear(),calM=new Date().getMonth();
 let calSel=null;
 let guardFilter='mes'; // 'mes' | 'por_calificar'
@@ -1331,6 +1360,9 @@ function getSnapshot(){
     avMobileOpen,
     clsFilt,
     clsCiclo,
+    clsGrado,
+    clsTrim,
+    clsAgrup,
     temTab,
     temGrado,
     temQuery,
@@ -1364,6 +1396,9 @@ function applySnapshot(snap){
   clsFilt=snap.clsFilt||'prox';
   if(snap.clsCiclo) clsCiclo=snap.clsCiclo;
   else if(!clsCiclo) clsCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  clsGrado=snap.clsGrado||'todos';
+  clsTrim=snap.clsTrim||'todos';
+  clsAgrup=snap.clsAgrup||'unidades';
   temTab=snap.temTab||'resumen';
   temGrado=snap.temGrado||'R1';
   temQuery=snap.temQuery||'';
@@ -1402,6 +1437,9 @@ function nav(nextView,opts={}){
   view=nextView;
   if(opts.clsFilt!==undefined) clsFilt=opts.clsFilt;
   if(opts.clsCiclo!==undefined) clsCiclo=opts.clsCiclo;
+  if(opts.clsGrado!==undefined) clsGrado=opts.clsGrado;
+  if(opts.clsTrim!==undefined) clsTrim=opts.clsTrim;
+  if(opts.clsAgrup!==undefined) clsAgrup=opts.clsAgrup;
   if(opts.guardFilter!==undefined) guardFilter=opts.guardFilter;
   if(opts.temTab!==undefined) temTab=opts.temTab;
   if(opts.expTab!==undefined) expTab=opts.expTab;
@@ -2150,13 +2188,163 @@ function obtenerCiclosDisponibles(){
   });
   return Array.from(set).filter(Boolean).sort();
 }
+const TRIM_LABELS={
+  T1:'1° Trim (Mar–May)',
+  T2:'2° Trim (Jun–Ago)',
+  T3:'3° Trim (Sep–Nov)',
+  T4:'4° Trim (Dic–Feb)'
+};
+function fMesProy(ym){
+  const m=String(ym||'').match(/^(\d{4})-(\d{2})/);
+  if(!m) return 'Fecha por definir';
+  const idx=Number(m[2])-1;
+  return `${MESL[idx]||m[2]} ${m[1]}`;
+}
+function fMesCorto(ym){
+  const m=String(ym||'').match(/^(\d{4})-(\d{2})/);
+  if(!m) return 'S/F';
+  const idx=Number(m[2])-1;
+  return `${(MES[idx]||m[2]).toUpperCase()} ${m[1].slice(2)}`;
+}
+function ultimoDiaMesFront(ym){
+  const m=String(ym||'').match(/^(\d{4})-(\d{2})$/);
+  if(!m) return '';
+  const d=new Date(Number(m[1]),Number(m[2]),0).getDate();
+  return `${m[1]}-${m[2]}-${String(d).padStart(2,'0')}`;
+}
+function calcularTrimFront(fechaOMes){
+  const m=String(fechaOMes||'').match(/^(\d{4})-(\d{2})/);
+  if(!m) return '';
+  const mo=Number(m[2]);
+  if(mo>=3&&mo<=5) return 'T1';
+  if(mo>=6&&mo<=8) return 'T2';
+  if(mo>=9&&mo<=11) return 'T3';
+  return 'T4';
+}
+function mesesDelCiclo(ciclo){
+  const [y1s]=String(ciclo||cicloEnCurso()).split('-');
+  const y1=Number(y1s)||2026;
+  const out=[];
+  for(let i=0;i<12;i++){
+    const mo=((2+i)%12)+1;
+    const yr=mo>=3?y1:(y1+1);
+    const ym=`${yr}-${String(mo).padStart(2,'0')}`;
+    out.push({ym,label:`${MESL[mo-1]} ${yr}`,trim:calcularTrimFront(ym)});
+  }
+  return out;
+}
+function evaluarDisponibilidadFront(cfg){
+  const bloqueos=[],advertencias=[],detalleGrado=[];
+  if(!D) return{bloqueos,advertencias,detalleGrado};
+  const usuarios=D.usuarios||[];
+  const rotaciones=(D.rotaciones&&D.rotaciones.length)?D.rotaciones:((window.TEMARIO_ORIGINAL&&window.TEMARIO_ORIGINAL.programaOperativo&&window.TEMARIO_ORIGINAL.programaOperativo.rotaciones)||[]);
+  const vacaciones=(D.vacaciones_oficiales&&D.vacaciones_oficiales.length)?D.vacaciones_oficiales:((window.TEMARIO_ORIGINAL&&window.TEMARIO_ORIGINAL.programaOperativo&&window.TEMARIO_ORIGINAL.programaOperativo.vacaciones)||[]);
+  const ausencias=D.ausencias_programadas||(D.solicitudes||[]);
+  const normId=(entry)=>{
+    if(usuarios.some(u=>u.id===entry.id_usuario)) return entry.id_usuario;
+    const found=typeof resolverUsuarioLocal==='function'?resolverUsuarioLocal(entry.residente||''):null;
+    return found?found.id:entry.id_usuario;
+  };
+  const rots=rotaciones.map(r=>Object.assign({},r,{_uid:normId(r)}));
+  const vacs=vacaciones.map(v=>Object.assign({},v,{_uid:normId(v)}));
+  const fecha=cfg.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(cfg.fecha)?cfg.fecha:'';
+  const mesProy=cfg.mes_proyectado||(fecha?fecha.slice(0,7):'');
+  const mesLim=cfg.mes_limite_unidad||mesProy;
+  const esMat=cfg.modalidad==='matutina';
+  const idExp=cfg.id_expone||'';
+  const idRev=esMat?'':(cfg.id_revisor||'');
+  const grado=String(cfg.grado||'').trim();
+  const findU=id=>usuarios.find(u=>u.id===id);
+  const solapa=(a1,a2,b1,b2)=>Boolean(a1&&a2&&b1&&b2&&a1<=b2&&a2>=b1);
+
+  if(fecha){
+    if(idExp){
+      const nom=(findU(idExp)||{}).nombre||idExp;
+      ausencias.forEach(s=>{
+        if(s.id_usuario!==idExp||fecha<s.fecha_inicio||fecha>s.fecha_fin) return;
+        if(s.estatus==='aprobada') bloqueos.push(`${nom}: ${s.tipo} aprobada (${fShort(s.fecha_inicio)}–${fShort(s.fecha_fin)})`);
+        else if(s.estatus==='pendiente') advertencias.push(`${nom}: solicitud pendiente de ${s.tipo} (${fShort(s.fecha_inicio)}–${fShort(s.fecha_fin)})`);
+      });
+      vacs.forEach(v=>{
+        if(v._uid===idExp&&fecha>=v.fecha_inicio&&fecha<=v.fecha_fin)
+          bloqueos.push(`${nom}: vacaciones oficiales (${fShort(v.fecha_inicio)}–${fShort(v.fecha_fin)})`);
+      });
+      rots.forEach(r=>{
+        if(r._uid===idExp&&r.tipo==='externa'&&fecha>=r.fecha_inicio&&fecha<=r.fecha_fin)
+          bloqueos.push(`${nom}: rotación externa en ${r.hospital}`);
+      });
+    }
+    if(idRev){
+      const nomR=(findU(idRev)||{}).nombre||idRev;
+      if(ausencias.some(s=>s.id_usuario===idRev&&s.estatus==='aprobada'&&fecha>=s.fecha_inicio&&fecha<=s.fecha_fin))
+        advertencias.push(`Asesor ${nomR}: tiene permiso/vacaciones aprobadas`);
+      if(vacs.some(v=>v._uid===idRev&&fecha>=v.fecha_inicio&&fecha<=v.fecha_fin))
+        advertencias.push(`Asesor ${nomR}: periodo vacacional oficial`);
+    }
+  } else if(mesProy){
+    const mIni=mesProy+'-01',mFin=ultimoDiaMesFront(mesProy);
+    if(idExp){
+      const nom=(findU(idExp)||{}).nombre||idExp;
+      rots.forEach(r=>{
+        if(r._uid===idExp&&r.tipo==='externa'&&r.fecha_inicio<=mIni&&r.fecha_fin>=mFin)
+          bloqueos.push(`${nom}: rotación externa todo ${fMesProy(mesProy)} (${r.hospital})`);
+      });
+      vacs.forEach(v=>{
+        if(v._uid===idExp&&solapa(v.fecha_inicio,v.fecha_fin,mIni,mFin))
+          advertencias.push(`${nom}: vacaciones en ${fMesProy(mesProy)} (${fShort(v.fecha_inicio)}–${fShort(v.fecha_fin)})`);
+      });
+      ausencias.forEach(s=>{
+        if(s.id_usuario===idExp&&s.estatus==='aprobada'&&solapa(s.fecha_inicio,s.fecha_fin,mIni,mFin))
+          advertencias.push(`${nom}: ${s.tipo} aprobada en ${fMesProy(mesProy)}`);
+      });
+    }
+  }
+
+  // Estado por residente del grado (útil para R2/R3 o cuando se elige fecha/mes)
+  if(['R1','R2','R3'].includes(grado)&&(fecha||mesProy)){
+    const mIni=fecha||mesProy+'-01',mFin=fecha||ultimoDiaMesFront(mesProy);
+    usuarios.filter(u=>u.estado==='activo'&&u.rol===grado).forEach(u=>{
+      const ext=rots.find(r=>r._uid===u.id&&r.tipo==='externa'&&solapa(r.fecha_inicio,r.fecha_fin,mIni,mFin));
+      const intra=rots.find(r=>r._uid===u.id&&r.tipo==='intrahospitalaria'&&solapa(r.fecha_inicio,r.fecha_fin,mIni,mFin));
+      const vac=vacs.find(v=>v._uid===u.id&&solapa(v.fecha_inicio,v.fecha_fin,mIni,mFin));
+      const sol=ausencias.find(s=>s.id_usuario===u.id&&s.estatus==='aprobada'&&solapa(s.fecha_inicio,s.fecha_fin,mIni,mFin));
+      let cls='in',txt=`${u.nombre.split(' ').slice(0,2).join(' ')}: ${intra?intra.servicio:'En sede'}`;
+      if(ext){cls='out';txt=`${u.nombre.split(' ').slice(0,2).join(' ')}: Ext. ${ext.hospital.split('(')[0].trim()}`}
+      else if(vac){cls='vac';txt=`${u.nombre.split(' ').slice(0,2).join(' ')}: Vacaciones`}
+      else if(sol){cls='vac';txt=`${u.nombre.split(' ').slice(0,2).join(' ')}: ${sol.tipo}`}
+      detalleGrado.push({id:u.id,cls,txt});
+      if(['R2','R3'].includes(grado)&&u.id!==idExp&&(ext||vac||sol)){
+        advertencias.push(`Disponibilidad ${grado}: ${u.nombre} (${ext?'rotación externa':(vac?'vacaciones':'permiso')})`);
+      }
+    });
+  }
+
+  if(mesLim){
+    const limDia=ultimoDiaMesFront(mesLim);
+    if((fecha&&limDia&&fecha>limDia)||(!fecha&&mesProy&&cfg.mes_limite_unidad&&mesProy>cfg.mes_limite_unidad)){
+      advertencias.push(`Desfase de Unidad Didáctica: supera proyección (${fMesProy(mesLim)})`);
+    }
+  }
+  return{bloqueos,advertencias,detalleGrado};
+}
+
 function clasesDelCicloActivo(){
   const todas=(D&&D.clases)||[];
   if(clsCiclo==='todos') return todas.slice();
   const target=clsCiclo||cicloEnCurso();
-  return todas.filter(c=>(c.ciclo||calcularCicloResidencia(c.fecha))===target);
+  return todas.filter(c=>(c.ciclo||calcularCicloResidencia(c.fecha||(c.mes_proyectado?c.mes_proyectado+'-01':'')))===target);
 }
-function renderCicloBarHtml(listCiclo){
+function aplicarFiltrosClases(list){
+  return list.filter(c=>{
+    if(clsGrado!=='todos'&&String(c.grado||'').toUpperCase()!==clsGrado) return false;
+    if(clsTrim!=='todos'){
+      const t=c.trimestre||calcularTrimFront(c.fecha||c.mes_proyectado);
+      if(t!==clsTrim) return false;
+    }
+    return true;
+  });
+}
+function renderCicloBarHtml(listCiclo,mostrarFiltros=true){
   const ciclos=obtenerCiclosDisponibles();
   const sel=clsCiclo||cicloEnCurso();
   const opts=ciclos.map(c=>{
@@ -2165,6 +2353,7 @@ function renderCicloBarHtml(listCiclo){
   }).join('')+`<option value="todos" ${sel==='todos'?'selected':''}>Todos los ciclos</option>`;
   const vespCount=listCiclo.filter(c=>c.modalidad!=='matutina').length;
   const matCount=listCiclo.filter(c=>c.modalidad==='matutina').length;
+  const sinFechaCount=listCiclo.filter(c=>!c.fecha).length;
   let badgeHtml='';
   if(sel==='todos'){
     badgeHtml=`<span class="pill b">Mostrando todos los ciclos</span>`;
@@ -2172,6 +2361,23 @@ function renderCicloBarHtml(listCiclo){
     const inf=infoCicloResidencia(sel);
     badgeHtml=`<span class="pill ${inf.badgeCls}">${inf.estado==='actual'?'● ':' '}${esc(inf.badgeLabel)} · ${esc(inf.detalleFechas)}</span>`;
   }
+  const filterRow=mostrarFiltros
+    ?`<div class="cls-filter-row">
+        <div class="cls-pills" id="clsGradoPills">
+          ${[['todos','Todos'],['R1','R1'],['R2','R2'],['R3','R3']].map(([k,l])=>`<button type="button" class="${clsGrado===k?'on':''}" data-cls-grado="${k}">${l}</button>`).join('')}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <select id="selTrimCls" style="padding:5px 9px;font-size:12px;font-weight:700">
+            <option value="todos" ${clsTrim==='todos'?'selected':''}>Todos los trimestres</option>
+            ${Object.keys(TRIM_LABELS).map(k=>`<option value="${k}" ${clsTrim===k?'selected':''}>${esc(TRIM_LABELS[k])}</option>`).join('')}
+          </select>
+          <select id="selAgrupCls" style="padding:5px 9px;font-size:12px;font-weight:700">
+            <option value="unidades" ${clsAgrup==='unidades'?'selected':''}>Por Unidad Didáctica</option>
+            <option value="lista" ${clsAgrup==='lista'?'selected':''}>Orden cronológico</option>
+          </select>
+        </div>
+      </div>`
+    :'';
   return`<div class="ciclo-bar">
     <div class="ciclo-bar-left">
       <label for="selCicloCls">Ciclo de residencia (Mar–Feb)</label>
@@ -2179,11 +2385,12 @@ function renderCicloBarHtml(listCiclo){
       ${badgeHtml}
     </div>
     <div class="ciclo-stats">
-      <span class="pill b">${listCiclo.length} clase(s)</span>
-      <span class="pill gd">${vespCount} vespertinas</span>
-      <span class="pill b">${matCount} matutinas</span>
+      <span class="pill b">${listCiclo.length} tema(s)</span>
+      <span class="pill gd">${vespCount} vesp.</span>
+      <span class="pill b">${matCount} mat.</span>
+      ${sinFechaCount?`<span class="pill g">${sinFechaCount} por definir fecha</span>`:''}
     </div>
-  </div>`;
+  </div>${filterRow}`;
 }
 function bloquesExistentes(){
   const set=new Set();
@@ -2218,17 +2425,26 @@ function buildBloques(cls){
   if(hasExplicit){
     const ordenMap=new Map();
     cls.forEach(c=>{
-      const key=String(c.bloque||'').trim()||'Sin bloque asignado';
+      const key=String(c.bloque||'').trim()||'Sin unidad asignada';
       if(!ordenMap.has(key)) ordenMap.set(key,[]);
       ordenMap.get(key).push(c);
     });
     let idx=1;
-    return Array.from(ordenMap.entries()).map(([n,clases])=>({
-      id:'bk'+(idx++),
-      n,
-      esExplicito:n!=='Sin bloque asignado',
-      clases
-    }));
+    return Array.from(ordenMap.entries()).map(([n,clases])=>{
+      const meses=Array.from(new Set(clases.map(c=>c.mes_proyectado||(c.fecha?c.fecha.slice(0,7):'')).filter(Boolean))).sort();
+      const grados=Array.from(new Set(clases.map(c=>c.grado).filter(Boolean))).sort();
+      const rangoProy=meses.length?(meses.length===1?fMesProy(meses[0]):`${fMesCorto(meses[0])} – ${fMesCorto(meses[meses.length-1])}`):'';
+      const desfase=clases.some(c=>Boolean(c.excede_proyeccion));
+      return{
+        id:'bk'+(idx++),
+        n,
+        grados,
+        rangoProy,
+        desfase,
+        esExplicito:n!=='Sin unidad asignada',
+        clases
+      };
+    });
   }
   const B=[
     {id:'b1',n:'Administración',kw:['admin','planea','organiz','direcc','control','marketing','porter','benchmarking','liderazgo','motivaci','coaching','presupuest','toma de decision','tecnolog','dupont','7s','analítica']},
@@ -2387,14 +2603,16 @@ function puedeEvaluarClase(c){
 }
 
 function claseRowHtml(c,idx=0){
-  const u=D.usuario;const f=parseLocal(c.fecha);const diff=dUntil(c.fecha);
-  const dl=diff===0?'· Hoy':diff===1?'· Mañana':diff>0?`· ${diff}d`:diff>-30?`· hace ${-diff}d`:'';
+  const u=D.usuario;const f=c.fecha?parseLocal(c.fecha):null;const diff=c.fecha?dUntil(c.fecha):null;
+  const dl=diff===null?'':(diff===0?'· Hoy':diff===1?'· Mañana':diff>0?`· ${diff}d`:diff>-30?`· hace ${-diff}d`:'');
   const expEsDocente=ADMIN.includes(c.rol_expone);
   const esMatutina=c.modalidad==='matutina';
   const tone=`cl-tone-${idx%4}`;
   const puedeEval=!expEsDocente&&puedeEvaluarClase(c);
   const esFinal=ESTATUS_FINALES_CLASE.includes(c.estatus);
   const admin=isAdmin();
+  const trim=c.trimestre||calcularTrimFront(c.fecha||c.mes_proyectado);
+  const disp=(!esFinal&&(c.fecha||c.mes_proyectado))?evaluarDisponibilidadFront(c):{bloqueos:[],advertencias:[]};
   let ab='';
   if(esMatutina){
     if(!esFinal&&puedeEval){
@@ -2402,7 +2620,9 @@ function claseRowHtml(c,idx=0){
     } else if(!esFinal&&c.id_expone===u.id&&!c.url_presentacion){
       ab=`<button type="button" class="btn btn-nv btn-sm" data-open-cls-btn="${esc(c.id)}">${IC.upload} Subir pres.</button>`;
     }
-  } else if(!isDocente()&&!expEsDocente&&c.id_expone===u.id&&(c.estatus==='programada'||c.estatus==='corrección')){
+  } else if(!c.fecha&&!esFinal&&admin){
+    ab=`<button type="button" class="btn btn-gh btn-sm" data-act="editCls" data-id="${esc(c.id)}">📅 Fijar fecha</button>`;
+  } else if(!isDocente()&&!expEsDocente&&c.id_expone===u.id&&(c.estatus==='corrección'||(c.estatus==='programada'&&Boolean(c.fecha)))){
     ab=`<button type="button" class="btn btn-nv btn-sm" data-act="sendPres" data-id="${esc(c.id)}">Enviar pres.</button>`;
   } else if(!expEsDocente&&c.estatus==='en revisión'&&(admin||c.id_revisor===u.id)){
     ab=`<button type="button" class="btn btn-gd btn-sm" data-act="giveFeedback" data-id="${esc(c.id)}">Retroalimentación</button>`;
@@ -2416,33 +2636,48 @@ function claseRowHtml(c,idx=0){
     ?(c.estatus==='concluida'?'<span class="pill ok" style="font-size:11px">✓ Impartida</span>':'<span class="pill c" style="font-size:11px">✕ No impartida</span>')
     :'';
   const blkBadge=c.bloque?`<span class="pill b" style="font-size:11px">${esc(c.bloque)}</span>`:'';
-  const cicBadge=(clsCiclo==='todos')?`<span class="pill g" style="font-size:11px">Ciclo ${esc(c.ciclo||calcularCicloResidencia(c.fecha))}</span>`:'';
+  const trimBadge=trim?`<span class="pill b" style="font-size:10.5px">${esc(trim)}</span>`:'';
+  const gradoBadge=`<span class="pill b" style="font-size:10.5px">${esc(c.grado||'R1')}</span>`;
+  const cicBadge=(clsCiclo==='todos')?`<span class="pill g" style="font-size:11px">Ciclo ${esc(c.ciclo||calcularCicloResidencia(c.fecha||(c.mes_proyectado?c.mes_proyectado+'-01':'')))}</span>`:'';
+  const desfaseBadge=c.excede_proyeccion?`<span class="pill c" style="font-size:10.5px">⚠️ Supera ${esc(fMesCorto(c.mes_limite_unidad))}</span>`:'';
+  const lockBadge=disp.bloqueos.length?`<span class="pill c" style="font-size:10.5px" title="${esc(disp.bloqueos.join(' | '))}">🔒 Conflicto</span>`:'';
+  const proyPill=!c.fecha?`<span class="pill g" style="font-size:11px">${c.mes_proyectado?`Proyectada: ${esc(fMesProy(c.mes_proyectado))} (~1 sem)`:'Fecha por definir (~1 sem)'}</span>`:'';
   const metaPills=esMatutina
-    ?`<span class="pill b" style="font-size:11px">Matutina · Sin revisión</span>${c.url_presentacion?'<span class="pill ok" style="font-size:11px">Presentación subida</span>':''}${blkBadge}${cicBadge}`
+    ?`<span class="pill b" style="font-size:11px">Matutina · Sin revisión</span>${gradoBadge}${trimBadge}${proyPill}${c.url_presentacion?'<span class="pill ok" style="font-size:11px">Presentación subida</span>':''}${blkBadge}${cicBadge}${desfaseBadge}${lockBadge}`
     :(expEsDocente
-      ?`<span class="pill b" style="font-size:11px">Ponencia docente (sin revisión)</span>${blkBadge}${cicBadge}`
-      :`<span class="pill b" style="font-size:11px">Vespertina</span><span class="pill b" style="font-size:11px">Envío: ${fShort(c.limite_envio)}</span><span class="pill b" style="font-size:11px">Retro: ${fShort(c.limite_retro)}</span>${blkBadge}${cicBadge}`);
+      ?`<span class="pill b" style="font-size:11px">Ponencia docente</span>${gradoBadge}${trimBadge}${proyPill}${blkBadge}${cicBadge}`
+      :`<span class="pill b" style="font-size:11px">Vespertina</span>${gradoBadge}${trimBadge}${c.fecha?`<span class="pill b" style="font-size:11px">Envío: ${fShort(c.limite_envio)}</span><span class="pill b" style="font-size:11px">Retro: ${fShort(c.limite_retro)}</span>`:proyPill}${blkBadge}${cicBadge}${desfaseBadge}${lockBadge}`);
+  const coordTxt=c.nombre_revisor||c.coordinador||'—';
   const subTxt=esMatutina
     ?`Ponente: ${esc(c.nombre_expone||'Sin asignar')}${c.hora?' · '+esc(String(c.hora).slice(0,5))+' hrs':''}`
-    :`Ponente: ${esc(c.nombre_expone||'Sin asignar')} · Asesor: ${esc(c.nombre_revisor||'—')}`;
+    :`Ponente: ${esc(c.nombre_expone||'Sin asignar')} · Coord./Asesor: ${esc(coordTxt)}`;
   const adminBtns=admin
     ?`<div class="cl-admin-btns">
         <button type="button" class="cl-icon-btn" data-act="editCls" data-id="${esc(c.id)}" title="Editar clase">${IC.edit} Editar</button>
         <button type="button" class="cl-icon-btn danger" data-act="delCls" data-id="${esc(c.id)}" title="Eliminar clase">${IC.trash}</button>
       </div>`
     :'';
+  let dtBox='';
+  if(f){
+    dtBox=`<div class="dt-box"><b>${f.getDate()}</b><span>${MES[f.getMonth()]}</span></div>`;
+  } else if(c.mes_proyectado){
+    const mp=String(c.mes_proyectado).split('-');
+    dtBox=`<div class="dt-box proy"><b>${MES[Number(mp[1])-1].toUpperCase()}</b><span>~1 sem</span></div>`;
+  } else {
+    dtBox=`<div class="dt-box proy"><b>S/F</b><span>Por def.</span></div>`;
+  }
   return`<div class="cl-row ${tone}" data-open-cls="${esc(c.id)}">
-    <div class="dt-box"><b>${f?f.getDate():'—'}</b><span>${f?MES[f.getMonth()]:''}</span></div>
+    ${dtBox}
     <div class="cl-m">
       <div class="cl-t">${esc(c.tema)}</div>
       <small>${subTxt}</small>
       <div class="cl-meta-pills">
         ${metaPills}
-        ${diff>=0&&diff<=7&&!esFinal?`<span style="color:var(--warn);font-size:12px;font-weight:700">${dl}</span>`:''}
+        ${diff!==null&&diff>=0&&diff<=7&&!esFinal?`<span style="color:var(--warn);font-size:12px;font-weight:700">${dl}</span>`:''}
       </div>
     </div>
     <div class="cl-rt">
-      <div class="cl-rt-info">${matBadge||pill(c.estatus)}${scoreBadge}${esMatutina||expEsDocente?'':`<small style="color:var(--mut);font-weight:700">Int. ${c.intentos}/2</small>`}</div>
+      <div class="cl-rt-info">${matBadge||pill(c.estatus)}${scoreBadge}${esMatutina||expEsDocente||!c.fecha?'':`<small style="color:var(--mut);font-weight:700">Int. ${c.intentos}/2</small>`}</div>
       ${ab}
       ${adminBtns}
     </div>
@@ -2451,7 +2686,7 @@ function claseRowHtml(c,idx=0){
 
 function vClases(){
   const listCiclo=clasesDelCicloActivo();
-  let list=[...listCiclo];const u=D.usuario;
+  let list=aplicarFiltrosClases([...listCiclo]);const u=D.usuario;
   if(clsFilt==='prox') list=list.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus));
   else if(clsFilt==='mis') list=list.filter(c=>c.id_expone===u.id||c.id_revisor===u.id);
   else if(clsFilt==='rev') list=list.filter(c=>c.modalidad!=='matutina'&&(c.estatus==='en revisión'||c.estatus==='por calificar'));
@@ -2461,23 +2696,25 @@ function vClases(){
     const[k,l]=s.split(':');return`<button type="button" class="${clsFilt===k?'on':''}" data-cls-flt="${k}">${l}</button>`;
   }).join('');
 
-  let sidebar=mkMiniCal(listCiclo);
+  let sidebar=mkMiniCal(listCiclo.filter(c=>c.fecha));
   sidebar+=`<div class="cls-side-btns">
     <button type="button" class="btn btn-nv" id="btnTemario">${IC.book} Temario anual</button>`;
   if(isAdmin()) sidebar+=`<button type="button" class="btn btn-gd" id="btnAddCls">+ Agregar clase</button>
-    <button type="button" class="btn btn-gh" id="btnReordenarCls">⇅ Reordenar clases / bloques</button>
-    <button type="button" class="btn btn-gh" id="btnUploadTem">${IC.upload} Cargar temario</button>`;
+    <button type="button" class="btn btn-gh" id="btnReordenarCls">⇅ Reordenar unidades / clases</button>
+    <button type="button" class="btn btn-gh" id="btnUploadTem">${IC.upload} Cargar temario / PO</button>`;
   sidebar+=`</div>`;
 
-  let main=renderCicloBarHtml(listCiclo)+`<div class="seg" id="clsSegs">${segs}</div>`;
-  if(clsFilt==='fin'){
+  let main=renderCicloBarHtml(listCiclo,true)+`<div class="seg" id="clsSegs">${segs}</div>`;
+  if(clsAgrup==='unidades'||clsFilt==='fin'){
     const bs=buildBloques(list);
     main+=`<div id="bloques">`;
-    if(!bs.length) main+=`<section class="card"><p style="color:var(--mut);padding:12px">Sin clases concluidas o evaluadas en este ciclo.</p></section>`;
+    if(!bs.length) main+=`<section class="card"><p style="color:var(--mut);padding:12px">Sin clases con los filtros seleccionados.</p></section>`;
     bs.forEach(b=>{
       const exp=viewState['blq_'+b.id]!==false;
-      main+=`<div class="bloque-hd" data-blq="${b.id}"><span>${esc(b.n)}</span>
-        <span style="display:flex;gap:8px"><span class="pill b">${b.clases.length}</span><span>${exp?'▾':'▸'}</span></span></div>
+      const meta=[b.grados&&b.grados.length?b.grados.join('/'):'',b.rangoProy?`Proy: ${b.rangoProy}`:''].filter(Boolean).join(' · ');
+      main+=`<div class="bloque-hd" data-blq="${b.id}" style="gap:8px;flex-wrap:wrap">
+        <span>${esc(b.n)}${meta?` <small style="font-weight:600;color:var(--mut);font-size:11.5px">(${esc(meta)})</small>`:''}</span>
+        <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${b.desfase?'<span class="pill c" style="font-size:10.5px">⚠️ Desfase</span>':''}<span class="pill b">${b.clases.length}</span><span>${exp?'▾':'▸'}</span></span></div>
         <div id="bi-${b.id}" class="cl-list" style="${exp?'margin-bottom:12px':'display:none'}">`;
       b.clases.forEach((c,i)=>{main+=claseRowHtml(c,i)});
       main+=`</div>`;
@@ -2504,22 +2741,25 @@ function vTemario(){
   let body='';
   if(temTab==='resumen'){
     const listCiclo=clasesDelCicloActivo();
-    const bs=buildBloques(listCiclo);
+    const listFilt=aplicarFiltrosClases(listCiclo);
+    const bs=buildBloques(listFilt);
     const admin=isAdmin();
-    body=renderCicloBarHtml(listCiclo)+`<div class="card"><div class="ct">Clases programadas por bloque <span class="cts">${listCiclo.length} temas en este ciclo</span>
+    body=renderCicloBarHtml(listCiclo,true)+`<div class="card"><div class="ct">Unidades didácticas programadas <span class="cts">${listFilt.length} temas</span>
       ${admin?`<div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button type="button" class="btn btn-gh btn-sm" id="btnReordenarTem">⇅ Reordenar bloques</button>
-        <button type="button" class="btn btn-gd btn-sm" id="btnUploadTem2">${IC.upload} Cargar temario</button>
+        <button type="button" class="btn btn-gh btn-sm" id="btnReordenarTem">⇅ Reordenar unidades</button>
+        <button type="button" class="btn btn-gd btn-sm" id="btnUploadTem2">${IC.upload} Cargar temario / PO</button>
       </div>`:''}
     </div>`;
     if(!bs.length){
-      body+=`<p style="color:var(--mut);padding:12px 0">No hay clases programadas para este ciclo aún.</p>`;
+      body+=`<p style="color:var(--mut);padding:12px 0">No hay clases programadas con estos filtros aún.</p>`;
     }
     bs.forEach(b=>{
       const idsJson=esc(JSON.stringify(b.clases.map(x=>x.id)));
+      const meta=[b.grados&&b.grados.length?b.grados.join('/'):'',b.rangoProy?`Proy: ${b.rangoProy}`:''].filter(Boolean).join(' · ');
       body+=`<div class="bloque-hd" style="cursor:default;margin-top:12px;gap:8px;flex-wrap:wrap">
-        <span>${esc(b.n)}</span>
+        <span>${esc(b.n)}${meta?` <small style="font-weight:600;color:var(--mut);font-size:11.5px">(${esc(meta)})</small>`:''}</span>
         <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          ${b.desfase?'<span class="pill c" style="font-size:10.5px">⚠️ Desfase</span>':''}
           <span class="pill b">${b.clases.length}</span>
           ${admin?`<button type="button" class="btn btn-gh btn-sm" data-act="reorderBlk" data-blk="${esc(b.n)}" style="padding:3px 8px;font-size:11px">⇅ Mover</button>
           <button type="button" class="btn btn-bd btn-sm" data-act="delBlk" data-blk="${esc(b.n)}" data-ids="${idsJson}" style="padding:3px 8px;font-size:11px">${IC.trash}</button>`:''}
@@ -2527,7 +2767,7 @@ function vTemario(){
       </div>`;
       body+=b.clases.map((c,i)=>`<div class="row" style="cursor:pointer" data-open-cls="${esc(c.id)}">
         <span class="pill b" style="min-width:28px;justify-content:center">${i+1}</span>
-        <div class="rm"><b>${esc(c.tema)}</b><small>${esc(c.nombre_expone||'Sin asignar')} · ${fShort(c.fecha)} · ${c.modalidad==='matutina'?'Matutina':'Vespertina'}</small></div>
+        <div class="rm"><b>${esc(c.tema)}</b><small>${esc(c.grado)} · ${esc(c.nombre_expone||c.coordinador||'Por asignar')} · ${c.fecha?fShort(c.fecha):(c.mes_proyectado?fMesProy(c.mes_proyectado):'Por definir')} · ${c.modalidad==='matutina'?'Matutina':'Vespertina'}</small></div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
           ${pill(c.estatus)}
           ${admin?`<button type="button" class="cl-icon-btn" data-act="editCls" data-id="${esc(c.id)}" title="Editar">${IC.edit}</button>
@@ -2773,20 +3013,22 @@ function vClaseDetail(){
     </div>
     <div class="card">
       <div class="cls-detail-header">
-        <div class="cdb"><b>${f?f.getDate():'—'}</b><span>${f?MES[f.getMonth()]:''}</span></div>
+        <div class="cdb ${f?'':'proy'}"><b>${f?f.getDate():(c.mes_proyectado?MES[Number(c.mes_proyectado.split('-')[1])-1].toUpperCase():'S/F')}</b><span>${f?MES[f.getMonth()]:(c.mes_proyectado?'~1 sem':'Por def.')}</span></div>
         <div class="cd-info">
           <h2>${esc(c.tema)}</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             ${pill(c.estatus)}<span class="pill b">Grado: ${esc(c.grado)}</span>
             <span class="pill ${cicloInf.badgeCls}">Ciclo ${esc(cicloInf.rango)}</span>
-            ${c.bloque?`<span class="pill b">Bloque: ${esc(c.bloque)}</span>`:''}
+            ${c.trimestre?`<span class="pill b">${esc(TRIM_LABELS[c.trimestre]||c.trimestre)}</span>`:''}
+            ${c.bloque?`<span class="pill b">Unidad: ${esc(c.bloque)}</span>`:''}
+            ${c.excede_proyeccion?`<span class="pill c">⚠️ Supera proyección (${esc(fMesProy(c.mes_limite_unidad))})</span>`:''}
             ${esMatutina
               ?'<span class="pill b">Matutina · Sin revisión previa</span>'
-              :(expEsDocente?'<span class="pill b">Ponencia docente</span>':`<span class="pill b">Vespertina</span><span class="pill b">Intento ${c.intentos}/2</span><span class="pill g">Envío: ${fShort(c.limite_envio)}</span><span class="pill g">Retro: ${fShort(c.limite_retro)}</span>`)}
+              :(expEsDocente?'<span class="pill b">Ponencia docente</span>':`<span class="pill b">Vespertina</span>${c.fecha?`<span class="pill b">Intento ${c.intentos}/2</span><span class="pill g">Envío: ${fShort(c.limite_envio)}</span><span class="pill g">Retro: ${fShort(c.limite_retro)}</span>`:`<span class="pill g">${c.mes_proyectado?`Proyectada: ${esc(fMesProy(c.mes_proyectado))} (~1 sem)`:'Fecha por definir (~1 sem)'}</span>`}`)}
           </div>
           <div style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
             <span style="font-size:14px;color:var(--mut)">Ponente: <b style="color:var(--title)">${esc(c.nombre_expone||'Sin asignar')}</b></span>
-            ${esMatutina?'':`<span style="font-size:14px;color:var(--mut)">Asesor: <b style="color:var(--title)">${esc(c.nombre_revisor||'—')}</b></span>`}
+            ${esMatutina?'':`<span style="font-size:14px;color:var(--mut)">Coord./Asesor: <b style="color:var(--title)">${esc(c.nombre_revisor||c.coordinador||'—')}</b></span>`}
           </div>
           ${c.observaciones?`<div style="margin-top:8px;font-size:12.5px;color:var(--mut);background:var(--chip);padding:8px 10px;border-radius:10px">${esc(c.observaciones)}</div>`:''}
         </div>
@@ -3088,14 +3330,25 @@ function openAddCls(existing=null){
   const revOpts=buildUserOpts(e?e.id_revisor:'',true);
   const modCur=e&&e.modalidad==='matutina'?'matutina':'vespertina';
   const estCur=e?e.estatus:'programada';
-  const fechaCur=e?e.fecha:hoyISO();
-  const cicInf=infoCicloResidencia(calcularCicloResidencia(fechaCur));
+  const fechaCur=e?(e.fecha||''):'';
+  const mesProyCur=e?(e.mes_proyectado||(fechaCur?fechaCur.slice(0,7):'')):hoyISO().slice(0,7);
+  const mesLimCur=e?(e.mes_limite_unidad||mesProyCur):mesProyCur;
+  const cicBase=(fechaCur?calcularCicloResidencia(fechaCur):(mesProyCur?calcularCicloResidencia(mesProyCur+'-01'):cicloEnCurso()));
+  const cicInf=infoCicloResidencia(cicBase);
   const dlBloques=bloquesExistentes().map(b=>`<option value="${esc(b)}">`).join('');
+  const poDocs=(window.TEMARIO_ORIGINAL&&window.TEMARIO_ORIGINAL.programaOperativo)?[
+    window.TEMARIO_ORIGINAL.programaOperativo.profesor_titular,
+    ...(window.TEMARIO_ORIGINAL.programaOperativo.profesores_adjuntos||[]),
+    ...(window.TEMARIO_ORIGINAL.programaOperativo.profesores_colaboradores||[])
+  ].filter(Boolean):[];
+  const dlCoords=poDocs.map(n=>`<option value="${esc(n)}">`).join('');
+  const mesesOpts='<option value="">— Por definir en el ciclo —</option>'+mesesDelCiclo(cicBase).map(m=>`<option value="${esc(m.ym)}" ${mesProyCur===m.ym?'selected':''}>${esc(m.label)} (${m.trim})</option>`).join('');
+
   openMd(`<div class="md-top"><h3>${e?'Editar clase':'Nueva clase'}</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
-    <form id="formCls" data-edit-id="${esc(e?e.id:'')}">
-      <div class="fld"><label>Tema</label><input id="cTema" value="${esc(e?e.tema:'')}" required autocomplete="off"></div>
-      <div class="fld"><label>Bloque / Módulo</label>
-        <input id="cBloque" list="dlBloques" value="${esc(e?(e.bloque||''):'')}" placeholder="Ej. Bloque 1: Administración (opcional)" autocomplete="off">
+    <form id="formCls" data-edit-id="${esc(e?e.id:'')}" data-mes-lim="${esc(mesLimCur)}">
+      <div class="fld"><label>Temario (Clase) *</label><input id="cTema" value="${esc(e?e.tema:'')}" required autocomplete="off"></div>
+      <div class="fld"><label>Unidad Didáctica (Bloque)</label>
+        <input id="cBloque" list="dlBloques" value="${esc(e?(e.bloque||''):'')}" placeholder="Ej. Ética, Planeación, Calidad…" autocomplete="off">
         <datalist id="dlBloques">${dlBloques}</datalist>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -3108,39 +3361,90 @@ function openAddCls(existing=null){
           </select></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="fld"><label>Fecha</label><input id="cFecha" type="date" value="${esc(fechaCur)}" required></div>
+        <div class="fld"><label>Mes proyectado (Mar–Feb)</label><select id="cMesProy">${mesesOpts}</select></div>
         <div class="fld"><label>Hora</label><input id="cHora" type="time" value="${esc(e&&e.hora?String(e.hora).slice(0,5):(modCur==='matutina'?'08:00':'13:00'))}"></div>
+      </div>
+      <div class="fld">
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span>Fecha exacta (opcional · ~1 semana por clase)</span>
+          <button type="button" class="cl-icon-btn" id="btnClearFechaCls" style="font-size:11px">Dejar por definir</button>
+        </label>
+        <input id="cFecha" type="date" value="${esc(fechaCur)}">
       </div>
       <div id="cCicloPreview" style="margin-top:6px"><span class="pill ${cicInf.badgeCls}">Ciclo ${esc(cicInf.ciclo)} · ${esc(cicInf.rango)} (${esc(cicInf.badgeLabel)})</span></div>
       <div class="fld"><label>Ponente</label><select id="cExpone">${usOpts}</select></div>
-      <div class="fld" id="fldRevisorCls" style="${modCur==='matutina'?'display:none':''}"><label>Revisor / Asesor</label><select id="cRevisor">${revOpts}</select></div>
+      <div class="fld" id="fldRevisorCls" style="${modCur==='matutina'?'display:none':''}"><label>Asesor / Revisor (usuario del tablero)</label><select id="cRevisor">${revOpts}</select></div>
+      <div class="fld" id="fldCoordCls" style="${modCur==='matutina'?'display:none':''}"><label>Coordinador / Profesor invitado (Programa Operativo)</label>
+        <input id="cCoordinador" list="dlCoords" value="${esc(e?(e.coordinador||''):'')}" placeholder="Ej. Dra. Luz Mariana Martínez Ramírez, Dr. Nayar Ruiz…" autocomplete="off">
+        <datalist id="dlCoords">${dlCoords}</datalist>
+      </div>
       <div id="noteMatutinaCls" style="${modCur==='matutina'?'':'display:none'};margin-top:6px;font-size:12px;color:var(--mut);background:var(--chip);padding:8px 10px;border-radius:10px">Las clases matutinas no requieren asesor ni revisión previa; únicamente se sube la presentación y se registra si se impartió o no.</div>
+      <div id="clsDispBox" class="disp-box"></div>
+      <div id="wrapForzarConflicto" style="display:none;margin-top:8px">
+        <label class="av-chk" style="color:#991B1B;font-weight:700"><input type="checkbox" id="cForzarConflicto"> Autorizar excepción de coordinación pese al candado (envía aviso urgente)</label>
+      </div>
       <div class="fld"><label>Estatus de la clase</label>
         <select id="cEstatus">${ESTATUS_CLASE_OPCIONES.map(([v,l])=>`<option value="${esc(v)}" ${estCur===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
-        <small style="display:block;color:var(--mut);font-size:11.5px;margin-top:4px">Tanto el profesor titular como los adjuntos pueden editar o eliminar clases y revertir estatus.</small>
+        <small style="display:block;color:var(--mut);font-size:11.5px;margin-top:4px">Tanto el profesor titular como los adjuntos pueden editar, fijar fecha o eliminar clases.</small>
       </div>
       ${e?'':`<div class="fld" style="margin-top:10px">
-        <label class="av-chk"><input type="checkbox" id="cInsertarRecorrer"> Si la fecha ya está ocupada (o al insertar en medio), recorrer automáticamente las fechas siguientes y enviar avisos</label>
+        <label class="av-chk"><input type="checkbox" id="cInsertarRecorrer"> Si la fecha exacta ya está ocupada, recorrer automáticamente las fechas siguientes y enviar avisos</label>
       </div>`}
       <div class="md-actions">
         <button type="submit" class="btn btn-nv" id="btnSaveCls">${e?'Guardar cambios':'Agregar clase'}</button>
         <button type="button" class="btn btn-gh" id="closeMd">Cancelar</button>
       </div>
     </form>`);
-  const fInp=$('cFecha'),mSel=$('cModalidad'),hInp=$('cHora');
-  if(fInp) fInp.onchange=()=>{
-    const inf=infoCicloResidencia(calcularCicloResidencia(fInp.value));
+
+  const fInp=$('cFecha'),mpSel=$('cMesProy'),mSel=$('cModalidad'),hInp=$('cHora'),gSel=$('cGrado'),expSel=$('cExpone'),revSel=$('cRevisor');
+  const refreshDisp=()=>{
+    const fVal=fInp?fInp.value:'';
+    const mpVal=mpSel?mpSel.value:'';
+    const ref=fVal||(mpVal?mpVal+'-01':'');
+    const inf=infoCicloResidencia(ref?calcularCicloResidencia(ref):cicBase);
     if($('cCicloPreview')) $('cCicloPreview').innerHTML=`<span class="pill ${inf.badgeCls}">Ciclo ${esc(inf.ciclo)} · ${esc(inf.rango)} (${esc(inf.badgeLabel)})</span>`;
+    const disp=evaluarDisponibilidadFront({
+      id_expone:expSel?expSel.value:'',
+      id_revisor:revSel?revSel.value:'',
+      modalidad:mSel?mSel.value:'vespertina',
+      grado:gSel?gSel.value:'R1',
+      fecha:fVal,
+      mes_proyectado:mpVal||(fVal?fVal.slice(0,7):''),
+      mes_limite_unidad:e?(e.mes_limite_unidad||''):''
+    });
+    const box=$('clsDispBox');
+    const wrapF=$('wrapForzarConflicto');
+    if(box){
+      let cls='ok',hd='✓ Sin conflictos de rotación, vacaciones ni permisos.';
+      if(disp.bloqueos.length){cls='lock';hd='🔒 Candado activo (bloqueo automático)'}
+      else if(disp.advertencias.length){cls='warn';hd='⚠️ Avisos de disponibilidad / proyección'}
+      box.className='disp-box '+cls;
+      const itemsHtml=disp.bloqueos.map(x=>`<div style="color:#991B1B;font-weight:700;margin-top:3px">• ${esc(x)}</div>`).join('')
+        +disp.advertencias.map(x=>`<div style="color:#92400E;margin-top:3px">• ${esc(x)}</div>`).join('');
+      const chipsHtml=disp.detalleGrado.length
+        ?`<div class="disp-chips">${disp.detalleGrado.map(ch=>`<span class="disp-chip ${ch.cls}">${esc(ch.txt)}</span>`).join('')}</div>`
+        :'';
+      box.innerHTML=`<b>${hd}</b>${itemsHtml}${chipsHtml}`;
+    }
+    if(wrapF){
+      wrapF.style.display=disp.bloqueos.length?'block':'none';
+      if(!disp.bloqueos.length&&$('cForzarConflicto')) $('cForzarConflicto').checked=false;
+    }
   };
+  if($('btnClearFechaCls')) $('btnClearFechaCls').onclick=()=>{if(fInp) fInp.value='';refreshDisp()};
+  [fInp,mpSel,gSel,expSel,revSel].forEach(el=>{if(el) el.onchange=refreshDisp});
   if(mSel) mSel.onchange=()=>{
     const isMat=mSel.value==='matutina';
     if($('fldRevisorCls')) $('fldRevisorCls').style.display=isMat?'none':'';
+    if($('fldCoordCls')) $('fldCoordCls').style.display=isMat?'none':'';
     if($('noteMatutinaCls')) $('noteMatutinaCls').style.display=isMat?'':'none';
     if(hInp){
       if(isMat&&hInp.value==='13:00') hInp.value='08:00';
       if(!isMat&&hInp.value==='08:00') hInp.value='13:00';
     }
+    refreshDisp();
   };
+  refreshDisp();
 }
 
 /* ── REORDENAR CLASES Y BLOQUES (CON AVISOS AUTOMÁTICOS) ── */
@@ -3180,7 +3484,9 @@ function openReordenarClasesMd(opts={}){
       if(reordState.soloPendientes&&ESTATUS_FINALES_CLASE.includes(c.estatus)) return false;
       return true;
     }).sort((a,b)=>{
-      if(a.fecha!==b.fecha) return a.fecha<b.fecha?-1:1;
+      const ka=a.fecha||(a.mes_proyectado?a.mes_proyectado+'-99':'9999-99-99');
+      const kb=b.fecha||(b.mes_proyectado?b.mes_proyectado+'-99':'9999-99-99');
+      if(ka!==kb) return ka<kb?-1:1;
       const ha=String(a.hora||''),hb=String(b.hora||'');
       if(ha!==hb) return ha<hb?-1:1;
       return ((a.orden!==null&&a.orden!==undefined?a.orden:9999)-(b.orden!==null&&b.orden!==undefined?b.orden:9999));
@@ -3196,13 +3502,17 @@ function openReordenarClasesMd(opts={}){
       id_expone:c.id_expone||'',
       nombre_expone:c.nombre_expone||'Sin asignar',
       id_revisor:c.id_revisor||'',
-      fecha:c.fecha,
+      coordinador:c.coordinador||'',
+      fecha:c.fecha||'',
+      mes_proyectado:c.mes_proyectado||(c.fecha?c.fecha.slice(0,7):''),
+      mes_limite_unidad:c.mes_limite_unidad||'',
       hora:String(c.hora||(c.modalidad==='matutina'?'08:00':'13:00')).slice(0,5),
-      fecha_original:c.fecha,
+      fecha_original:c.fecha||'',
+      mes_original:c.mes_proyectado||(c.fecha?c.fecha.slice(0,7):''),
       hora_original:String(c.hora||'').slice(0,5),
       fecha_manual:false
     }));
-    reordState.slots=reordState.items.map(x=>({fecha:x.fecha,hora:x.hora}));
+    reordState.slots=reordState.items.map(x=>({fecha:x.fecha,mes_proyectado:x.mes_proyectado,hora:x.hora}));
     reordState.selected=new Set();
     reordState.showInsert=false;
   }
@@ -3210,13 +3520,16 @@ function openReordenarClasesMd(opts={}){
   function aplicarSlots(){
     const defHora=reordState.modalidad==='matutina'?'08:00':'13:00';
     while(reordState.slots.length<reordState.items.length){
-      const nextF=siguienteFechaSlotFront(reordState.slots);
+      const dated=reordState.slots.filter(s=>s.fecha);
+      const nextF=dated.length?siguienteFechaSlotFront(dated):'';
+      const lastM=reordState.slots.length?reordState.slots[reordState.slots.length-1].mes_proyectado:'';
       const lastH=reordState.slots.length?reordState.slots[reordState.slots.length-1].hora:defHora;
-      reordState.slots.push({fecha:nextF,hora:lastH});
+      reordState.slots.push({fecha:nextF,mes_proyectado:nextF?nextF.slice(0,7):lastM,hora:lastH});
     }
     reordState.items.forEach((it,i)=>{
       if(!it.fecha_manual){
-        it.fecha=reordState.slots[i].fecha;
+        it.fecha=reordState.slots[i].fecha||'';
+        if(reordState.slots[i].mes_proyectado!==undefined) it.mes_proyectado=reordState.slots[i].mes_proyectado||'';
         it.hora=reordState.slots[i].hora;
       }
     });
@@ -3225,7 +3538,7 @@ function openReordenarClasesMd(opts={}){
   function getGruposBloque(){
     const grupos=[];
     reordState.items.forEach((it,idx)=>{
-      const key=String(it.bloque||'').trim()||'Sin bloque';
+      const key=String(it.bloque||'').trim()||'Sin unidad';
       const last=grupos[grupos.length-1];
       if(last&&last.key===key) last.idxs.push(idx);
       else grupos.push({key,idxs:[idx]});
@@ -3282,11 +3595,13 @@ function openReordenarClasesMd(opts={}){
 
   function renderBody(){
     const ciclos=obtenerCiclosDisponibles();
+    const mesesCic=mesesDelCiclo(reordState.ciclo);
     const usersAct=(D.usuarios||[]).filter(u=>u.estado==='activo');
     const uOpts='<option value="">— Sin asignar —</option>'+usersAct.map(u=>`<option value="${esc(u.id)}">${esc(u.nombre)} (${esc(u.rol)})</option>`).join('');
     const dlBloques=Array.from(new Set(bloquesExistentes().concat(reordState.items.map(x=>x.bloque).filter(Boolean)))).map(b=>`<option value="${esc(b)}">`).join('');
-    const movidas=reordState.items.filter(x=>!x.es_nueva&&x.fecha!==x.fecha_original).length;
+    const movidas=reordState.items.filter(x=>!x.es_nueva&&(x.fecha!==x.fecha_original||(!x.fecha&&x.mes_proyectado!==x.mes_original))).length;
     const nuevas=reordState.items.filter(x=>x.es_nueva).length;
+    const conBloqueo=reordState.items.filter(x=>evaluarDisponibilidadFront(x).bloqueos.length>0).length;
     const totalCambios=movidas+nuevas;
 
     const selBar=reordState.selected.size
@@ -3296,7 +3611,7 @@ function openReordenarClasesMd(opts={}){
             <button type="button" class="btn btn-gd" id="reordSelUp">↑ Subir</button>
             <button type="button" class="btn btn-gd" id="reordSelDn">↓ Bajar</button>
             <button type="button" class="btn btn-gh" id="reordSelPos" style="color:var(--title)">Mover a #…</button>
-            <button type="button" class="btn btn-gh" id="reordSelBlk" style="color:var(--title)">Cambiar bloque</button>
+            <button type="button" class="btn btn-gh" id="reordSelBlk" style="color:var(--title)">Cambiar unidad</button>
             <button type="button" class="btn btn-gh" id="reordSelClr" style="color:var(--title)">Limpiar</button>
           </div>
         </div>`
@@ -3310,35 +3625,44 @@ function openReordenarClasesMd(opts={}){
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
             <div class="fld" style="margin:0"><label>Posición (1–${reordState.items.length+1})</label><input type="number" id="riPos" min="1" max="${reordState.items.length+1}" value="${reordState.insertPos}"></div>
-            <div class="fld" style="margin:0;grid-column:span 2"><label>Tema de la nueva clase *</label><input id="riTema" placeholder="Ej. Seguridad en medicación de alto riesgo"></div>
-            <div class="fld" style="margin:0"><label>Bloque / Módulo</label><input id="riBloque" list="dlReordBlk" placeholder="Bloque…"></div>
+            <div class="fld" style="margin:0;grid-column:span 2"><label>Temario / Clase nueva *</label><input id="riTema" placeholder="Ej. Seguridad en medicación de alto riesgo"></div>
+            <div class="fld" style="margin:0"><label>Unidad Didáctica</label><input id="riBloque" list="dlReordBlk" placeholder="Unidad…"></div>
             <div class="fld" style="margin:0"><label>Grado</label><select id="riGrado"><option>R1</option><option>R2</option><option>R3</option><option>Todos</option></select></div>
             <div class="fld" style="margin:0"><label>Ponente</label><select id="riExp">${uOpts}</select></div>
             ${reordState.modalidad==='matutina'?'':`<div class="fld" style="margin:0"><label>Asesor / Revisor</label><select id="riRev">${uOpts}</select></div>`}
           </div>
           <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <button type="button" class="btn btn-nv btn-sm" id="reordInsAdd">+ Insertar y recorrer siguientes</button>
-            <small style="color:var(--mut)">Las clases posteriores se recorrerán automáticamente una fecha adelante.</small>
+            <small style="color:var(--mut)">Las clases posteriores con fecha fija se recorrerán automáticamente.</small>
           </div>
         </div>`
       :'';
 
     const rowHtml=(it,i)=>{
-      const moved=!it.es_nueva&&it.fecha!==it.fecha_original;
+      const moved=!it.es_nueva&&(it.fecha!==it.fecha_original||(!it.fecha&&it.mes_proyectado!==it.mes_original));
       const isSel=reordState.selected.has(it.uid);
+      const disp=evaluarDisponibilidadFront(it);
+      const prevTxt=it.fecha_original?fShort(it.fecha_original):(it.mes_original?fMesCorto(it.mes_original):'S/F');
+      const newTxt=it.fecha?fShort(it.fecha):(it.mes_proyectado?fMesCorto(it.mes_proyectado):'S/F');
       const badge=it.es_nueva
-        ?`<span class="pill ok" style="font-size:10.5px">NUEVA · ${fShort(it.fecha)}</span>`
-        :(moved?`<span class="pill gd" style="font-size:10.5px">${fShort(it.fecha_original)} → ${fShort(it.fecha)}</span>`:'');
+        ?`<span class="pill ok" style="font-size:10.5px">NUEVA · ${newTxt}</span>`
+        :(moved?`<span class="pill gd" style="font-size:10.5px">${prevTxt} → ${newTxt}</span>`:'');
+      const lockPill=disp.bloqueos.length?`<span class="pill c" style="font-size:10px" title="${esc(disp.bloqueos.join(' | '))}">🔒 Conflicto</span>`:'';
+      const mesSelHtml=`<select data-r-mes="${i}" style="padding:3px 5px;font-size:11px;width:auto" title="Mes proyectado">
+        <option value="">Por def.</option>
+        ${mesesCic.map(m=>`<option value="${esc(m.ym)}" ${it.mes_proyectado===m.ym?'selected':''}>${esc(m.label.slice(0,3)+' '+m.ym.slice(2,4))}</option>`).join('')}
+      </select>`;
       return`<div class="reord-row ${it.es_nueva?'is-new':(moved?'moved':'')} ${isSel?'sel':''}" data-r-uid="${esc(it.uid)}">
         <input type="checkbox" data-r-chk="${esc(it.uid)}" ${isSel?'checked':''} aria-label="Seleccionar clase">
         <div class="reord-pos">#${i+1}</div>
         <div class="reord-main">
           <b>${esc(it.tema)}</b>
           <div class="reord-meta">
-            <span>${esc(it.nombre_expone||'Sin asignar')}</span>
-            <input type="date" data-r-fecha="${i}" value="${esc(it.fecha)}" title="Fecha asignada">
-            <input type="text" data-r-blk="${i}" list="dlReordBlk" value="${esc(it.bloque)}" placeholder="Bloque…" title="Bloque / Módulo">
-            ${badge}
+            <span>${esc(it.grado)} · ${esc(it.nombre_expone||'Sin asignar')}</span>
+            ${mesSelHtml}
+            <input type="date" data-r-fecha="${i}" value="${esc(it.fecha)}" title="Fecha exacta (opcional)">
+            <input type="text" data-r-blk="${i}" list="dlReordBlk" value="${esc(it.bloque)}" placeholder="Unidad…" title="Unidad Didáctica">
+            ${badge}${lockPill}
           </div>
         </div>
         <div class="reord-ctrl">
@@ -3360,9 +3684,9 @@ function openReordenarClasesMd(opts={}){
         return`<div class="reord-blk-hd">
           <b style="font-size:13px;color:var(--title)">${esc(gr.key)} <span class="pill b" style="font-size:10.5px">${gr.idxs.length}</span></b>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button type="button" class="cl-icon-btn" data-rb-mv="${gIdx}:-1" ${gIdx===0?'disabled':''}>↑ Bloque</button>
-            <button type="button" class="cl-icon-btn" data-rb-mv="${gIdx}:1" ${gIdx===grupos.length-1?'disabled':''}>↓ Bloque</button>
-            <button type="button" class="cl-icon-btn" data-rb-sel="${gIdx}">${allSel?'Quitar sel.':'Sel. bloque'}</button>
+            <button type="button" class="cl-icon-btn" data-rb-mv="${gIdx}:-1" ${gIdx===0?'disabled':''}>↑ Unidad</button>
+            <button type="button" class="cl-icon-btn" data-rb-mv="${gIdx}:1" ${gIdx===grupos.length-1?'disabled':''}>↓ Unidad</button>
+            <button type="button" class="cl-icon-btn" data-rb-sel="${gIdx}">${allSel?'Quitar sel.':'Sel. unidad'}</button>
             <button type="button" class="cl-icon-btn" data-rb-ren="${gIdx}">Renombrar</button>
           </div>
         </div>`+gr.idxs.map(i=>rowHtml(reordState.items[i],i)).join('');
@@ -3371,8 +3695,8 @@ function openReordenarClasesMd(opts={}){
       listHtml=reordState.items.map((it,i)=>rowHtml(it,i)).join('');
     }
 
-    openMd(`<div class="md-top"><h3>⇅ Reordenar clases y bloques</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
-      <p class="md-sub">Mueve desde una sola clase hasta bloques completos, o inserta nuevas clases en cualquier posición. Al guardar, el sistema actualizará el calendario y enviará los avisos de cambio de fecha.</p>
+    openMd(`<div class="md-top"><h3>⇅ Reordenar unidades didácticas y clases</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
+      <p class="md-sub">Mueve desde una clase hasta unidades didácticas completas, ajusta el mes proyectado o fija fechas exactas. Al guardar se validan candados de rotaciones/vacaciones y se envían los avisos.</p>
       <datalist id="dlReordBlk">${dlBloques}</datalist>
       <div class="reord-toolbar">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -3388,7 +3712,7 @@ function openReordenarClasesMd(opts={}){
             <option value="all" ${!reordState.soloPendientes?'selected':''}>Todas</option>
           </select>
           <select id="reordVista" style="padding:6px 9px;font-size:12.5px">
-            <option value="bloques" ${reordState.vista==='bloques'?'selected':''}>Por bloques</option>
+            <option value="bloques" ${reordState.vista==='bloques'?'selected':''}>Por unidad</option>
             <option value="lista" ${reordState.vista==='lista'?'selected':''}>Lista continua</option>
           </select>
         </div>
@@ -3399,11 +3723,13 @@ function openReordenarClasesMd(opts={}){
       <div class="reord-list">${listHtml}</div>
       <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-          <span class="pill ${movidas?'gd':'b'}">${movidas} fecha(s) reprogramada(s)</span>
+          <span class="pill ${movidas?'gd':'b'}">${movidas} fecha(s)/mes(es) movido(s)</span>
           <span class="pill ${nuevas?'ok':'b'}">${nuevas} clase(s) nueva(s)</span>
+          ${conBloqueo?`<span class="pill c">🔒 ${conBloqueo} conflicto(s)</span>`:''}
         </div>
+        ${conBloqueo?`<label class="av-chk" style="margin-bottom:8px;color:#991B1B;font-weight:700"><input type="checkbox" id="reordForzarConf"> Autorizar excepciones de coordinación sobre los candados detectados</label>`:''}
         <div class="fld" style="margin:0 0 8px"><label>Motivo del ajuste (opcional, se incluye en el aviso)</label>
-          <input id="reordMotivo" value="${esc(reordState.motivo)}" placeholder="Ej. Ajuste por congreso, reprogramación de bloque…">
+          <input id="reordMotivo" value="${esc(reordState.motivo)}" placeholder="Ej. Ajuste por rotación externa o periodo vacacional…">
         </div>
         <label class="av-chk" style="margin-bottom:10px"><input type="checkbox" id="reordNotifGen" checked> Notificar cambios de fecha y nuevas clases en Avisos y Push</label>
         <div class="md-actions">
@@ -3428,6 +3754,7 @@ function openReordenarClasesMd(opts={}){
       const expId=$('riExp')?$('riExp').value:'';
       const expUsr=(D.usuarios||[]).find(u=>u.id===expId);
       const revId=reordState.modalidad==='matutina'?'':($('riRev')?$('riRev').value:'');
+      const refSlot=reordState.slots[Math.min(pos-1,reordState.slots.length-1)]||{};
       const nueva={
         uid:'NEW_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),
         id_clase:'',
@@ -3439,9 +3766,13 @@ function openReordenarClasesMd(opts={}){
         id_expone:expId,
         nombre_expone:expUsr?expUsr.nombre:'Sin asignar',
         id_revisor:revId,
-        fecha:reordState.slots.length?reordState.slots[0].fecha:hoyISO(),
+        coordinador:'',
+        fecha:refSlot.fecha||'',
+        mes_proyectado:refSlot.mes_proyectado||(refSlot.fecha?refSlot.fecha.slice(0,7):''),
+        mes_limite_unidad:'',
         hora:reordState.modalidad==='matutina'?'08:00':'13:00',
         fecha_original:'',
+        mes_original:'',
         hora_original:'',
         fecha_manual:false
       };
@@ -3460,7 +3791,7 @@ function openReordenarClasesMd(opts={}){
       if(!isNaN(p)&&p>=1) moverSeleccionAPos(p);
     };
     if($('reordSelBlk')) $('reordSelBlk').onclick=()=>{
-      const raw=prompt('Nombre del bloque para las clases seleccionadas:','');
+      const raw=prompt('Nombre de la unidad didáctica para las clases seleccionadas:','');
       if(raw===null) return;
       reordState.items.forEach(it=>{if(reordState.selected.has(it.uid)) it.bloque=raw.trim()});
       renderBody();
@@ -3496,10 +3827,23 @@ function openReordenarClasesMd(opts={}){
       inp.onchange=()=>{
         const i=Number(inp.dataset.rFecha);
         const it=reordState.items[i];
-        if(!it||!inp.value) return;
-        it.fecha=inp.value;
+        if(!it) return;
+        it.fecha=inp.value||'';
+        if(inp.value) it.mes_proyectado=inp.value.slice(0,7);
         it.fecha_manual=true;
-        if(reordState.slots[i]) reordState.slots[i].fecha=inp.value;
+        if(reordState.slots[i]){reordState.slots[i].fecha=it.fecha;reordState.slots[i].mes_proyectado=it.mes_proyectado}
+        renderBody();
+      };
+    });
+    box.querySelectorAll('[data-r-mes]').forEach(sel=>{
+      sel.onchange=()=>{
+        const i=Number(sel.dataset.rMes);
+        const it=reordState.items[i];
+        if(!it) return;
+        it.mes_proyectado=sel.value||'';
+        if(it.fecha&&sel.value&&it.fecha.slice(0,7)!==sel.value) it.fecha='';
+        it.fecha_manual=true;
+        if(reordState.slots[i]) reordState.slots[i].mes_proyectado=it.mes_proyectado;
         renderBody();
       };
     });
@@ -3529,7 +3873,7 @@ function openReordenarClasesMd(opts={}){
       btn.onclick=()=>{
         const gr=getGruposBloque()[Number(btn.dataset.rbRen)];
         if(!gr) return;
-        const nuevo=prompt('Nuevo nombre del bloque:',gr.key==='Sin bloque'?'':gr.key);
+        const nuevo=prompt('Nuevo nombre de la unidad didáctica:',gr.key==='Sin unidad'?'':gr.key);
         if(nuevo===null) return;
         gr.idxs.forEach(i=>{reordState.items[i].bloque=nuevo.trim()});
         renderBody();
@@ -3550,12 +3894,16 @@ function openReordenarClasesMd(opts={}){
           bloque:it.bloque,
           id_expone:it.id_expone,
           id_revisor:it.id_revisor,
-          fecha:it.fecha,
+          coordinador:it.coordinador||'',
+          fecha:it.fecha||'',
+          mes_proyectado:it.mes_proyectado||'',
+          mes_limite_unidad:it.mes_limite_unidad||'',
           hora:it.hora
         }));
         const r=await api('reordenarClases',{
           items:payloadItems,
           motivo:reordState.motivo.trim(),
+          forzar_conflicto:Boolean($('reordForzarConf')&&$('reordForzarConf').checked),
           notificar:Boolean($('reordNotifGen')&&$('reordNotifGen').checked),
           notificar_general:Boolean($('reordNotifGen')&&$('reordNotifGen').checked)
         });
@@ -3575,7 +3923,7 @@ function openReordenarClasesMd(opts={}){
 }
 
 /* ── IMPORTADOR DE TEMARIO: EXCEL (.xlsx) / CSV / TSV / PEGADO ── */
-const TEMARIO_COLS=['Fecha','Hora','Modalidad','Bloque','Tema','Grado','Ponente','Asesor','Observaciones'];
+const TEMARIO_COLS=['Unidad Didáctica','Temario','Fecha o Mes','Hora','Modalidad','Grado','Ponente','Coordinador','Observaciones'];
 
 function normBusqLocal(s){
   let t=String(s||'').toLowerCase().trim();
@@ -3626,6 +3974,32 @@ function parsearFechaTemario(raw){
     if(mo>=1&&mo<=12&&d>=1&&d<=31) return`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
   }
   return '';
+}
+function parsearMesTextoLocal(raw,cicloRef){
+  const s0=String(raw||'').trim();
+  if(!s0) return '';
+  let m=s0.match(/^(\d{4})[\/\-](\d{1,2})$/);
+  if(m){
+    const y=Number(m[1]),mo=Number(m[2]);
+    if(mo>=1&&mo<=12) return`${y}-${String(mo).padStart(2,'0')}`;
+  }
+  let low=s0.toLowerCase();
+  if(typeof low.normalize==='function') low=low.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const map={ene:1,enero:1,feb:2,febrero:2,mar:3,marzo:3,abr:4,abril:4,may:5,mayo:5,jun:6,junio:6,jul:7,julio:7,ago:8,agosto:8,sep:9,sept:9,septiembre:9,oct:10,octubre:10,nov:11,noviembre:11,dic:12,diciembre:12};
+  const parts=low.replace(/[^a-z0-9\s]/g,' ').trim().split(/\s+/).filter(Boolean);
+  let moNum=0,yr=0;
+  parts.forEach(p=>{
+    if(!moNum&&map[p]) moNum=map[p];
+    else if(!moNum&&p.length>=3&&map[p.slice(0,3)]) moNum=map[p.slice(0,3)];
+    if(!yr&&/^20\d{2}$/.test(p)) yr=Number(p);
+  });
+  if(!moNum) return '';
+  if(!yr){
+    const ref=String(cicloRef||cicloEnCurso());
+    const [y1,y2]=ref.split('-').map(Number);
+    yr=moNum>=3?(y1||new Date().getFullYear()):(y2||((y1||new Date().getFullYear())+1));
+  }
+  return`${yr}-${String(moNum).padStart(2,'0')}`;
 }
 function parsearHoraTemario(raw,modalidad){
   const def=modalidad==='matutina'?'08:00':'13:00';
@@ -3841,17 +4215,21 @@ function parsearTextoTemario(texto){
 }
 function parsearFilasTemario(rowsAoA){
   if(!rowsAoA||!rowsAoA.length) return [];
+  const curCic=(clsCiclo&&clsCiclo!=='todos')?clsCiclo:cicloEnCurso();
   const normH=s=>normBusqLocal(s).replace(/[^a-z0-9]/g,'');
   const firstNorm=rowsAoA[0].map(normH);
   const aliases={
-    fecha:['fecha','dia','date'],
+    bloque:['unidaddidactica','unidad','bloque','modulo'],
+    tema:['temario','tema','clase','titulo','contenido'],
+    fecha:['fechaomes','fecha','dia','date'],
+    mes_proyectado:['mesproyectado','mes'],
+    mes_limite_unidad:['meslimite','limiteunidad','limite'],
+    trimestre:['trimestre','trim'],
     hora:['hora','horario','time'],
     modalidad:['modalidad','tipo','turno','sesion'],
-    bloque:['bloque','modulo','unidad'],
-    tema:['tema','clase','titulo','contenido'],
     grado:['grado','ano','nivel'],
     ponente:['ponente','expositor','residente','expone','imparte'],
-    asesor:['asesor','revisor','profesor','tutor'],
+    asesor:['coordinador','asesor','revisor','profesor','tutor'],
     observaciones:['observaciones','notas','comentarios','obs']
   };
   const colMap={};
@@ -3860,48 +4238,65 @@ function parsearFilasTemario(rowsAoA){
       if(colMap[k]===undefined&&aliases[k].some(a=>h===a||h.includes(a))) colMap[k]=idx;
     });
   });
-  const hasHeader=(colMap.tema!==undefined||colMap.fecha!==undefined)&&Object.keys(colMap).length>=2;
+  const hasHeader=(colMap.tema!==undefined||colMap.fecha!==undefined||colMap.bloque!==undefined)&&Object.keys(colMap).length>=2;
   const start=hasHeader?1:0;
   const out=[];
   for(let i=start;i<rowsAoA.length;i++){
     const row=rowsAoA[i];
     if(!row||!row.some(x=>String(x||'').trim()!=='')) continue;
-    let fechaRaw='',horaRaw='',modRaw='',bloque='',tema='',grado='',ponenteRaw='',asesorRaw='',obs='';
+    let fechaRaw='',mesRaw='',mesLimRaw='',trimRaw='',horaRaw='',modRaw='',bloque='',tema='',grado='',ponenteRaw='',asesorRaw='',obs='';
     if(hasHeader){
       const g=k=>colMap[k]!==undefined?String(row[colMap[k]]||'').trim():'';
-      fechaRaw=g('fecha');horaRaw=g('hora');modRaw=g('modalidad');bloque=g('bloque');
+      fechaRaw=g('fecha');mesRaw=g('mes_proyectado');mesLimRaw=g('mes_limite_unidad');trimRaw=g('trimestre');
+      horaRaw=g('hora');modRaw=g('modalidad');bloque=g('bloque');
       tema=g('tema');grado=g('grado');ponenteRaw=g('ponente');asesorRaw=g('asesor');obs=g('observaciones');
     } else if(row.length<=4){
       const f0=parsearFechaTemario(row[0]);
       if(f0){fechaRaw=row[0];tema=row[1]||'';grado=row[2]||'';ponenteRaw=row[3]||''}
       else{tema=row[0]||'';grado=row[1]||'';fechaRaw=row[2]||'';ponenteRaw=row[3]||''}
-    } else {
+    } else if(parsearFechaTemario(row[0])){
       fechaRaw=row[0]||'';horaRaw=row[1]||'';modRaw=row[2]||'';bloque=row[3]||'';
       tema=row[4]||'';grado=row[5]||'';ponenteRaw=row[6]||'';asesorRaw=row[7]||'';obs=row[8]||'';
+    } else {
+      bloque=row[0]||'';tema=row[1]||'';fechaRaw=row[2]||'';horaRaw=row[3]||'';modRaw=row[4]||'';
+      grado=row[5]||'';ponenteRaw=row[6]||'';asesorRaw=row[7]||'';obs=row[8]||'';
     }
     const modalidad=String(modRaw||'vespertina').trim().toLowerCase().startsWith('mat')?'matutina':'vespertina';
-    const fecha=parsearFechaTemario(fechaRaw);
+    const fechaStr=String(fechaRaw||'').trim();
+    const fecha=parsearFechaTemario(fechaStr);
+    const mesProy=(fecha?fecha.slice(0,7):'')||parsearMesTextoLocal(mesRaw,curCic)||(!fecha&&fechaStr?parsearMesTextoLocal(fechaStr,curCic):'');
+    const mesLim=parsearMesTextoLocal(mesLimRaw,curCic)||mesProy;
     const hora=parsearHoraTemario(horaRaw,modalidad);
-    const uExp=resolverUsuarioLocal(ponenteRaw);
+    const ponStr=String(ponenteRaw||'').trim();
+    let ponIsGrado='';
+    if(/^(R1|R2|R3|TODOS)$/i.test(ponStr)) ponIsGrado=ponStr.toUpperCase()==='TODOS'?'Todos':ponStr.toUpperCase();
+    const uExp=ponIsGrado?null:resolverUsuarioLocal(ponStr);
     const uRev=modalidad==='matutina'?null:resolverUsuarioLocal(asesorRaw);
-    const gNorm=String(grado||(uExp&&['R1','R2','R3'].includes(uExp.rol)?uExp.rol:'R1')).trim().toUpperCase();
+    const coordExt=(modalidad!=='matutina'&&!uRev&&String(asesorRaw||'').trim())?String(asesorRaw||'').trim():'';
+    const gNorm=String(grado||ponIsGrado||(uExp&&['R1','R2','R3'].includes(uExp.rol)?uExp.rol:'R1')).trim().toUpperCase();
     const gradoOk=['R1','R2','R3'].includes(gNorm)?gNorm:(gNorm==='TODOS'?'Todos':'R1');
+    const cicloRow=fecha?calcularCicloResidencia(fecha):(mesProy?calcularCicloResidencia(mesProy+'-01'):curCic);
+    const trimRow=String(trimRaw||'').trim().toUpperCase()||((fecha||mesProy)?calcularTrimFront(fecha||mesProy):'');
     const errs=[],warns=[];
-    if(!String(tema).trim()) errs.push('Falta tema');
-    if(!fecha) errs.push('Fecha inválida');
-    if(ponenteRaw&&!uExp) warns.push('Ponente no encontrado');
-    if(modalidad!=='matutina'&&asesorRaw&&!uRev) warns.push('Asesor no encontrado');
+    if(!String(tema).trim()) errs.push('Falta temario/clase');
+    if(fechaStr&&!fecha&&!mesProy) errs.push('Fecha o mes inválido');
+    if(ponStr&&!ponIsGrado&&!uExp) warns.push('Ponente no encontrado');
     out.push({
       fila:i+1,
-      fecha,hora,modalidad,bloque:String(bloque||'').trim(),tema:String(tema||'').trim(),grado:gradoOk,
-      ponenteRaw:String(ponenteRaw||'').trim(),
+      fecha,
+      mes_proyectado:mesProy,
+      mes_limite_unidad:mesLim,
+      trimestre:trimRow,
+      hora,modalidad,bloque:String(bloque||'').trim(),tema:String(tema||'').trim(),grado:gradoOk,
+      ponenteRaw:ponStr,
       id_expone:uExp?uExp.id:'',
-      nombre_expone:uExp?uExp.nombre:'',
+      nombre_expone:uExp?uExp.nombre:(ponIsGrado?ponIsGrado:''),
       asesorRaw:String(asesorRaw||'').trim(),
       id_revisor:uRev?uRev.id:'',
       nombre_revisor:uRev?uRev.nombre:'',
+      coordinador:coordExt||(uRev?uRev.nombre:''),
       observaciones:String(obs||'').trim(),
-      ciclo:fecha?calcularCicloResidencia(fecha):'',
+      ciclo:cicloRow,
       error:errs.join(', '),
       warn:warns.join(', ')
     });
@@ -3912,13 +4307,14 @@ function parsearFilasTemario(rowsAoA){
 function openUploadTemarioMd(){
   if(!isAdmin()){toast('Solo coordinación puede cargar el temario.',false);return}
   let parsed=[];
-  const curCic=cicloEnCurso();
+  const curCic=(clsCiclo&&clsCiclo!=='todos')?clsCiclo:cicloEnCurso();
   const [y1]=curCic.split('-').map(Number);
   const ejemploRows=[
     TEMARIO_COLS,
-    [`${y1}-07-06`,'13:00','Vespertina','Bloque 1: Administración','Funciones de los administradores','R1','Fernando','Dra. Mariana',''],
-    [`${y1}-07-08`,'08:00','Matutina','Sesiones Matutinas','Indicadores hospitalarios básicos','R2','Monserrat','','Solo se registra si se impartió'],
-    [`${y1+1}-03-04`,'13:00','Vespertina','Bloque 1: Calidad','Introducción a la calidad clínica','R1','José','','Ejemplo próximo ciclo']
+    ['Ética','Principios éticos de la calidad','Marzo '+y1,'13:00','Vespertina','R1','R1','Dra. Luz Mariana Martínez Ramírez','Sin fecha exacta (~1 semana)'],
+    ['Educación','Enseñanza clínica en calidad',`${y1}-05-12`,'13:00','Vespertina','R2','Monserrat','Dr. Enrique Vázquez Cantero','Con fecha exacta definida'],
+    ['Sesiones Matutinas','Indicadores hospitalarios básicos',`${y1}-07-08`,'08:00','Matutina','R2','Monserrat','','Solo se registra si se impartió'],
+    ['Gestión de Calidad II','Análisis estratégico de servicios','Abril '+(y1+1),'13:00','Vespertina','R3','R3','Ing. David Zárate Virgen','Ejemplo próximo ciclo']
   ];
   const usersRef=((D&&D.usuarios)||[]).filter(u=>u.estado==='activo').map(u=>`${u.nombre} (${u.rol})`).join(' · ');
 
@@ -3936,6 +4332,7 @@ function openUploadTemarioMd(){
     const ciclos=Array.from(new Set(validas.map(r=>r.ciclo).filter(Boolean))).sort();
     const matN=validas.filter(r=>r.modalidad==='matutina').length;
     const vespN=validas.length-matN;
+    const sinFechaN=validas.filter(r=>!r.fecha).length;
     const optRep=$('impReemplazarWrap');
     if(optRep) optRep.style.display=ciclos.length===1?'block':'none';
     const repCicLbl=$('impRepCicloLbl');
@@ -3946,18 +4343,18 @@ function openUploadTemarioMd(){
       ${conErr?`<span class="pill c">${conErr} con error</span>`:''}
       <span class="pill gd">${vespN} vespertinas</span>
       <span class="pill b">${matN} matutinas</span>
+      ${sinFechaN?`<span class="pill g">${sinFechaN} sin fecha exacta</span>`:''}
       ${ciclos.map(c=>`<span class="pill ${infoCicloResidencia(c).badgeCls}">Ciclo ${esc(infoCicloResidencia(c).rango)}</span>`).join('')}
     </div>
     <div class="imp-table-wrap">
       <table class="imp-table">
-        <thead><tr><th>#</th><th>Fecha / Ciclo</th><th>Mod.</th><th>Bloque</th><th>Tema</th><th>Ponente / Asesor</th><th>Estado</th></tr></thead>
+        <thead><tr><th>#</th><th>Unidad / Temario</th><th>Fecha / Mes</th><th>Mod.</th><th>Ponente / Coord.</th><th>Estado</th></tr></thead>
         <tbody>${parsed.map(r=>`<tr class="${r.error?'imp-err':''}">
           <td>${r.fila}</td>
-          <td><b>${esc(r.fecha||'—')}</b><br><small style="color:var(--mut)">${esc(r.hora)} ${r.ciclo?'· '+esc(r.ciclo):''}</small></td>
+          <td><small style="color:var(--mut);font-weight:700">${esc(r.bloque||'—')}</small><br><b>${esc(r.tema||'—')}</b> <small style="color:var(--mut)">(${esc(r.grado)})</small></td>
+          <td><b>${esc(r.fecha||(r.mes_proyectado?fMesProy(r.mes_proyectado):'Por definir'))}</b><br><small style="color:var(--mut)">${esc(r.hora)}${r.trimestre?' · '+esc(r.trimestre):''}${r.ciclo?' · '+esc(r.ciclo):''}</small></td>
           <td>${r.modalidad==='matutina'?'Mat.':'Vesp.'}</td>
-          <td>${esc(r.bloque||'—')}</td>
-          <td>${esc(r.tema||'—')}<br><small style="color:var(--mut)">${esc(r.grado)}</small></td>
-          <td>${esc(r.nombre_expone||r.ponenteRaw||'—')}${r.modalidad==='matutina'?'':`<br><small style="color:var(--mut)">As: ${esc(r.nombre_revisor||r.asesorRaw||'—')}</small>`}</td>
+          <td>${esc(r.nombre_expone||r.ponenteRaw||'—')}${r.modalidad==='matutina'?'':`<br><small style="color:var(--mut)">Coord: ${esc(r.nombre_revisor||r.coordinador||r.asesorRaw||'—')}</small>`}</td>
           <td>${r.error?`<span class="pill c" style="font-size:10px">${esc(r.error)}</span>`:(r.warn?`<span class="pill g" style="font-size:10px">${esc(r.warn)}</span>`:'<span class="pill ok" style="font-size:10px">OK</span>')}</td>
         </tr>`).join('')}</tbody>
       </table>
@@ -3968,21 +4365,38 @@ function openUploadTemarioMd(){
     }
   };
 
-  openMd(`<div class="md-top"><h3>${IC.upload} Cargar temario desde Excel / CSV</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
-    <p class="md-sub">Sube un archivo <b>.xlsx</b> o <b>.csv</b>, o copia y pega directamente desde Excel. El ciclo de residencia (<b>Marzo – Febrero</b>) se asigna automáticamente según la fecha de cada clase.</p>
+  openMd(`<div class="md-top"><h3>${IC.upload} Cargar temario / Programa Operativo</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
+    <div class="po-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+        <div>
+          <b style="font-size:14px;color:var(--nv)">📋 Cargar Programa Operativo Oficial 2026–2027</b>
+          <div style="font-size:12px;color:var(--mut);margin-top:2px">Carga directa por <b>Unidad Didáctica → Temario</b> (~1 semana por clase, <b>sin fecha exacta obligatoria</b>). R2 y R3 quedan organizados en los 4 trimestres (T1–T4, Mar–Feb) y se pueden ajustar después con candados de rotaciones y permisos.</div>
+        </div>
+      </div>
+      <div class="po-chks">
+        <label><input type="checkbox" class="po-grado-chk" value="R1" checked> R1 (49 temas · 9 Unidades)</label>
+        <label><input type="checkbox" class="po-grado-chk" value="R2" checked> R2 (33 temas · 11 Unidades · 4 Trim.)</label>
+        <label><input type="checkbox" class="po-grado-chk" value="R3" checked> R3 (9 temas · 4 Unidades · 4 Trim.)</label>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <label class="av-chk" style="margin:0"><input type="checkbox" id="poReemplazar" checked> Reemplazar clases pendientes de esos grados en 2026–2027</label>
+        <button type="button" class="btn btn-nv btn-sm" id="btnLoadPOOficial">📋 Cargar Programa Oficial</button>
+      </div>
+    </div>
+    <p class="md-sub">O bien, sube tu propio archivo <b>.xlsx</b> / <b>.csv</b> o pega filas desde Excel. La fecha exacta es opcional (puedes poner un mes como <i>Marzo 2026</i> o dejarlo vacío para definir después).</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="btn btn-gd btn-sm" id="btnDlXlsxTpl">📥 Descargar plantilla Excel (.xlsx)</button>
       <button type="button" class="btn btn-gh btn-sm" id="btnDlCsvTpl">📥 Descargar plantilla (.csv)</button>
     </div>
     <div class="imp-cols-grid">
-      <div class="imp-col-chip"><b>Fecha *</b>YYYY-MM-DD o DD/MM/AAAA</div>
+      <div class="imp-col-chip"><b>Unidad Didáctica</b>Bloque o módulo oficial</div>
+      <div class="imp-col-chip"><b>Temario *</b>Nombre completo de la clase</div>
+      <div class="imp-col-chip"><b>Fecha o Mes</b>Opcional: YYYY-MM-DD, DD/MM/AAAA o "Marzo 2026"</div>
       <div class="imp-col-chip"><b>Hora</b>HH:MM (def. 13:00 / 08:00)</div>
       <div class="imp-col-chip"><b>Modalidad</b>Vespertina o Matutina</div>
-      <div class="imp-col-chip"><b>Bloque</b>Módulo o grupo para reordenar</div>
-      <div class="imp-col-chip"><b>Tema *</b>Nombre completo de la clase</div>
       <div class="imp-col-chip"><b>Grado</b>R1, R2, R3 o Todos</div>
-      <div class="imp-col-chip"><b>Ponente</b>Nombre parcial, completo o correo</div>
-      <div class="imp-col-chip"><b>Asesor</b>Solo vespertinas (opcional)</div>
+      <div class="imp-col-chip"><b>Ponente</b>Nombre o grado (R1/R2/R3)</div>
+      <div class="imp-col-chip"><b>Coordinador</b>Asesor o profesor invitado</div>
       <div class="imp-col-chip"><b>Observaciones</b>Notas opcionales</div>
     </div>
     <div style="font-size:11.5px;color:var(--mut);margin-bottom:10px"><b>Personal activo (referencia):</b> ${esc(usersRef||'—')}</div>
@@ -3992,7 +4406,7 @@ function openUploadTemarioMd(){
     </div>
     <div class="fld" style="margin-top:10px">
       <label>O pega aquí las filas copiadas desde Excel (con o sin encabezado)</label>
-      <textarea id="bulkTemPaste" rows="4" placeholder="Fecha	Hora	Modalidad	Bloque	Tema	Grado	Ponente	Asesor"></textarea>
+      <textarea id="bulkTemPaste" rows="4" placeholder="Unidad Didáctica	Temario	Fecha o Mes	Hora	Modalidad	Grado	Ponente	Coordinador"></textarea>
     </div>
     <div id="impPreviewBox"></div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
@@ -4007,6 +4421,33 @@ function openUploadTemarioMd(){
     </div>`,'md-lg');
 
   renderPreview();
+
+  if($('btnLoadPOOficial')) $('btnLoadPOOficial').onclick=async()=>{
+    const grados=Array.from(document.querySelectorAll('.po-grado-chk:checked')).map(c=>c.value);
+    if(!grados.length){toast('Selecciona al menos un grado (R1, R2 o R3).',false);return}
+    const reemplazar=Boolean($('poReemplazar')&&$('poReemplazar').checked);
+    const msg=reemplazar
+      ?`¿Cargar el Programa Operativo Oficial 2026–2027 para ${grados.join(', ')}?\n\nSe reemplazarán únicamente las clases pendientes (no concluidas) de esos grados en el ciclo 2026–2027.`
+      :`¿Cargar el Programa Operativo Oficial 2026–2027 para ${grados.join(', ')} sin borrar clases existentes?`;
+    if(!confirm(msg)) return;
+    const btn=$('btnLoadPOOficial');
+    btn.disabled=true;btn.textContent='Cargando oficial…';
+    try{
+      const r=await api('cargarProgramaOperativoOficial',{
+        grados,
+        reemplazar_pendientes_ciclo:reemplazar,
+        notificar:Boolean($('impNotif')&&$('impNotif').checked),
+        notificar_general:Boolean($('impNotif')&&$('impNotif').checked)
+      });
+      toast((r&&r.mensaje)||'Programa Operativo Oficial cargado.',true);
+      clsCiclo='2026-2027';
+      closeMd();
+      await loadDash(true);
+    }catch(err){
+      toast(err.message,false);
+      btn.disabled=false;btn.textContent='📋 Cargar Programa Oficial';
+    }
+  };
 
   const dlBlob=(blob,fname)=>{
     const url=URL.createObjectURL(blob);
@@ -4074,7 +4515,11 @@ function openUploadTemarioMd(){
       const reemplazar=ciclos.length===1&&Boolean($('impReemplazar')&&$('impReemplazar').checked);
       const r=await api('cargarTemarioMasivo',{
         clases:validas.map(x=>({
-          fecha:x.fecha,
+          fecha:x.fecha||'',
+          mes_proyectado:x.mes_proyectado||'',
+          mes_limite_unidad:x.mes_limite_unidad||x.mes_proyectado||'',
+          trimestre:x.trimestre||'',
+          ciclo:x.ciclo||curCic,
           hora:x.hora,
           modalidad:x.modalidad,
           bloque:x.bloque,
@@ -4084,6 +4529,7 @@ function openUploadTemarioMd(){
           ponente:x.ponenteRaw,
           id_revisor:x.id_revisor,
           asesor:x.asesorRaw,
+          coordinador:x.coordinador||'',
           observaciones:x.observaciones
         })),
         notificar:Boolean($('impNotif')&&$('impNotif').checked),
@@ -4980,9 +5426,16 @@ function attachEv(){
     };
   });
 
-  // Cycle selector (Mar-Feb)
+  // Cycle selector (Mar-Feb) & PO filters
   const sc=$('selCicloCls');
   if(sc) sc.onchange=()=>{clsCiclo=sc.value;mcSelD=null;syncCurrentState();renderApp()};
+  vc.querySelectorAll('[data-cls-grado]').forEach(el=>{
+    el.onclick=()=>{clsGrado=el.dataset.clsGrado||'todos';mcSelD=null;syncCurrentState();renderApp()};
+  });
+  const st=$('selTrimCls');
+  if(st) st.onchange=()=>{clsTrim=st.value||'todos';mcSelD=null;syncCurrentState();renderApp()};
+  const sa=$('selAgrupCls');
+  if(sa) sa.onchange=()=>{clsAgrup=sa.value||'unidades';syncCurrentState();renderApp()};
 
   // Open clase detail / temario
   vc.querySelectorAll('[data-open-cls]').forEach(el=>{
@@ -5483,9 +5936,23 @@ document.addEventListener('click',async e=>{
     catch(err){toast(err.message,false)}finally{ab.disabled=false}
   }
   if(act==='approveR'||act==='rejectR'){
+    const aprobar=act==='approveR';
     ab.disabled=true;
-    try{const r=await api('resolverIncidencia',{id_solicitud:id,aprobar:act==='approveR'});toast(r,true);await loadDash(true)}
-    catch(err){toast(err.message,false)}finally{ab.disabled=false}
+    try{
+      const r=await api('resolverIncidencia',{id_solicitud:id,aprobar});
+      toast(r,true);await loadDash(true);
+    }catch(err){
+      if(aprobar&&String(err.message||'').includes('CANDADO DE CLASE:')){
+        if(confirm(err.message+'\n\n¿Deseas aprobar de todos modos y enviar aviso urgente de reprogramación?')){
+          try{
+            const r2=await api('resolverIncidencia',{id_solicitud:id,aprobar:true,confirmar_conflicto_clase:true});
+            toast(r2,true);await loadDash(true);
+          }catch(err2){toast(err2.message,false)}
+        }
+      } else {
+        toast(err.message,false);
+      }
+    }finally{ab.disabled=false}
   }
   if(act==='reopenR'){
     ab.disabled=true;
@@ -5655,12 +6122,16 @@ document.addEventListener('submit',async e=>{
         bloque:$('cBloque')?$('cBloque').value.trim():'',
         grado:$('cGrado').value,
         modalidad:modVal,
-        fecha:$('cFecha').value,
+        fecha:$('cFecha').value||'',
+        mes_proyectado:$('cMesProy')?$('cMesProy').value:'',
+        mes_limite_unidad:e.target.dataset.mesLim||'',
         hora:$('cHora').value,
         id_expone:$('cExpone').value,
         id_revisor:modVal==='matutina'?'':$('cRevisor').value,
+        coordinador:($('cCoordinador')&&modVal!=='matutina')?$('cCoordinador').value.trim():'',
         estatus:$('cEstatus')?$('cEstatus').value:'programada',
-        insertar_y_recorrer:Boolean($('cInsertarRecorrer')&&$('cInsertarRecorrer').checked)
+        insertar_y_recorrer:Boolean($('cInsertarRecorrer')&&$('cInsertarRecorrer').checked),
+        forzar_conflicto:Boolean($('cForzarConflicto')&&$('cForzarConflicto').checked)
       });
       toast(r,true);closeMd();await loadDash(true);
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}

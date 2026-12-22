@@ -1176,4 +1176,196 @@ if (!resCalMatSi.ok || resCalMatSi.data.estatus !== 'concluida' || resCalMatSi.d
 }
 console.log('✓ 31. Flujo completo de clases matutinas (sin revisión, solo impartida / no impartida) verificado');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (31/31) ---');
+// 32. Carga del Programa Operativo Oficial 2026-2027 (91 clases sin fecha exacta ni falsos pendientes)
+const resPO = dispatch('cargarProgramaOperativoOficial', {
+  token: adminToken,
+  grados: ['R1', 'R2', 'R3'],
+  reemplazar_pendientes_ciclo: false,
+  notificar: true,
+  notificar_general: true
+});
+if (!resPO.ok || resPO.data.creadas !== 91) {
+  throw new Error('Falló cargarProgramaOperativoOficial (esperadas 91): ' + JSON.stringify(resPO));
+}
+if (resPO.data.por_grado.R1 !== 49 || resPO.data.por_grado.R2 !== 33 || resPO.data.por_grado.R3 !== 9) {
+  throw new Error('Conteo por grado del PO incorrecto: ' + JSON.stringify(resPO.data.por_grado));
+}
+const dashPO = dispatch('obtenerTablero', { token: adminToken }).data;
+const clasesPO = dashPO.clases.filter(c => String(c.observaciones || '').startsWith('Programa Operativo Oficial 2026-2027'));
+if (clasesPO.length !== 91) {
+  throw new Error('No se recuperaron las 91 clases del PO en obtenerTablero: ' + clasesPO.length);
+}
+if (clasesPO.some(c => c.fecha !== '')) {
+  throw new Error('Todas las clases oficiales del PO deben iniciar sin fecha exacta');
+}
+if (clasesPO.some(c => !c.mes_proyectado || !['T1', 'T2', 'T3', 'T4'].includes(c.trimestre))) {
+  throw new Error('Faltan mes_proyectado o trimestre T1-T4 en clases del PO');
+}
+if (!clasesPO.some(c => String(c.coordinador || '').includes('Nayar Ruiz Contreras'))) {
+  throw new Error('No se conservó coordinador externo esperado (Dr. Nayar Ruiz Contreras)');
+}
+const pendientesPrematuros = (dashPO.pendientes || []).filter(p =>
+  String(p.titulo || p.accion || '').toLowerCase().includes('enviar presentación') &&
+  clasesPO.some(c => c.id === p.id_clase || (p.ref_id && p.ref_id === c.id))
+);
+if (pendientesPrematuros.length > 0) {
+  throw new Error('No deben generarse pendientes prematuros "Enviar presentación" para clases sin fecha exacta: ' + JSON.stringify(pendientesPrematuros));
+}
+console.log('✓ 32. Carga de Programa Operativo Oficial 2026-2027 (91 clases sin fecha exacta ni falsos pendientes) verificada');
+
+// 33. Alerta excede_proyeccion cuando una clase rebasa el mes límite de su Unidad Didáctica
+const claseEtica = clasesPO.find(c => c.grado === 'R1' && c.bloque === 'Ética');
+if (!claseEtica || claseEtica.mes_limite_unidad !== '2026-04') {
+  throw new Error('No se encontró clase de Ética con mes_limite_unidad 2026-04: ' + JSON.stringify(claseEtica));
+}
+const resEticaExcede = dispatch('guardarClase', {
+  token: adminToken,
+  id_clase: claseEtica.id,
+  tema: claseEtica.tema,
+  bloque: claseEtica.bloque,
+  grado: claseEtica.grado,
+  modalidad: 'vespertina',
+  fecha: '2026-05-10',
+  mes_proyectado: '2026-04',
+  mes_limite_unidad: '2026-04',
+  hora: '13:00',
+  id_expone: idAna
+});
+if (!resEticaExcede.ok) {
+  throw new Error('guardarClase en Ética fuera de proyección debió permitirse con advertencia: ' + resEticaExcede.error);
+}
+const msgEtica = String(resEticaExcede.data && (resEticaExcede.data.mensaje || resEticaExcede.data) || '');
+if (!msgEtica.toLowerCase().includes('advertencia') && !msgEtica.toLowerCase().includes('excede') && !msgEtica.toLowerCase().includes('rebas') && !msgEtica.toLowerCase().includes('proyec')) {
+  throw new Error('Respuesta de guardarClase debió incluir advertencia de proyección: ' + msgEtica);
+}
+const claseEticaPost = dispatch('obtenerTablero', { token: adminToken }).data.clases.find(c => c.id === claseEtica.id);
+if (!claseEticaPost || claseEticaPost.excede_proyeccion !== true) {
+  throw new Error('claseEtica debió marcar excede_proyeccion === true en obtenerTablero: ' + JSON.stringify(claseEticaPost));
+}
+console.log('✓ 33. Detección de exceso sobre mes límite de Unidad Didáctica (excede_proyeccion) verificada');
+
+// 34. Candados de rotación externa (SESEQ) y vacaciones oficiales + excepción forzar_conflicto
+const resSolRubi = dispatch('solicitarAcceso', {
+  nombre: 'Dra. Rubi Daniela Sotelo Serna',
+  correo: 'rubi.sotelo@test.com',
+  rol: 'R3',
+  password: 'Password123'
+});
+if (!resSolRubi.ok) throw new Error('Falló solicitarAcceso Rubi: ' + resSolRubi.error);
+const idRubi = dispatch('listarUsuarios', { token: adminToken }).data.find(u => u.correo === 'rubi.sotelo@test.com').id;
+const resAprRubi = dispatch('resolverSolicitud', { token: adminToken, id: idRubi, aprobar: true });
+if (!resAprRubi.ok) throw new Error('Falló aprobar Rubi: ' + resAprRubi.error);
+
+const resLockRot = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Bloqueada Rotación SESEQ',
+  grado: 'R3',
+  modalidad: 'vespertina',
+  fecha: '2026-05-15',
+  hora: '13:00',
+  id_expone: idRubi
+});
+if (resLockRot.ok || !(/candado/i.test(resLockRot.error) || /rotaci[oó]n externa/i.test(resLockRot.error))) {
+  throw new Error('Debió bloquearse clase en rotación externa SESEQ (2026-05-15): ' + JSON.stringify(resLockRot));
+}
+
+const resLockVac = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Bloqueada Vacaciones Oficiales',
+  grado: 'R3',
+  modalidad: 'vespertina',
+  fecha: '2026-07-10',
+  hora: '13:00',
+  id_expone: idRubi
+});
+if (resLockVac.ok || !(/candado/i.test(resLockVac.error) || /vacaciones/i.test(resLockVac.error))) {
+  throw new Error('Debió bloquearse clase en vacaciones oficiales (2026-07-10): ' + JSON.stringify(resLockVac));
+}
+
+const resForzRot = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Excepción Rotación SESEQ',
+  grado: 'R3',
+  modalidad: 'vespertina',
+  fecha: '2026-05-15',
+  hora: '13:00',
+  id_expone: idRubi,
+  forzar_conflicto: true
+});
+if (!resForzRot.ok) {
+  throw new Error('Debió permitirse guardarClase con forzar_conflicto: true: ' + resForzRot.error);
+}
+const avisosPostForz = dispatch('obtenerTablero', { token: adminToken }).data.avisos || [];
+if (!avisosPostForz.some(a => String(a.titulo || '').includes('Excepción autorizada en programación') && a.prioridad === 'urgente')) {
+  throw new Error('No se emitió aviso urgente por excepción autorizada en programación');
+}
+console.log('✓ 34. Candados de rotación externa, vacaciones oficiales y excepción forzar_conflicto verificados');
+
+// 35. Candado bidireccional entre Solicitudes (permiso/vacaciones) y Clases
+const resClsAnaPerm = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Candado Permiso Ana',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2026-08-20',
+  hora: '13:00',
+  id_expone: idAna
+});
+if (!resClsAnaPerm.ok) throw new Error('Falló programar clase de Ana el 2026-08-20: ' + resClsAnaPerm.error);
+
+const resSolPermAna = dispatch('crearSolicitud', {
+  token: anaToken,
+  tipo: 'permiso',
+  fecha_inicio: '2026-08-19',
+  fecha_fin: '2026-08-21',
+  motivo: 'Congreso académico'
+});
+if (!resSolPermAna.ok) throw new Error('Falló crearSolicitud de Ana: ' + resSolPermAna.error);
+const msgSolPerm = String(resSolPermAna.data && (resSolPermAna.data.mensaje || resSolPermAna.data) || '');
+if (!msgSolPerm.toLowerCase().includes('conflicto')) {
+  throw new Error('crearSolicitud debió informar conflicto con clase programada: ' + msgSolPerm);
+}
+const dashPostSolPerm = dispatch('obtenerTablero', { token: adminToken }).data;
+const avisoSolConf = (dashPostSolPerm.avisos || []).find(a => String(a.mensaje || '').includes('Conflicto con') && String(a.mensaje || '').includes('Clase Candado Permiso Ana'));
+if (!avisoSolConf) {
+  throw new Error('No se encontró aviso a coordinación mencionando "Conflicto con" la clase de Ana');
+}
+const solAnaObj = (dashPostSolPerm.solicitudes || []).find(s => s.id_usuario === idAna && s.fecha_inicio === '2026-08-19' && s.fecha_fin === '2026-08-21');
+if (!solAnaObj) throw new Error('No se encontró solicitud recién creada de Ana en obtenerTablero');
+
+const resAprBloq = dispatch('resolverIncidencia', {
+  token: adminToken,
+  id_solicitud: solAnaObj.id,
+  aprobar: true
+});
+if (resAprBloq.ok || !String(resAprBloq.error || '').includes('CANDADO DE CLASE:')) {
+  throw new Error('resolverIncidencia debió bloquearse con CANDADO DE CLASE: ' + JSON.stringify(resAprBloq));
+}
+
+const resAprConf = dispatch('resolverIncidencia', {
+  token: adminToken,
+  id_solicitud: solAnaObj.id,
+  aprobar: true,
+  confirmar_conflicto_clase: true
+});
+if (!resAprConf.ok) throw new Error('resolverIncidencia con confirmar_conflicto_clase debió aprobarse: ' + resAprConf.error);
+const avisosPostApr = dispatch('obtenerTablero', { token: adminToken }).data.avisos || [];
+if (!avisosPostApr.some(a => a.modulo === 'clases' && a.prioridad === 'urgente' && String(a.titulo || '').includes('Reprogramar clase por permiso aprobada'))) {
+  throw new Error('No se creó aviso urgente de reprogramación tras aprobar permiso con confirmar_conflicto_clase');
+}
+
+const resClsSobrePerm = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Otra Clase Sobre Permiso Aprobado',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2026-08-20',
+  hora: '16:00',
+  id_expone: idAna
+});
+if (resClsSobrePerm.ok || !/permiso|vacaci|candado/i.test(resClsSobrePerm.error)) {
+  throw new Error('Debió bloquearse nueva clase para Ana el 2026-08-20 por permiso aprobado activo: ' + JSON.stringify(resClsSobrePerm));
+}
+console.log('✓ 35. Candado bidireccional entre Solicitudes y Clases verificado');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (35/35) ---');
