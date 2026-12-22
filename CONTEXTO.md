@@ -12,6 +12,7 @@
 - **`frontend/index.html`**: Interfaz completa (`Clases` con filtros por ciclo Mar–Feb, grado `R1`/`R2`/`R3`, trimestre `T1–T4` y agrupación por unidades/cronológico; pestañas con conteo `Próximas` vs `Concluidas` incluyendo clases pasadas + `#btnCerrarPasadas`; etiquetas `Asesor:` y nota de jerarquía `R1→R2/R3 · R2→R3 · R3→Adjunto/Titular`; banner `#btnQuickSyncPO`; `openAddCls` con `#clsDispBox`; `openReordenarClasesMd`; `openUploadTemarioMd`; confirmación de `CANDADO DE CLASE:`).
 - **`frontend/temario-original.js`**: Catálogo oficial actualizado (`porGrado` R1/R2/R3 + metadatos `programaOperativo` con docentes, colaboradores, clases, rotaciones y vacaciones).
 - **`frontend/sw.js` (`v8`)**, **`frontend/manifest.webmanifest`**, **`vercel.json`**, **`netlify.toml`**: PWA offline/cache `tablero-calidad-v8` y push FCM `data`-only.
+- **`desplegar-backend.bat`**: Script de Windows en la raíz del repo para ejecutar con doble clic `git pull origin main`, `clasp.cmd push -f` y `clasp.cmd deploy` en la implementación activa.
 - **`test/mock_backend.test.js`**: Suite local de **36 pruebas unitarias** cargando `Datos.js`, `Poblador.js` y `Code.js`.
 
 ---
@@ -21,6 +22,7 @@
   - Reemplazada la asignación de coordinadores externos del Word por [`asignarPonenteYAsesorPorJerarquia`](file:///home/antigravity/dave90ia/Tablero-Especialidad-Calidad/backend/Code.js) usando los usuarios activos reales de `Usuarios` y `Turnos_revision`: **R1** (expone R1 · asesora R2/R3), **R2** (expone R2 · asesora R3), **R3** (expone R3 · asesora Adjunto/Titular), evitando asignar residentes en rotación externa de mes completo.
   - **Base de datos actualizada en vivo (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`, hoja `Clases`):** actualizadas las **91 filas oficiales** (`F2:G92`, `K2:K92`, `Y2:Y92`) con `id_expone` e `id_revisor` reales según la jerarquía y limpiado el campo `coordinador` externo.
   - Etiquetas en `frontend/index.html` ajustadas a `Asesor:` con nota de jerarquía; `frontend/sw.js` actualizado a `tablero-calidad-v8`.
+  - Agregado `desplegar-backend.bat` en la raíz para desplegar `backend/` en Windows con doble clic.
 - **Verificación:** `node --check` OK en los 4 archivos `.js`, validación `vm.Script` de `frontend/index.html` (`FRONTEND_INLINE_SCRIPTS_OK: 1`), lectura de verificación en Google Sheets y `node test/mock_backend.test.js` (**36/36 OK**).
 
 ---
