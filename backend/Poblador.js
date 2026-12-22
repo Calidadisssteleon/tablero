@@ -178,6 +178,58 @@ function poblarDatosReales(d) {
       resumen.avisos = 'Cargados 4 avisos activos de la coordinación.';
     }
 
+    // 7. ROTACIONES Y CATÁLOGO OFICIAL
+    const hRotCat = hoja('Rotaciones_catalogo');
+    if (hRotCat && typeof ROTACIONES_CATALOGO_DATA !== 'undefined' && Array.isArray(ROTACIONES_CATALOGO_DATA)) {
+      const colsCat = asegurarColumnasHoja('Rotaciones_catalogo', COLUMNAS_EXTRA_ROTACIONES_CAT);
+      const lastRowRC = hRotCat.getLastRow();
+      if (lastRowRC > 1) {
+        hRotCat.getRange(2, 1, lastRowRC - 1, colsCat.length).clearContent();
+      }
+      const filasCat = ROTACIONES_CATALOGO_DATA.map(c => colsCat.map(col => c[col] !== undefined ? c[col] : ''));
+      if (filasCat.length) {
+        hRotCat.getRange(2, 1, filasCat.length, colsCat.length).setValues(filasCat);
+      }
+      resumen.rotaciones_catalogo = 'Cargados ' + filasCat.length + ' servicios en el catálogo de rotaciones.';
+    }
+
+    const hRot = hoja('Rotaciones');
+    if (hRot && typeof ROTACIONES_OFICIALES_DATA !== 'undefined' && Array.isArray(ROTACIONES_OFICIALES_DATA)) {
+      const colsRot = asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+      const lastRowR = hRot.getLastRow();
+      if (lastRowR > 1) {
+        hRot.getRange(2, 1, lastRowR - 1, colsRot.length).clearContent();
+      }
+      const hoyR = fechaHoyISO();
+      const filasRot = ROTACIONES_OFICIALES_DATA.map(r => {
+        const fi = normalizarFechaISO(r.fecha_inicio);
+        const ff = normalizarFechaISO(r.fecha_fin);
+        const obj = {
+          id_rotacion: r.id_rotacion,
+          ciclo: r.ciclo || calcularCicloResidencia(fi),
+          id_usuario: r.id_usuario,
+          residente: r.residente || '',
+          grado: r.grado || '',
+          id_servicio: r.id_servicio || '',
+          tipo: r.tipo || 'intrahospitalaria',
+          hospital: r.hospital || 'HR/HAE León',
+          servicio: r.servicio || '',
+          adscrito: r.adscrito || '',
+          fecha_inicio: fi,
+          fecha_fin: ff,
+          meses: Array.isArray(r.meses) ? r.meses.join(',') : String(r.meses || ''),
+          estatus: calcularEstatusRotacion(fi, ff, '', hoyR),
+          calificacion_final: '',
+          observaciones: 'Programa Operativo Oficial 2026-2027'
+        };
+        return colsRot.map(col => obj[col] !== undefined ? obj[col] : '');
+      });
+      if (filasRot.length) {
+        hRot.getRange(2, 1, filasRot.length, colsRot.length).setValues(filasRot);
+      }
+      resumen.rotaciones = 'Cargadas ' + filasRot.length + ' rotaciones oficiales 2026-2027.';
+    }
+
     return resumen;
   });
 }

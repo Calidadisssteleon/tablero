@@ -760,8 +760,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .ciclo-bar-left label{font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .ciclo-bar select{padding:7px 11px;font-size:13px;font-weight:700;min-width:210px;max-width:100%}
 .ciclo-stats{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.ciclo-pill-actual{background:#E8F8EE;color:#0F6B36;border:1px solid #B7E4C7}
-.ciclo-pill-prox{background:#FFF6DD;color:#8A5B00;border:1px solid #F2D37A}
+.ciclo-pill-actual{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
+.ciclo-pill-prox{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
 .ciclo-pill-ant{background:var(--chip);color:var(--mut);border:1px solid var(--line)}
 .cl-admin-btns{display:flex;gap:5px;align-items:center;margin-top:4px}
 .cl-icon-btn{
@@ -854,6 +854,102 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .mat-opt-grid{grid-template-columns:1fr}
   .reord-row{grid-template-columns:auto 24px minmax(0,1fr)}
   .reord-ctrl{grid-column:1 / -1;justify-content:flex-start}
+}
+
+/* ═══ MÓDULO DE ROTACIONES (Theme-safe: light / gray / dark) ═══ */
+.rot-hero{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-h) 100%);
+  color:#fff;border:1px solid var(--line);border-left:5px solid var(--gold2);
+  border-radius:var(--r);padding:18px 20px;margin-bottom:16px;box-shadow:var(--sh2);
+}
+.rot-hero-next{
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);
+  border-radius:14px;padding:12px 14px;min-width:210px;display:flex;flex-direction:column;gap:2px;
+}
+.rot-hero-next small{font-size:11px;font-weight:700;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}
+.rot-hero-next b{font-size:15px;color:#fff}
+.rot-hero-next span{font-size:12px;color:rgba(255,255,255,.84)}
+.rot-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);font-weight:600}
+.rot-legend span{display:inline-flex;align-items:center;gap:6px}
+.rot-legend i{width:12px;height:12px;border-radius:4px;border:1.5px solid var(--line);display:inline-block}
+.rot-badge{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;
+  font-size:10px;font-weight:800;letter-spacing:.03em;border:1px solid transparent;white-space:nowrap;
+}
+.rot-badge.in{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.rot-badge.ext{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.rot-badge.vac{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.rot-badge.perm{background:var(--gold-lt);color:var(--gold-ink);border-color:var(--gold)}
+.rot-matrix-wrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+.rot-matrix{width:100%;min-width:980px;border-collapse:separate;border-spacing:0;font-size:11.5px}
+.rot-matrix th,.rot-matrix td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 5px;vertical-align:top;text-align:center}
+.rot-matrix tr:last-child th,.rot-matrix tr:last-child td{border-bottom:0}
+.rot-matrix th:last-child,.rot-matrix td:last-child{border-right:0}
+.rot-matrix thead th{background:var(--chip);color:var(--title);font-weight:800;font-size:11px;padding:8px 4px;position:sticky;top:0;z-index:2}
+.rot-matrix thead th small{display:block;font-size:9.5px;color:var(--mut);font-weight:700}
+.rot-sticky-col{position:sticky;left:0;z-index:3;background:var(--card);min-width:170px;max-width:200px;text-align:left!important;padding:8px 10px!important;box-shadow:2px 0 6px rgba(0,0,0,.06)}
+.rot-matrix thead th.rot-sticky-col{background:var(--chip);z-index:4}
+.rot-res-cell{display:flex;align-items:center;gap:8px;min-width:0}
+.rot-res-cell b{display:block;font-size:12.5px;color:var(--title);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rot-res-cell small{display:block;font-size:10.5px;color:var(--mut);font-weight:700}
+.rot-col-now{box-shadow:inset 0 2px 0 var(--gold2),inset 0 -2px 0 var(--gold2)}
+.rot-matrix thead th.rot-col-now{background:var(--gold-lt);color:var(--gold-ink)}
+.rot-matrix td[data-rot-cell]{cursor:pointer;min-width:74px;transition:filter .12s,box-shadow .12s}
+.rot-matrix td[data-rot-cell]:hover{box-shadow:inset 0 0 0 2px var(--gold)}
+.rot-td-in{background:var(--ok-bg)}
+.rot-td-ext{background:var(--warn-bg)}
+.rot-td-empty{background:var(--card)}
+.rot-cell-blk{display:flex;flex-direction:column;gap:1px;padding:3px 2px;border-radius:6px;line-height:1.18}
+.rot-cell-blk.in b{color:var(--ok);font-size:10.5px;font-weight:800;display:block;overflow-wrap:anywhere}
+.rot-cell-blk.in span{color:var(--ink);opacity:.78;font-size:9.5px;font-weight:600}
+.rot-cell-blk.ext b{color:var(--warn);font-size:10.5px;font-weight:800;display:block;overflow-wrap:anywhere}
+.rot-cell-blk.ext span{color:var(--warn);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.rot-cell-none{color:var(--mut);font-weight:600}
+.rot-chip-vac,.rot-chip-perm{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;
+  font-size:11px;font-weight:700;border:1px solid transparent;line-height:1.25;
+}
+.rot-chip-vac{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.rot-chip-perm{background:var(--gold-lt);color:var(--gold-ink);border-color:var(--gold)}
+.rot-chip-vac.sm,.rot-chip-perm.sm{display:block;margin-top:3px;padding:2px 3px;border-radius:5px;font-size:9.5px;white-space:nowrap}
+.rot-vac-strip,.rot-perm-strip{padding:8px 11px;border-radius:10px;font-size:12.5px;font-weight:600;border:1px solid transparent}
+.rot-vac-strip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.rot-perm-strip{background:var(--gold-lt);color:var(--gold-ink);border-color:var(--gold)}
+.rot-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.rot-card{
+  background:var(--chip);border:1.5px solid var(--line);border-left:4px solid var(--line);
+  border-radius:13px;padding:11px 12px;color:var(--ink);
+}
+.rot-card.in{border-left-color:var(--ok)}
+.rot-card.ext{border-left-color:var(--warn);background:var(--warn-bg)}
+.rot-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.rot-card-badges{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:5px}
+.rot-card-title{display:block;font-size:14px;color:var(--title);line-height:1.25;margin-bottom:2px}
+.rot-card-sub{font-size:12.5px;color:var(--ink);font-weight:600;opacity:.9}
+.rot-card-dates{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);margin-top:5px;font-weight:600}
+.rot-card-obs{display:block;font-size:11.5px;color:var(--mut);margin-top:4px;line-height:1.35}
+.rot-card-actions{display:flex;gap:4px;flex:none;align-items:center}
+.rot-personal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.rot-pm-card{
+  background:var(--chip);border:1.5px solid var(--line);border-top:4px solid var(--line);
+  border-radius:13px;padding:11px 12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .14s,box-shadow .14s;
+}
+.rot-pm-card:hover{transform:translateY(-1px);box-shadow:var(--sh)}
+.rot-pm-card.in{border-top-color:var(--ok)}
+.rot-pm-card.ext{border-top-color:var(--warn);background:var(--warn-bg)}
+.rot-pm-card.cur{box-shadow:0 0 0 2px var(--gold2)}
+.rot-pm-hd{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.rot-pm-hd b{font-size:13px;color:var(--title)}
+.rot-pm-rot{display:flex;flex-direction:column;gap:2px}
+.rot-pm-rot b{font-size:13.5px;color:var(--title);line-height:1.25}
+.rot-pm-rot small{font-size:11.5px;color:var(--mut);font-weight:600}
+@media(max-width:640px){
+  .rot-cards-grid{grid-template-columns:1fr}
+  .rot-personal-grid{grid-template-columns:1fr 1fr}
+  .rot-sticky-col{min-width:130px;max-width:150px}
+}
+@media(max-width:420px){
+  .rot-personal-grid{grid-template-columns:1fr}
 }
 
 @media print{
@@ -1050,7 +1146,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     </div>
     <div class="sl-nav" id="navBtns"></div>
     <div class="sl-sep">Próximamente</div>
-    <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.3 6.36L3 16"/><path d="M3 12a9 9 0 0 1 15.3-6.36L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg></span>Rotaciones</button>
     <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg></span>Calificaciones</button>
     <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>Tesis</button>
     <div class="pwa-install-wrap" id="pwaInstallWrap" style="display:none">
@@ -1161,6 +1256,12 @@ let clsAgrup='unidades';
 let calY=new Date().getFullYear(),calM=new Date().getMonth();
 let calSel=null;
 let guardFilter='mes'; // 'mes' | 'por_calificar'
+let rotCiclo='';
+let rotGrado='todos';
+let rotTipo='todos';
+let rotUser='todos';
+let rotSubVista='mi_calendario';
+let rotVerBajas=false;
 let mcY=new Date().getFullYear(),mcM=new Date().getMonth();
 let mcSelD=null;
 let temTab='resumen'; // 'resumen' | 'original'
@@ -1181,6 +1282,7 @@ const IC={
   inicio:_i('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',18),
   clases:_i('<path d="M2 5a2 2 0 0 1 2-2h6a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2V5z"/><path d="M22 5a2 2 0 0 0-2-2h-6a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h7a2 2 0 0 0 2-2V5z"/>',18),
   guardias:_i('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v6M9 11h6"/>',18),
+  rotaciones:_i('<path d="M21 12a9 9 0 0 1-15.3 6.36L3 16"/><path d="M3 12a9 9 0 0 1 15.3-6.36L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/>',18),
   solic:_i('<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',18),
   avisos:_i('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',18),
   expediente:_i('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="12" cy="13" r="2.2"/><path d="M8.5 18.5c.8-1.6 2-2.3 3.5-2.3s2.7.7 3.5 2.3"/>',18),
@@ -1377,6 +1479,12 @@ function getSnapshot(){
     calM,
     calSel,
     guardFilter,
+    rotCiclo,
+    rotGrado,
+    rotTipo,
+    rotUser,
+    rotSubVista,
+    rotVerBajas,
     mcY,
     mcM,
     scrollY:window.scrollY||0
@@ -1419,6 +1527,13 @@ function applySnapshot(snap){
   if(typeof snap.calM==='number') calM=snap.calM;
   calSel=snap.calSel||null;
   guardFilter=snap.guardFilter||'mes';
+  if(snap.rotCiclo) rotCiclo=snap.rotCiclo;
+  else if(!rotCiclo) rotCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  rotGrado=snap.rotGrado||'todos';
+  rotTipo=snap.rotTipo||'todos';
+  rotUser=snap.rotUser||'todos';
+  rotSubVista=snap.rotSubVista||'mi_calendario';
+  rotVerBajas=Boolean(snap.rotVerBajas);
   if(typeof snap.mcY==='number') mcY=snap.mcY;
   if(typeof snap.mcM==='number') mcM=snap.mcM;
 
@@ -1448,6 +1563,12 @@ function nav(nextView,opts={}){
   if(opts.clsTrim!==undefined) clsTrim=opts.clsTrim;
   if(opts.clsAgrup!==undefined) clsAgrup=opts.clsAgrup;
   if(opts.guardFilter!==undefined) guardFilter=opts.guardFilter;
+  if(opts.rotCiclo!==undefined) rotCiclo=opts.rotCiclo;
+  if(opts.rotGrado!==undefined) rotGrado=opts.rotGrado;
+  if(opts.rotTipo!==undefined) rotTipo=opts.rotTipo;
+  if(opts.rotUser!==undefined) rotUser=opts.rotUser;
+  if(opts.rotSubVista!==undefined) rotSubVista=opts.rotSubVista;
+  if(opts.rotVerBajas!==undefined) rotVerBajas=Boolean(opts.rotVerBajas);
   if(opts.temTab!==undefined) temTab=opts.temTab;
   if(opts.expTab!==undefined) expTab=opts.expTab;
   if(opts.avTab!==undefined) avTab=opts.avTab;
@@ -1546,6 +1667,7 @@ async function loadDash(preserveState=true){
   try{
     D=await api('obtenerTablero');
     if(!clsCiclo) clsCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+    if(!rotCiclo) rotCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
     $('authSection').style.display='none';
     $('appSection').style.display='flex';
     syncAppBadgeAndNotifs(D,false);
@@ -1565,6 +1687,8 @@ async function loadDash(preserveState=true){
       calY=hDt.getFullYear();calM=hDt.getMonth();
       mcY=calY;mcM=calM;
       clsCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+      rotCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+      rotGrado='todos';rotTipo='todos';rotUser='todos';rotSubVista='mi_calendario';rotVerBajas=false;
       view='inicio';viewState={};clsFilt='prox';guardFilter='mes';calSel=null;
       avTab='todos';avMod='todos';avQuery='';avSelId=null;
       const snap=getSnapshot();
@@ -1594,7 +1718,7 @@ async function loadDash(preserveState=true){
 }
 
 function getNavItems(){
-  const items=[['inicio','Inicio',IC.inicio],['avisos','Avisos',IC.avisos],['clases','Clases',IC.clases],['guardias','Guardias',IC.guardias],['solic','Solicitudes',IC.solic]];
+  const items=[['inicio','Inicio',IC.inicio],['avisos','Avisos',IC.avisos],['clases','Clases',IC.clases],['guardias','Guardias',IC.guardias],['rotaciones','Rotaciones',IC.rotaciones],['solic','Solicitudes',IC.solic]];
   if(isAdmin()) items.push(['expediente','Expedientes',IC.expediente]);
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['expediente','Mi Expediente',IC.expediente]);
   return items;
@@ -1606,6 +1730,7 @@ const TITLES={
   clases:['Clases y Revisiones','Programa de exposiciones, entregas y turnos'],
   temario:['Temario Anual','Resumen programado y temario oficial completo'],
   guardias:['Rol de Guardias','SAME, Calidad Hospitalaria, Servicio Rotante y calificaciones'],
+  rotaciones:['Rotaciones','Cronograma anual Mar–Feb, sede intrahospitalaria, externas y vacaciones oficiales'],
   solic:['Solicitudes e Incidencias','Vacaciones, permisos y aprobaciones'],
   expediente:['Expedientes','Datos personales, documentos, evaluaciones y trayectoria'],
   claseDetail:['Detalle de Clase','Presentación, plazos y retroalimentación'],
@@ -1662,7 +1787,7 @@ function renderApp(){
   }).join('');
   $('navBtns').innerHTML=navHtml;
 
-  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
+  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
   $('viewCont').innerHTML=(fns[view]||vInicio)();
   attachEv();
 }
@@ -1684,8 +1809,12 @@ function vInicio(){
     }).join('');
   } else {
     const misClasesProx=D.clases.filter(c=>c.id_expone===u.id&&!ESTATUS_FINALES_CLASE.includes(c.estatus)&&c.fecha>=hoy).length;
+    const miRotHoy=obtenerRotacionesFront().find(r=>r._uid===u.id&&hoy>=r.fecha_inicio&&hoy<=r.fecha_fin);
+    const rotTileTxt=miRotHoy?(miRotHoy.tipo==='externa'?`Ext. ${abrevHospitalRot(miRotHoy.hospital)}`:miRotHoy.servicio):'Ver calendario';
+    const rotTileSub=miRotHoy?(miRotHoy.tipo==='externa'?'Rotación externa actual':'Rotación actual en sede'):'Rotaciones';
     tiles=`<div class="tile"><b>${D.pendientes.length}</b><span>Mis pendientes</span></div>
     <div class="tile clk" data-nav-to="guardias"><b>${proxG?fShort(proxG.fecha):'—'}</b><span>Próxima guardia</span></div>
+    <div class="tile clk" data-nav-to="rotaciones" style="border-left-color:${miRotHoy&&miRotHoy.tipo==='externa'?'var(--warn)':'var(--ok)'}"><b style="font-size:18px;line-height:1.25">${esc(rotTileTxt)}</b><span>${esc(rotTileSub)}</span></div>
     <div class="tile clk" data-nav-to="clases"><b>${u.rol==='rotante'?'60 días':misClasesProx}</b><span>${u.rol==='rotante'?'Duración rotación':'Mis próximas clases'}</span></div>`;
   }
 
@@ -1801,6 +1930,7 @@ const AV_MODS={
   general:'General',
   clases:'Clases',
   guardias:'Guardias',
+  rotaciones:'Rotaciones',
   solic:'Solicitudes',
   expediente:'Expedientes',
   evaluaciones:'Evaluaciones',
@@ -1822,6 +1952,7 @@ function openAvisoRef(a){
     }
     nav('guardias');return;
   }
+  if(mod==='rotaciones'){nav('rotaciones');return}
   if(mod==='solic'){nav('solic');return}
   if(mod==='expediente'||mod==='evaluaciones'||mod==='disciplina'){
     const tTab=mod==='evaluaciones'?'evaluaciones':(mod==='disciplina'?'disciplina':'documentos');
@@ -2124,6 +2255,7 @@ function openNuevoAvisoMd(){
             <option value="general">General</option>
             <option value="clases">Clases y revisiones</option>
             <option value="guardias">Guardias</option>
+            <option value="rotaciones">Rotaciones</option>
             <option value="solic">Solicitudes e incidencias</option>
             <option value="expediente">Expedientes</option>
             <option value="evaluaciones">Evaluaciones</option>
@@ -2244,16 +2376,9 @@ function evaluarDisponibilidadFront(cfg){
   const bloqueos=[],advertencias=[],detalleGrado=[];
   if(!D) return{bloqueos,advertencias,detalleGrado};
   const usuarios=D.usuarios||[];
-  const rotaciones=(D.rotaciones&&D.rotaciones.length)?D.rotaciones:((window.TEMARIO_ORIGINAL&&window.TEMARIO_ORIGINAL.programaOperativo&&window.TEMARIO_ORIGINAL.programaOperativo.rotaciones)||[]);
-  const vacaciones=(D.vacaciones_oficiales&&D.vacaciones_oficiales.length)?D.vacaciones_oficiales:((window.TEMARIO_ORIGINAL&&window.TEMARIO_ORIGINAL.programaOperativo&&window.TEMARIO_ORIGINAL.programaOperativo.vacaciones)||[]);
+  const rots=obtenerRotacionesFront();
+  const vacs=obtenerVacacionesFront();
   const ausencias=D.ausencias_programadas||(D.solicitudes||[]);
-  const normId=(entry)=>{
-    if(usuarios.some(u=>u.id===entry.id_usuario)) return entry.id_usuario;
-    const found=typeof resolverUsuarioLocal==='function'?resolverUsuarioLocal(entry.residente||''):null;
-    return found?found.id:entry.id_usuario;
-  };
-  const rots=rotaciones.map(r=>Object.assign({},r,{_uid:normId(r)}));
-  const vacs=vacaciones.map(v=>Object.assign({},v,{_uid:normId(v)}));
   const fecha=cfg.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(cfg.fecha)?cfg.fecha:'';
   const mesProy=cfg.mes_proyectado||(fecha?fecha.slice(0,7):'');
   const mesLim=cfg.mes_limite_unidad||mesProy;
@@ -2287,6 +2412,8 @@ function evaluarDisponibilidadFront(cfg){
         advertencias.push(`Asesor ${nomR}: tiene permiso/vacaciones aprobadas`);
       if(vacs.some(v=>v._uid===idRev&&fecha>=v.fecha_inicio&&fecha<=v.fecha_fin))
         advertencias.push(`Asesor ${nomR}: periodo vacacional oficial`);
+      const extRev=rots.find(r=>r._uid===idRev&&r.tipo==='externa'&&fecha>=r.fecha_inicio&&fecha<=r.fecha_fin);
+      if(extRev) advertencias.push(`Asesor ${nomR}: rotación externa en ${abrevHospitalRot(extRev.hospital)}`);
     }
   } else if(mesProy){
     const mIni=mesProy+'-01',mFin=ultimoDiaMesFront(mesProy);
@@ -4743,7 +4870,7 @@ function vGuardias(){
 
 function openReasignarGuardia(gid){
   const g=D.guardias.find(x=>x.id===gid);if(!g) return;
-  const usOpts=D.usuarios.filter(u=>['R1','R2','R3','rotante'].includes(u.rol))
+  const usOpts=D.usuarios.filter(u=>['R1','R2','R3','rotante'].includes(u.rol)&&u.estado==='activo')
     .map(u=>`<option value="${esc(u.id)}" ${u.id===g.id_usuario?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})</option>`).join('');
   const swapOpts=D.guardias.filter(x=>x.id!==g.id&&x.id_usuario!==g.id_usuario&&x.fecha>=hoyISO())
     .slice(0,45)
@@ -4758,6 +4885,7 @@ function openReasignarGuardia(gid){
     <div id="gmReasignar">
       <div class="fld"><label>Nuevo residente</label><select id="gNewUser">${usOpts}</select></div>
       <div class="fld"><label>Fecha de guardia</label><input id="gNewDate" type="date" value="${esc(g.fecha)}"></div>
+      <div id="gDispBox" class="disp-box" style="display:none"></div>
     </div>
     <div id="gmIntercambiar" style="display:none">
       <div class="fld"><label>Guardia con la cual intercambiar</label>
@@ -4768,6 +4896,720 @@ function openReasignarGuardia(gid){
       <button class="btn btn-nv" id="btnSaveG" data-id="${esc(gid)}" data-mode="reasignar">Guardar cambio</button>
       <button type="button" class="btn btn-gh" id="closeMd">Cancelar</button>
     </div>`);
+
+  const gU=$('gNewUser'),gD=$('gNewDate'),gBox=$('gDispBox');
+  const refreshGDisp=()=>{
+    if(!gBox||!gU||!gD) return;
+    const uid=gU.value,f=gD.value;
+    if(!uid||!f){gBox.style.display='none';return}
+    const rots=obtenerRotacionesFront().filter(r=>r._uid===uid&&r.estatus!=='cancelada'&&f>=r.fecha_inicio&&f<=r.fecha_fin);
+    const vacs=obtenerVacacionesFront().filter(v=>v._uid===uid&&f>=v.fecha_inicio&&f<=v.fecha_fin);
+    const aus=(D.ausencias_programadas||D.solicitudes||[]).filter(s=>s.id_usuario===uid&&s.estatus==='aprobada'&&f>=s.fecha_inicio&&f<=s.fecha_fin);
+    const ext=rots.find(r=>r.tipo==='externa');
+    const intra=rots.find(r=>r.tipo==='intrahospitalaria');
+    gBox.style.display='block';
+    if(ext||vacs.length||aus.length){
+      gBox.className='disp-box '+(vacs.length||aus.length?'lock':'warn');
+      const lines=[];
+      if(ext) lines.push(`<div class="disp-item-warn">• Rotación externa en ${esc(abrevHospitalRot(ext.hospital))} (${esc(ext.servicio)})</div>`);
+      if(vacs.length) lines.push(`<div class="disp-item-lock">• Vacaciones oficiales (${fShort(vacs[0].fecha_inicio)}–${fShort(vacs[0].fecha_fin)})</div>`);
+      if(aus.length) lines.push(`<div class="disp-item-lock">• ${esc(aus[0].tipo)} aprobada (${fShort(aus[0].fecha_inicio)}–${fShort(aus[0].fecha_fin)})</div>`);
+      gBox.innerHTML=`<b>${vacs.length||aus.length?'⚠️ Residente no disponible en sede':'⚠️ Aviso de rotación externa'}</b>${lines.join('')}`;
+    } else {
+      gBox.className='disp-box ok';
+      gBox.innerHTML=`<b>✓ Disponible en sede${intra?' · '+esc(intra.servicio):''}</b>`;
+    }
+  };
+  if(gU) gU.onchange=refreshGDisp;
+  if(gD) gD.onchange=refreshGDisp;
+  refreshGDisp();
+}
+
+/* ══════════════════════════════
+   ROTACIONES (Ciclo Mar–Feb, Matriz Mensual, Intrahospitalaria / Externa / Vacaciones)
+══════════════════════════════ */
+function normIdUsuarioRot(entry){
+  const usuarios=(D&&D.usuarios)||[];
+  if(entry&&entry.id_usuario&&usuarios.some(u=>u.id===entry.id_usuario)) return entry.id_usuario;
+  const txt=String((entry&&entry.residente)||'').trim();
+  if(txt){
+    const nTxt=normTxt(txt);
+    const found=usuarios.find(u=>{
+      const nu=normTxt(u.nombre);
+      return nu===nTxt||nTxt.split(' ').filter(w=>w.length>2).every(w=>nu.includes(w));
+    });
+    if(found) return found.id;
+  }
+  return (entry&&entry.id_usuario)||'';
+}
+function calcularMesesRangoFront(fi,ff){
+  const m1=String(fi||'').match(/^(\d{4})-(\d{2})/);
+  const m2=String(ff||'').match(/^(\d{4})-(\d{2})/);
+  if(!m1||!m2) return[];
+  let y=Number(m1[1]),mo=Number(m1[2]);
+  const ey=Number(m2[1]),em=Number(m2[2]);
+  if(y>ey||(y===ey&&mo>em)) return[];
+  const out=[];let guard=0;
+  while((y<ey||(y===ey&&mo<=em))&&guard<24){
+    out.push(`${y}-${String(mo).padStart(2,'0')}`);
+    mo++;if(mo>12){mo=1;y++}guard++;
+  }
+  return out;
+}
+function calcularEstatusRotFront(fi,ff,estActual){
+  if(String(estActual||'').trim().toLowerCase()==='cancelada') return 'cancelada';
+  const hoy=hoyISO();
+  if(ff&&ff<hoy) return 'concluida';
+  if(fi&&ff&&fi<=hoy&&ff>=hoy) return 'en curso';
+  return 'programada';
+}
+function abrevHospitalRot(hosp){
+  const s=String(hosp||'').trim();
+  if(!s) return 'Externa';
+  if(/SESEQ|Quer[eé]taro/i.test(s)) return 'SESEQ Qro.';
+  if(/HRAEB|Alta Especialidad del Baj[ií]o/i.test(s)) return 'HRAEB';
+  if(/CAISAME/i.test(s)) return 'CAISAME';
+  if(/Hospital Espa[ñn]ol/i.test(s)) return 'H. Español CDMX';
+  if(/San Juan del R[ií]o/i.test(s)) return 'H. San Juan del Río';
+  if(/HR\/HAE|ISSSTE\s*Le[oó]n/i.test(s)) return 'HR/HAE León';
+  return s.length>22?s.slice(0,20)+'…':s;
+}
+function obtenerCatalogoRotacionesFront(){
+  if(D&&Array.isArray(D.rotaciones_catalogo)&&D.rotaciones_catalogo.length){
+    return D.rotaciones_catalogo.slice();
+  }
+  const rots=obtenerRotacionesFront();
+  const seen=new Map();
+  rots.forEach(r=>{
+    const k=`${r.tipo}|${r.hospital}|${r.servicio}`;
+    if(!seen.has(k)){
+      seen.set(k,{
+        id_servicio:r.id_servicio||`SV_F_${seen.size+1}`,
+        servicio:r.servicio,
+        tipo:r.tipo,
+        sede:r.hospital,
+        duracion_meses:(r.meses&&r.meses.length)||2,
+        adscrito:r.adscrito||''
+      });
+    }
+  });
+  return Array.from(seen.values());
+}
+function obtenerRotacionesFront(){
+  let raw=[];
+  if(D&&Array.isArray(D.rotaciones)&&D.rotaciones.length){
+    raw=D.rotaciones;
+  } else if(!(D&&Array.isArray(D.rotaciones_catalogo)&&D.rotaciones_catalogo.length)){
+    raw=(window.TEMARIO_ORIGINAL&&window.TEMARIO_ORIGINAL.programaOperativo&&window.TEMARIO_ORIGINAL.programaOperativo.rotaciones)||[];
+  }
+  // Deduplicar por id_rotacion conservando la última aparición (compatibilidad pre-despliegue backend)
+  const map=new Map();
+  raw.forEach((r,idx)=>{
+    const key=String(r.id_rotacion||`IDX_${idx}`).trim();
+    map.set(key,r);
+  });
+  return Array.from(map.values()).map(r=>{
+    const fi=String(r.fecha_inicio||'').slice(0,10);
+    const ff=String(r.fecha_fin||'').slice(0,10);
+    const tipo=String(r.tipo||'intrahospitalaria').trim().toLowerCase()==='externa'?'externa':'intrahospitalaria';
+    const uid=normIdUsuarioRot(r);
+    const uObj=(D&&D.usuarios||[]).find(u=>u.id===uid);
+    const meses=(fi&&ff)?calcularMesesRangoFront(fi,ff):(Array.isArray(r.meses)?r.meses:String(r.meses||'').split(',').map(s=>s.trim()).filter(Boolean));
+    return{
+      id_rotacion:String(r.id_rotacion||'').trim(),
+      ciclo:String(r.ciclo||'').trim()||calcularCicloResidencia(fi),
+      id_usuario:uid,
+      _uid:uid,
+      residente:String(r.residente||(uObj&&uObj.nombre)||'').trim(),
+      grado:String(r.grado||(uObj&&(uObj.grado||uObj.rol))||'').trim(),
+      id_servicio:String(r.id_servicio||'').trim(),
+      tipo,
+      hospital:String(r.hospital||(tipo==='intrahospitalaria'?'HR/HAE León':'')).trim(),
+      servicio:String(r.servicio||'').trim(),
+      adscrito:String(r.adscrito||'').trim(),
+      fecha_inicio:fi,
+      fecha_fin:ff,
+      meses,
+      estatus:calcularEstatusRotFront(fi,ff,r.estatus),
+      calificacion_final:r.calificacion_final||'',
+      observaciones:String(r.observaciones||'').trim()
+    };
+  }).filter(r=>r.estatus!=='cancelada')
+    .sort((a,b)=>(a.fecha_inicio<b.fecha_inicio?-1:a.fecha_inicio>b.fecha_inicio?1:a.id_rotacion.localeCompare(b.id_rotacion)));
+}
+function obtenerVacacionesFront(){
+  const raw=(D&&Array.isArray(D.vacaciones_oficiales)&&D.vacaciones_oficiales.length)
+    ?D.vacaciones_oficiales
+    :((window.TEMARIO_ORIGINAL&&window.TEMARIO_ORIGINAL.programaOperativo&&window.TEMARIO_ORIGINAL.programaOperativo.vacaciones)||[]);
+  return raw.map(v=>{
+    const uid=normIdUsuarioRot(v);
+    const fi=String(v.fecha_inicio||'').slice(0,10);
+    const ff=String(v.fecha_fin||'').slice(0,10);
+    return Object.assign({},v,{
+      _uid:uid,
+      id_usuario:uid,
+      ciclo:String(v.ciclo||'').trim()||calcularCicloResidencia(fi),
+      fecha_inicio:fi,
+      fecha_fin:ff
+    });
+  });
+}
+function obtenerCiclosRotaciones(){
+  const cur=cicloEnCurso();
+  const [cy1]=cur.split('-').map(Number);
+  const set=new Set([cur,`${cy1+1}-${cy1+2}`]);
+  obtenerRotacionesFront().forEach(r=>{if(r.ciclo) set.add(r.ciclo)});
+  return Array.from(set).filter(Boolean).sort();
+}
+function evaluarConflictosRotacionFront(cfg){
+  const erroresDuros=[],bloqueos=[],advertencias=[];
+  const uid=cfg.id_usuario||'',fi=cfg.fecha_inicio||'',ff=cfg.fecha_fin||'';
+  const tipo=cfg.tipo==='externa'?'externa':'intrahospitalaria';
+  const ignorar=cfg.id_rotacion_ignorar||'';
+  if(!uid||!fi||!ff) return{erroresDuros,bloqueos,advertencias};
+  if(ff<fi){
+    erroresDuros.push('La fecha de fin no puede ser anterior a la fecha de inicio.');
+    return{erroresDuros,bloqueos,advertencias};
+  }
+  const solapa=(a1,a2,b1,b2)=>Boolean(a1&&a2&&b1&&b2&&a1<=b2&&a2>=b1);
+
+  obtenerRotacionesFront().forEach(r=>{
+    if(r.id_rotacion===ignorar||r._uid!==uid) return;
+    if(solapa(fi,ff,r.fecha_inicio,r.fecha_fin)){
+      erroresDuros.push(`Traslape con ${r.servicio} (${abrevHospitalRot(r.hospital)}, ${fShort(r.fecha_inicio)}–${fShort(r.fecha_fin)})`);
+    }
+  });
+  if(tipo==='externa'){
+    ((D&&D.clases)||[]).forEach(c=>{
+      if(ESTATUS_FINALES_CLASE.includes(c.estatus)) return;
+      if(c.id_expone===uid){
+        if(c.fecha&&c.fecha>=fi&&c.fecha<=ff){
+          bloqueos.push(`Clase como ponente el ${fShort(c.fecha)}: "${c.tema}"`);
+        } else if(!c.fecha&&c.mes_proyectado){
+          const mIni=c.mes_proyectado+'-01',mFin=ultimoDiaMesFront(c.mes_proyectado);
+          if(fi<=mIni&&ff>=mFin) bloqueos.push(`Clase proyectada como ponente en ${fMesCorto(c.mes_proyectado)}: "${c.tema}"`);
+        }
+      }
+      if(c.id_revisor===uid&&c.fecha&&c.fecha>=fi&&c.fecha<=ff){
+        advertencias.push(`Asesor asignado el ${fShort(c.fecha)}: "${c.tema}"`);
+      }
+    });
+    const grds=((D&&D.guardias)||[]).filter(g=>{
+      if(g.id_usuario!==uid||!g.fecha||g.fecha<fi||g.fecha>ff) return false;
+      const cump=String(g.cumplida||'pendiente').trim().toLowerCase();
+      return cump!=='sí'&&cump!=='si'&&cump!=='no';
+    });
+    if(grds.length){
+      const muestra=grds.slice(0,4).map(g=>fShort(g.fecha)).join(', ')+(grds.length>4?'…':'');
+      bloqueos.push(`${grds.length} guardia(s) programada(s) en sede (${muestra})`);
+    }
+  }
+  obtenerVacacionesFront().forEach(v=>{
+    if(v._uid===uid&&solapa(fi,ff,v.fecha_inicio,v.fecha_fin)){
+      advertencias.push(`Incluye vacaciones oficiales (${fShort(v.fecha_inicio)}–${fShort(v.fecha_fin)})`);
+    }
+  });
+  ((D&&D.ausencias_programadas)||[]).forEach(s=>{
+    if(s.id_usuario===uid&&s.estatus==='aprobada'&&solapa(fi,ff,s.fecha_inicio,s.fecha_fin)){
+      advertencias.push(`Incluye ${s.tipo} aprobada (${fShort(s.fecha_inicio)}–${fShort(s.fecha_fin)})`);
+    }
+  });
+  return{erroresDuros,bloqueos,advertencias};
+}
+
+function renderRotEstadoPill(est){
+  if(est==='en curso') return '<span class="pill gd">En curso</span>';
+  if(est==='concluida') return '<span class="pill ok">Concluida</span>';
+  return '<span class="pill b">Programada</span>';
+}
+
+function openDetalleMesRotMd(uid,ym){
+  const admin=isAdmin();
+  const u=(D.usuarios||[]).find(x=>x.id===uid);
+  const rots=obtenerRotacionesFront().filter(r=>r._uid===uid&&r.fecha_inicio<=ultimoDiaMesFront(ym)&&r.fecha_fin>=ym+'-01');
+  const mIni=ym+'-01',mFin=ultimoDiaMesFront(ym);
+  const vacs=obtenerVacacionesFront().filter(v=>v._uid===uid&&v.fecha_inicio<=mFin&&v.fecha_fin>=mIni);
+  const sols=(D.ausencias_programadas||[]).filter(s=>s.id_usuario===uid&&s.estatus==='aprobada'&&s.fecha_inicio<=mFin&&s.fecha_fin>=mIni);
+  const cls=(D.clases||[]).filter(c=>(c.id_expone===uid||c.id_revisor===uid)&&((c.fecha&&c.fecha.startsWith(ym))||(!c.fecha&&c.mes_proyectado===ym)));
+  const nom=u?u.nombre:(rots[0]?rots[0].residente:uid);
+
+  openMd(`<div class="md-top"><h3>${esc(fMesProy(ym))} · ${esc(nom)}</h3><button class="md-close" id="closeMd">✕</button></div>
+    <p class="md-sub">${u?esc(u.grado||u.rol):''} · Detalle mensual de rotación, vacaciones y actividades</p>
+    ${rots.length?rots.map(r=>`<div class="rot-card ${r.tipo==='externa'?'ext':'in'}" style="margin-bottom:10px">
+      <div class="rot-card-top">
+        <div>
+          <div class="rot-card-badges">
+            <span class="rot-badge ${r.tipo==='externa'?'ext':'in'}">${r.tipo==='externa'?'ROTACIÓN EXTERNA':'EN SEDE · INTRAHOSPITALARIA'}</span>
+            ${renderRotEstadoPill(r.estatus)}
+          </div>
+          <b class="rot-card-title">${esc(r.servicio)}</b>
+          <div class="rot-card-sub">${esc(r.hospital)}${r.adscrito?' · Adscrito: '+esc(r.adscrito):''}</div>
+          <div class="rot-card-dates">${IC.cal} ${fDate(r.fecha_inicio)} al ${fDate(r.fecha_fin)}</div>
+          ${r.observaciones?`<small class="rot-card-obs">${esc(r.observaciones)}</small>`:''}
+        </div>
+        ${admin?`<div class="rot-card-actions">
+          <button type="button" class="btn btn-gh btn-sm" data-act="editRot" data-id="${esc(r.id_rotacion)}">${IC.edit} Editar</button>
+          <button type="button" class="btn btn-bd btn-sm" data-act="delRot" data-id="${esc(r.id_rotacion)}" title="Eliminar">${IC.trash}</button>
+        </div>`:''}
+      </div>
+    </div>`).join(''):`<div class="disp-box warn" style="margin-bottom:10px"><b>Sin rotación asignada en ${esc(fMesProy(ym))}.</b></div>`}
+    ${vacs.length?`<div class="rot-vac-strip" style="margin-bottom:8px"><b>Vacaciones oficiales:</b> ${vacs.map(v=>`P${v.periodo}: ${fShort(v.fecha_inicio)}–${fShort(v.fecha_fin)}`).join(' · ')}</div>`:''}
+    ${sols.length?`<div class="rot-perm-strip" style="margin-bottom:8px"><b>Permisos aprobados:</b> ${sols.map(s=>`${esc(s.tipo)} (${fShort(s.fecha_inicio)}–${fShort(s.fecha_fin)})`).join(' · ')}</div>`:''}
+    ${cls.length?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+      <div style="font-size:12px;font-weight:800;color:var(--mut);margin-bottom:6px;text-transform:uppercase">Clases en este mes (${cls.length})</div>
+      ${cls.slice(0,6).map(c=>`<div style="font-size:12.5px;color:var(--ink);margin-bottom:3px">• <b>${c.fecha?fShort(c.fecha):fMesCorto(c.mes_proyectado)}</b> — ${esc(c.tema)} <span style="color:var(--mut)">(${c.id_expone===uid?'Ponente':'Asesor'})</span></div>`).join('')}
+    </div>`:''}
+    <div class="md-actions">
+      ${admin?`<button type="button" class="btn btn-nv" data-act="addRot" data-uid="${esc(uid)}" data-ym="${esc(ym)}">+ Agregar rotación en este mes</button>`:''}
+      <button type="button" class="btn btn-gh" id="closeMd">Cerrar</button>
+    </div>`);
+}
+
+function openRotacionMd(rot=null,prefill={}){
+  if(!isAdmin()){toast('Solo Profesor Titular y Adjuntos pueden gestionar rotaciones.',false);return}
+  const e=rot||null;
+  const usuariosRes=(D.usuarios||[]).filter(u=>['R1','R2','R3','rotante'].includes(u.rol)&&(u.estado==='activo'||(e&&u.id===e._uid)));
+  const ordenG={R3:0,R2:1,R1:2,rotante:3};
+  usuariosRes.sort((a,b)=>(ordenG[a.rol]??9)-(ordenG[b.rol]??9)||a.nombre.localeCompare(b.nombre));
+  const uidCur=e?e._uid:(prefill.id_usuario||(usuariosRes[0]&&usuariosRes[0].id)||'');
+  const tipoCur=e?e.tipo:'intrahospitalaria';
+  const fiDef=e?e.fecha_inicio:(prefill.ym?prefill.ym+'-01':hoyISO());
+  const ffDef=e?e.fecha_fin:(prefill.ym?ultimoDiaMesFront(prefill.ym):'');
+  const catalogo=obtenerCatalogoRotacionesFront();
+  const hospExtChips=['Secretaría de Salud de Querétaro (SESEQ)','Hospital Regional de Alta Especialidad del Bajío (HRAEB)','CAISAME León','Hospital Español CDMX','Hospital General de San Juan del Río'];
+
+  const buildCatOpts=(tipo)=>
+    `<option value="">— Seleccionar del catálogo (opcional) —</option>`+
+    catalogo.filter(c=>c.tipo===tipo).map(c=>`<option value="${esc(c.id_servicio)}" ${e&&e.id_servicio===c.id_servicio?'selected':''}>${esc(c.servicio)}${tipo==='externa'?' · '+esc(abrevHospitalRot(c.sede)):''}</option>`).join('');
+
+  openMd(`<div class="md-top"><h3>${e?'Editar rotación':'Nueva rotación'}</h3><button class="md-close" id="closeMd">✕</button></div>
+    <p class="md-sub">Las altas y cambios envían aviso automático al residente y actualizan de inmediato los candados de Clases y Solicitudes.</p>
+    <form id="formRot" data-edit-id="${esc(e?e.id_rotacion:'')}" data-id-servicio="${esc(e?e.id_servicio:'')}">
+      <div class="fld"><label>Residente <span class="req-star">*</span></label>
+        <select id="rUsuario" required>${usuariosRes.map(u=>`<option value="${esc(u.id)}" ${u.id===uidCur?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})${u.estado==='baja'?' — Baja':''}</option>`).join('')}</select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld"><label>Tipo de rotación <span class="req-star">*</span></label>
+          <select id="rTipo">
+            <option value="intrahospitalaria" ${tipoCur==='intrahospitalaria'?'selected':''}>Intrahospitalaria (En sede)</option>
+            <option value="externa" ${tipoCur==='externa'?'selected':''}>Externa (Otro hospital)</option>
+          </select>
+        </div>
+        <div class="fld"><label>Catálogo rápido</label>
+          <select id="rCatalogo">${buildCatOpts(tipoCur)}</select>
+        </div>
+      </div>
+      <div id="rHospChipsWrap" style="margin-top:8px;${tipoCur==='externa'?'':'display:none'}">
+        <small style="display:block;color:var(--mut);font-size:11.5px;margin-bottom:5px;font-weight:700">Hospitales externos frecuentes:</small>
+        <div class="quick-chips">${hospExtChips.map(h=>`<button type="button" class="qchip" data-rot-hosp="${esc(h)}">${esc(abrevHospitalRot(h))}</button>`).join('')}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld"><label>Hospital / Sede <span class="req-star">*</span></label>
+          <input id="rHospital" value="${esc(e?e.hospital:'HR/HAE León')}" placeholder="Ej. HR/HAE León o SESEQ" required>
+        </div>
+        <div class="fld"><label>Servicio / Área <span class="req-star">*</span></label>
+          <input id="rServicio" value="${esc(e?e.servicio:'')}" placeholder="Ej. Urgencias, Calidad" required>
+        </div>
+      </div>
+      <div class="fld"><label>Médico / Jefe adscrito responsable</label>
+        <input id="rAdscrito" value="${esc(e?e.adscrito:'')}" placeholder="Ej. Dr. Ordoñez / Dr. Luque">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld"><label>Fecha de inicio <span class="req-star">*</span></label><input id="rFechaIni" type="date" value="${esc(fiDef)}" required></div>
+        <div class="fld"><label>Fecha de fin <span class="req-star">*</span></label><input id="rFechaFin" type="date" value="${esc(ffDef)}" required></div>
+      </div>
+      <div class="fld"><label>Observaciones</label><textarea id="rObs" rows="2" placeholder="Ej. Requisitos, horario o acuerdo de rotación…">${esc(e?e.observaciones:'')}</textarea></div>
+      <div id="rotDispBox" class="disp-box"></div>
+      <div id="wrapRotForzarConflicto" style="display:none;margin-top:8px">
+        <label class="av-chk" style="color:var(--bad);font-weight:700"><input type="checkbox" id="rForzarConflicto"> Autorizar excepción de coordinación pese al choque con clases/guardias (envía aviso urgente)</label>
+      </div>
+      <div class="fld" style="margin-top:10px">
+        <label class="av-chk"><input type="checkbox" id="rEnviarCorreo"> Enviar también copia por correo electrónico al residente</label>
+      </div>
+      <div class="md-actions">
+        <button type="submit" class="btn btn-nv" id="btnSaveRot">${e?'Guardar cambios':'Agregar rotación'}</button>
+        ${e?`<button type="button" class="btn btn-bd" data-act="delRot" data-id="${esc(e.id_rotacion)}">${IC.trash} Eliminar</button>`:''}
+        <button type="button" class="btn btn-gh" id="closeMd">Cancelar</button>
+      </div>
+    </form>`,'md-lg');
+
+  const form=$('formRot'),rUsu=$('rUsuario'),rTipo=$('rTipo'),rCat=$('rCatalogo'),rHosp=$('rHospital'),rServ=$('rServicio'),rAds=$('rAdscrito'),rFi=$('rFechaIni'),rFf=$('rFechaFin'),rChips=$('rHospChipsWrap');
+  const refreshRotDisp=()=>{
+    const box=$('rotDispBox'),wrapF=$('wrapRotForzarConflicto');
+    if(!box) return;
+    const fi=rFi?rFi.value:'',ff=rFf?rFf.value:'';
+    if(!fi||!ff){
+      box.className='disp-box';
+      box.innerHTML='<b>Selecciona fechas de inicio y fin para validar traslapes y candados.</b>';
+      if(wrapF) wrapF.style.display='none';
+      return;
+    }
+    const conf=evaluarConflictosRotacionFront({
+      id_rotacion_ignorar:e?e.id_rotacion:'',
+      id_usuario:rUsu?rUsu.value:'',
+      tipo:rTipo?rTipo.value:'intrahospitalaria',
+      fecha_inicio:fi,
+      fecha_fin:ff
+    });
+    const hasHard=conf.erroresDuros.length>0,hasLock=conf.bloqueos.length>0,hasWarn=conf.advertencias.length>0;
+    box.className='disp-box '+(hasHard||hasLock?'lock':(hasWarn?'warn':'ok'));
+    const hd=hasHard?'✕ Conflicto de fechas (no permitido)':(hasLock?'🔒 Candado de rotación externa (choque en sede)':(hasWarn?'⚠️ Avisos informativos':'✓ Sin traslapes ni choques con clases o guardias.'));
+    box.innerHTML=`<b>${hd}</b>`+
+      conf.erroresDuros.map(x=>`<div class="disp-item-lock">• ${esc(x)}</div>`).join('')+
+      conf.bloqueos.map(x=>`<div class="disp-item-lock">• ${esc(x)}</div>`).join('')+
+      conf.advertencias.map(x=>`<div class="disp-item-warn">• ${esc(x)}</div>`).join('');
+    if(wrapF){
+      wrapF.style.display=(hasLock&&!hasHard)?'block':'none';
+      if(!hasLock&&$('rForzarConflicto')) $('rForzarConflicto').checked=false;
+    }
+    const btnS=$('btnSaveRot');
+    if(btnS) btnS.disabled=hasHard;
+  };
+  if(rTipo) rTipo.onchange=()=>{
+    const isExt=rTipo.value==='externa';
+    if(rCat) rCat.innerHTML=buildCatOpts(rTipo.value);
+    if(rChips) rChips.style.display=isExt?'block':'none';
+    if(isExt&&rHosp&&rHosp.value==='HR/HAE León') rHosp.value='';
+    if(!isExt&&rHosp&&!rHosp.value) rHosp.value='HR/HAE León';
+    if(form) form.dataset.idServicio='';
+    refreshRotDisp();
+  };
+  if(rCat) rCat.onchange=()=>{
+    const cat=catalogo.find(c=>c.id_servicio===rCat.value);
+    if(cat){
+      if(rHosp) rHosp.value=cat.sede;
+      if(rServ) rServ.value=cat.servicio;
+      if(rAds) rAds.value=cat.adscrito||'';
+      if(form) form.dataset.idServicio=cat.id_servicio;
+    }
+    refreshRotDisp();
+  };
+  if(rChips) rChips.querySelectorAll('[data-rot-hosp]').forEach(ch=>{
+    ch.onclick=()=>{
+      if(rHosp) rHosp.value=ch.dataset.rotHosp;
+      if(rServ&&!rServ.value) rServ.value='Calidad';
+      refreshRotDisp();
+    };
+  });
+  [rUsu,rFi,rFf].forEach(el=>{if(el) el.onchange=refreshRotDisp});
+  refreshRotDisp();
+}
+
+function vRotaciones(){
+  const admin=isAdmin();
+  const me=D.usuario;
+  const hoy=hoyISO();
+  const mesHoy=hoy.slice(0,7);
+  if(!rotCiclo) rotCiclo=cicloEnCurso();
+  const ciclos=obtenerCiclosRotaciones();
+  const todasRots=obtenerRotacionesFront();
+  const todasVacs=obtenerVacacionesFront();
+  const todasAuses=(D.ausencias_programadas||[]).filter(s=>s.estatus==='aprobada');
+
+  // Filtrar rotaciones del ciclo seleccionado
+  const rotsCiclo=rotCiclo==='todos'
+    ?todasRots
+    :todasRots.filter(r=>r.ciclo===rotCiclo);
+
+  // Construir lista de residentes relevantes del ciclo
+  const usuariosMap={};(D.usuarios||[]).forEach(u=>{usuariosMap[u.id]=u});
+  const resIdsSet=new Set();
+  (D.usuarios||[]).filter(u=>['R1','R2','R3'].includes(u.rol)&&(u.estado==='activo'||rotVerBajas)).forEach(u=>resIdsSet.add(u.id));
+  rotsCiclo.forEach(r=>{
+    const u=usuariosMap[r._uid];
+    if(!u||u.estado==='activo'||rotVerBajas) resIdsSet.add(r._uid);
+  });
+  const hayBajasConRot=rotsCiclo.some(r=>usuariosMap[r._uid]&&usuariosMap[r._uid].estado==='baja');
+
+  const ordenG={R3:0,R2:1,R1:2,rotante:3};
+  const residentesTodos=Array.from(resIdsSet).map(id=>{
+    const u=usuariosMap[id];
+    const sample=rotsCiclo.find(r=>r._uid===id)||todasRots.find(r=>r._uid===id);
+    return{
+      id,
+      nombre:u?u.nombre:(sample?sample.residente:id),
+      grado:u?(u.grado||u.rol):(sample?sample.grado:''),
+      rol:u?u.rol:(sample?sample.grado:''),
+      estado:u?u.estado:'activo',
+      foto_perfil:u?u.foto_perfil:''
+    };
+  }).sort((a,b)=>{
+    const ga=(ordenG[a.grado]!==undefined?ordenG[a.grado]:(ordenG[a.rol]!==undefined?ordenG[a.rol]:9));
+    const gb=(ordenG[b.grado]!==undefined?ordenG[b.grado]:(ordenG[b.rol]!==undefined?ordenG[b.rol]:9));
+    if(ga!==gb) return ga-gb;
+    return a.nombre.localeCompare(b.nombre);
+  });
+
+  // Residentes filtrados para matriz y tarjetas
+  const residentesFilt=residentesTodos.filter(res=>{
+    if(rotGrado!=='todos'&&res.grado!==rotGrado&&res.rol!==rotGrado) return false;
+    if(rotUser!=='todos'&&res.id!==rotUser) return false;
+    if(rotTipo==='intrahospitalaria') return rotsCiclo.some(r=>r._uid===res.id&&r.tipo==='intrahospitalaria');
+    if(rotTipo==='externa') return rotsCiclo.some(r=>r._uid===res.id&&r.tipo==='externa');
+    if(rotTipo==='vacaciones'){
+      const cicRef=rotCiclo==='todos'?'':rotCiclo;
+      const hasV=todasVacs.some(v=>v._uid===res.id&&(!cicRef||v.ciclo===cicRef));
+      const hasP=todasAuses.some(s=>s.id_usuario===res.id);
+      return hasV||hasP;
+    }
+    return true;
+  });
+
+  // KPIs de hoy sobre residentes activos
+  const activosRes=(D.usuarios||[]).filter(u=>u.estado==='activo'&&['R1','R2','R3'].includes(u.rol));
+  let enSedeHoy=0,extHoy=0,vacHoy=0;
+  activosRes.forEach(u=>{
+    const vH=todasVacs.some(v=>v._uid===u.id&&hoy>=v.fecha_inicio&&hoy<=v.fecha_fin);
+    const pH=todasAuses.some(s=>s.id_usuario===u.id&&hoy>=s.fecha_inicio&&hoy<=s.fecha_fin);
+    const rExt=todasRots.some(r=>r._uid===u.id&&r.tipo==='externa'&&hoy>=r.fecha_inicio&&hoy<=r.fecha_fin);
+    if(vH||pH) vacHoy++;
+    else if(rExt) extHoy++;
+    else enSedeHoy++;
+  });
+  const totalIntraCiclo=rotsCiclo.filter(r=>r.tipo==='intrahospitalaria').length;
+  const totalExtCiclo=rotsCiclo.filter(r=>r.tipo==='externa').length;
+
+  // Barra superior de ciclo y filtros
+  const infCic=rotCiclo==='todos'?null:infoCicloResidencia(rotCiclo);
+  let h=`<div class="ciclo-bar">
+    <div class="ciclo-bar-left">
+      <label for="selCicloRot">Ciclo de residencia (Mar–Feb)</label>
+      <select id="selCicloRot">
+        ${ciclos.map(c=>{const i=infoCicloResidencia(c);return`<option value="${esc(c)}" ${rotCiclo===c?'selected':''}>${esc(i.rango)} · ${esc(i.badgeLabel)}</option>`}).join('')}
+        <option value="todos" ${rotCiclo==='todos'?'selected':''}>Todos los ciclos</option>
+      </select>
+      ${infCic?`<span class="pill ${infCic.badgeCls}">${infCic.estado==='actual'?'● ':''}${esc(infCic.badgeLabel)} · ${esc(infCic.detalleFechas)}</span>`:`<span class="pill b">Mostrando todos los ciclos</span>`}
+    </div>
+    <div class="ciclo-stats">
+      <span class="pill ok">${totalIntraCiclo} en sede</span>
+      <span class="pill g">${totalExtCiclo} externas</span>
+      ${admin?`<button type="button" class="btn btn-gh btn-sm" id="btnSyncRotPO" title="Sincronizar catálogo y 38 rotaciones oficiales 2026–2027">${IC.refresh} Sincronizar Oficial</button>
+      <button type="button" class="btn btn-nv btn-sm" id="btnAddRot">+ Nueva rotación</button>`:''}
+    </div>
+  </div>`;
+
+  // Hero de rotación actual para residentes
+  if(!admin){
+    const miRotAct=todasRots.find(r=>r._uid===me.id&&hoy>=r.fecha_inicio&&hoy<=r.fecha_fin);
+    const miProxRot=todasRots.find(r=>r._uid===me.id&&r.fecha_inicio>hoy);
+    const miVacAct=todasVacs.find(v=>v._uid===me.id&&hoy>=v.fecha_inicio&&hoy<=v.fecha_fin);
+    const miPermAct=todasAuses.find(s=>s.id_usuario===me.id&&hoy>=s.fecha_inicio&&hoy<=s.fecha_fin);
+    let pct=0;
+    if(miRotAct){
+      const d1=parseLocal(miRotAct.fecha_inicio),d2=parseLocal(miRotAct.fecha_fin),dn=parseLocal(hoy);
+      if(d1&&d2&&dn&&d2>d1) pct=Math.max(5,Math.min(100,Math.round(((dn-d1)/(d2-d1))*100)));
+    }
+    h+=`<section class="rot-hero">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+          <div style="font-size:12px;font-weight:700;color:var(--gold2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Tu rotación actual en curso</div>
+          ${miRotAct?`
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <span class="rot-badge ${miRotAct.tipo==='externa'?'ext':'in'}">${miRotAct.tipo==='externa'?'ROTACIÓN EXTERNA':'EN SEDE · INTRAHOSPITALARIA'}</span>
+              ${miVacAct?`<span class="rot-badge vac">Vacaciones oficiales</span>`:''}
+              ${miPermAct?`<span class="rot-badge perm">${esc(miPermAct.tipo)}</span>`:''}
+            </div>
+            <h2 style="font-size:22px;color:#fff;margin-bottom:4px">${esc(miRotAct.servicio)}</h2>
+            <div style="font-size:13.5px;color:rgba(255,255,255,.88)">${esc(miRotAct.hospital)}${miRotAct.adscrito?' · Adscrito: '+esc(miRotAct.adscrito):''}</div>
+            <div style="font-size:12.5px;color:rgba(255,255,255,.78);margin-top:6px">${fDate(miRotAct.fecha_inicio)} al ${fDate(miRotAct.fecha_fin)} · Avance: ${pct}%</div>
+            <div class="bar" style="background:rgba(255,255,255,.22);max-width:340px;margin-top:8px"><i style="width:${pct}%;background:var(--gold2)"></i></div>
+          `:`<h2 style="font-size:20px;color:#fff;margin-bottom:4px">Sin rotación registrada para hoy</h2>
+             <div style="font-size:13px;color:rgba(255,255,255,.82)">Consulta tu calendario anual abajo o contacta a la coordinación.</div>`}
+        </div>
+        ${miProxRot?`<div class="rot-hero-next">
+          <small>Siguiente rotación</small>
+          <b>${esc(miProxRot.servicio)}</b>
+          <span>${esc(abrevHospitalRot(miProxRot.hospital))} (${miProxRot.tipo==='externa'?'Externa':'En sede'})</span>
+          <span>Inicia ${fDate(miProxRot.fecha_inicio)}</span>
+        </div>`:''}
+      </div>
+    </section>`;
+
+    h+=`<div class="seg" style="margin-bottom:14px">
+      <button type="button" class="${rotSubVista==='mi_calendario'?'on':''}" data-rot-sub="mi_calendario">Mi calendario anual (Mar–Feb)</button>
+      <button type="button" class="${rotSubVista==='grupo'?'on':''}" data-rot-sub="grupo">Cronograma del grupo (Matriz)</button>
+    </div>`;
+  }
+
+  // Tiles de disponibilidad
+  h+=`<div class="tiles">
+    <div class="tile" style="border-left-color:var(--ok)"><b>${enSedeHoy}</b><span>En sede hoy</span></div>
+    <div class="tile" style="border-left-color:var(--warn)"><b>${extHoy}</b><span>Rotación externa hoy</span></div>
+    <div class="tile" style="border-left-color:var(--bad)"><b>${vacHoy}</b><span>Vacaciones / permiso hoy</span></div>
+    <div class="tile" style="border-left-color:var(--gold)"><b>${totalIntraCiclo}/${totalExtCiclo}</b><span>Sede / Externas (${rotCiclo==='todos'?'Total':esc(rotCiclo)})</span></div>
+  </div>`;
+
+  // Subvista personal anual de 12 meses para residente
+  if(!admin&&rotSubVista==='mi_calendario'){
+    const cicRef=rotCiclo==='todos'?cicloEnCurso():rotCiclo;
+    const meses=mesesDelCiclo(cicRef);
+    const misRots=todasRots.filter(r=>r._uid===me.id);
+    const misVacs=todasVacs.filter(v=>v._uid===me.id);
+    const misPerm=todasAuses.filter(s=>s.id_usuario===me.id);
+    h+=`<section class="card">
+      <div class="ct">Mi calendario anual · Ciclo ${esc(cicRef)} (Mar–Feb) <span class="cts">Sede, externas y vacaciones</span></div>
+      <div class="rot-legend" style="margin-bottom:12px">
+        <span><i style="background:var(--ok-bg);border-color:var(--ok)"></i> Intrahospitalaria (En sede)</span>
+        <span><i style="background:var(--warn-bg);border-color:var(--warn)"></i> Rotación externa</span>
+        <span><i style="background:var(--bad-bg);border-color:var(--bad)"></i> Vacaciones oficiales</span>
+        <span><i style="background:var(--gold-lt);border-color:var(--gold)"></i> Permiso aprobado</span>
+      </div>
+      <div class="rot-personal-grid">
+        ${meses.map(ms=>{
+          const mIni=ms.ym+'-01',mFin=ultimoDiaMesFront(ms.ym);
+          const rs=misRots.filter(r=>r.fecha_inicio<=mFin&&r.fecha_fin>=mIni);
+          const vs=misVacs.filter(v=>v.fecha_inicio<=mFin&&v.fecha_fin>=mIni);
+          const ps=misPerm.filter(s=>s.fecha_inicio<=mFin&&s.fecha_fin>=mIni);
+          const isCur=ms.ym===mesHoy;
+          const rMain=rs[0]||null;
+          return`<div class="rot-pm-card ${isCur?'cur':''} ${rMain?(rMain.tipo==='externa'?'ext':'in'):''}" data-rot-cell="1" data-uid="${esc(me.id)}" data-ym="${esc(ms.ym)}">
+            <div class="rot-pm-hd"><b>${esc(ms.label)}</b><span class="pill b" style="font-size:10px;padding:1px 6px">${ms.trim}${isCur?' · HOY':''}</span></div>
+            ${rs.length?rs.map(r=>`<div class="rot-pm-rot">
+              <span class="rot-badge ${r.tipo==='externa'?'ext':'in'}">${r.tipo==='externa'?'EXTERNA':'EN SEDE'}</span>
+              <b>${esc(r.servicio)}</b>
+              <small>${esc(abrevHospitalRot(r.hospital))}${r.adscrito?' · '+esc(r.adscrito):''}</small>
+            </div>`).join(''):`<small style="color:var(--mut)">Sin rotación registrada</small>`}
+            ${vs.map(v=>`<div class="rot-chip-vac">Vac. P${v.periodo}: ${fShort(v.fecha_inicio)}–${fShort(v.fecha_fin)}</div>`).join('')}
+            ${ps.map(s=>`<div class="rot-chip-perm">${esc(s.tipo)}: ${fShort(s.fecha_inicio)}–${fShort(s.fecha_fin)}</div>`).join('')}
+          </div>`;
+        }).join('')}
+      </div>
+    </section>`;
+    return h;
+  }
+
+  // Filtros de grupo (Grado, Residente, Tipo, Incluir bajas)
+  h+=`<div class="cls-filter-row" style="margin-bottom:14px">
+    <div class="cls-pills">
+      ${[['todos','Todos'],['R3','R3'],['R2','R2'],['R1','R1']].map(([k,l])=>`<button type="button" class="${rotGrado===k?'on':''}" data-rot-grado="${k}">${l}</button>`).join('')}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="selResRot" style="padding:6px 10px;font-size:12.5px;font-weight:700;width:auto;min-width:190px">
+        <option value="todos" ${rotUser==='todos'?'selected':''}>Todos los residentes (${residentesTodos.length})</option>
+        ${residentesTodos.map(r=>`<option value="${esc(r.id)}" ${rotUser===r.id?'selected':''}>${esc(r.nombre)} (${esc(r.grado||r.rol)})${r.estado==='baja'?' · Baja':''}</option>`).join('')}
+      </select>
+      <select id="selTipoRot" style="padding:6px 10px;font-size:12.5px;font-weight:700;width:auto;min-width:190px">
+        <option value="todos" ${rotTipo==='todos'?'selected':''}>Todos los tipos</option>
+        <option value="intrahospitalaria" ${rotTipo==='intrahospitalaria'?'selected':''}>Intrahospitalarias (En sede)</option>
+        <option value="externa" ${rotTipo==='externa'?'selected':''}>Externas (Otros hospitales)</option>
+        <option value="vacaciones" ${rotTipo==='vacaciones'?'selected':''}>Con vacaciones / permisos</option>
+      </select>
+      ${admin&&(hayBajasConRot||rotVerBajas)?`<label class="av-chk" style="font-size:12px"><input type="checkbox" id="chkRotBajas" ${rotVerBajas?'checked':''}> Incluir bajas</label>`:''}
+    </div>
+  </div>`;
+
+  // Matriz / Cronograma mensual (Mar–Feb)
+  const cicMatriz=rotCiclo==='todos'?cicloEnCurso():rotCiclo;
+  const mesesMat=mesesDelCiclo(cicMatriz);
+  h+=`<section class="card" style="margin-bottom:18px">
+    <div class="ct"><span>Cronograma mensual · Ciclo ${esc(cicMatriz)} (Mar–Feb)</span><span class="cts">Clic en una celda para ver detalle${admin?' o editar':''}</span></div>
+    <div class="rot-legend" style="margin-bottom:10px">
+      <span><i style="background:var(--ok-bg);border-color:var(--ok)"></i> Intrahospitalaria (En sede)</span>
+      <span><i style="background:var(--warn-bg);border-color:var(--warn)"></i> Rotación externa</span>
+      <span><i style="background:var(--bad-bg);border-color:var(--bad)"></i> Vacaciones oficiales</span>
+      <span><i style="background:var(--gold-lt);border-color:var(--gold)"></i> Permiso aprobado</span>
+    </div>
+    ${residentesFilt.length?`<div class="rot-matrix-wrap">
+      <table class="rot-matrix">
+        <thead>
+          <tr>
+            <th class="rot-sticky-col">Residente</th>
+            ${mesesMat.map(ms=>`<th class="${ms.ym===mesHoy?'rot-col-now':''}">${esc(MES[Number(ms.ym.slice(5,7))-1].toUpperCase())}<small>${ms.ym.slice(2,4)}</small></th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${residentesFilt.map(res=>{
+            const uRots=todasRots.filter(r=>r._uid===res.id);
+            const uVacs=todasVacs.filter(v=>v._uid===res.id);
+            const uPerm=todasAuses.filter(s=>s.id_usuario===res.id);
+            return`<tr>
+              <th class="rot-sticky-col">
+                <div class="rot-res-cell">
+                  ${avatarHtml(res,'u-av')}
+                  <div style="min-width:0">
+                    <b>${esc(res.nombre.replace(/^(Dra\.|Dr\.)\s*/i,'').split(' ').slice(0,2).join(' '))}</b>
+                    <small>${esc(res.grado||res.rol)}${res.estado==='baja'?' · Baja':''}</small>
+                  </div>
+                </div>
+              </th>
+              ${mesesMat.map(ms=>{
+                const mIni=ms.ym+'-01',mFin=ultimoDiaMesFront(ms.ym);
+                const rs=uRots.filter(r=>r.fecha_inicio<=mFin&&r.fecha_fin>=mIni);
+                const vs=uVacs.filter(v=>v.fecha_inicio<=mFin&&v.fecha_fin>=mIni);
+                const ps=uPerm.filter(s=>s.fecha_inicio<=mFin&&s.fecha_fin>=mIni);
+                const r0=rs[0]||null;
+                const tdCls=(ms.ym===mesHoy?'rot-col-now ':'')+(r0?(r0.tipo==='externa'?'rot-td-ext':'rot-td-in'):'rot-td-empty');
+                return`<td class="${tdCls}" data-rot-cell="1" data-uid="${esc(res.id)}" data-ym="${esc(ms.ym)}" title="${esc(res.nombre+' · '+ms.label)}">
+                  ${rs.length?rs.map(r=>`<div class="rot-cell-blk ${r.tipo==='externa'?'ext':'in'}">
+                    <b>${esc(r.tipo==='externa'?abrevHospitalRot(r.hospital):r.servicio)}</b>
+                    <span>${esc(r.tipo==='externa'?('Ext · '+r.servicio):'En sede')}</span>
+                  </div>`).join(''):`<span class="rot-cell-none">—</span>`}
+                  ${vs.map(v=>`<div class="rot-chip-vac sm">Vac ${v.fecha_inicio.slice(8)}–${v.fecha_fin.slice(8)}</div>`).join('')}
+                  ${ps.map(s=>`<div class="rot-chip-perm sm">${esc(s.tipo.split(' ')[0])}</div>`).join('')}
+                </td>`;
+              }).join('')}
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`:`<p style="color:var(--mut);font-size:13.5px;padding:10px 0">Sin residentes que coincidan con los filtros seleccionados.</p>`}
+  </section>`;
+
+  // Listado detallado por residente
+  h+=`<div class="ct" style="margin-bottom:10px"><span>Detalle por residente <span class="cts">${residentesFilt.length} residente(s)</span></span></div>`;
+  if(!residentesFilt.length){
+    h+=`<div class="card"><p style="color:var(--mut)">No hay rotaciones registradas para los filtros actuales.</p></div>`;
+  } else {
+    h+=residentesFilt.map(res=>{
+      let rs=rotsCiclo.filter(r=>r._uid===res.id);
+      if(rotTipo==='intrahospitalaria') rs=rs.filter(r=>r.tipo==='intrahospitalaria');
+      else if(rotTipo==='externa') rs=rs.filter(r=>r.tipo==='externa');
+      const vs=todasVacs.filter(v=>v._uid===res.id&&(rotCiclo==='todos'||v.ciclo===rotCiclo));
+      const ps=todasAuses.filter(s=>s.id_usuario===res.id);
+      return`<section class="card" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)">
+          <div style="display:flex;align-items:center;gap:10px">
+            ${avatarHtml(res,'u-av')}
+            <div>
+              <b style="font-size:15px;color:var(--title)">${esc(res.nombre)}</b>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px">
+                <span class="pill b" style="font-size:11px">${esc(res.grado||res.rol)}</span>
+                ${res.estado==='baja'?'<span class="pill c" style="font-size:11px">Baja</span>':''}
+                <span class="pill ok" style="font-size:11px">${rs.filter(x=>x.tipo==='intrahospitalaria').length} en sede</span>
+                <span class="pill g" style="font-size:11px">${rs.filter(x=>x.tipo==='externa').length} externa(s)</span>
+              </div>
+            </div>
+          </div>
+          ${admin?`<button type="button" class="btn btn-gh btn-sm" data-act="addRot" data-uid="${esc(res.id)}">+ Asignar rotación</button>`:''}
+        </div>
+        ${rs.length?`<div class="rot-cards-grid">
+          ${rs.map(r=>`<div class="rot-card ${r.tipo==='externa'?'ext':'in'}">
+            <div class="rot-card-top">
+              <div style="min-width:0;flex:1">
+                <div class="rot-card-badges">
+                  <span class="rot-badge ${r.tipo==='externa'?'ext':'in'}">${r.tipo==='externa'?'EXTERNA':'EN SEDE'}</span>
+                  ${renderRotEstadoPill(r.estatus)}
+                </div>
+                <b class="rot-card-title">${esc(r.servicio)}</b>
+                <div class="rot-card-sub">${esc(r.hospital)}${r.adscrito?' · Adscrito: '+esc(r.adscrito):''}</div>
+                <div class="rot-card-dates">${IC.cal} ${fDate(r.fecha_inicio)} al ${fDate(r.fecha_fin)}</div>
+                ${r.observaciones?`<small class="rot-card-obs">${esc(r.observaciones)}</small>`:''}
+              </div>
+              ${admin?`<div class="rot-card-actions">
+                <button type="button" class="cl-icon-btn" data-act="editRot" data-id="${esc(r.id_rotacion)}" title="Editar">${IC.edit}</button>
+                <button type="button" class="cl-icon-btn danger" data-act="delRot" data-id="${esc(r.id_rotacion)}" title="Eliminar">${IC.trash}</button>
+              </div>`:''}
+            </div>
+          </div>`).join('')}
+        </div>`:`<p style="color:var(--mut);font-size:13px">Sin rotaciones que coincidan con el filtro en este ciclo.</p>`}
+        ${(vs.length||ps.length)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          ${vs.map(v=>`<span class="rot-chip-vac">Vacaciones oficiales P${v.periodo}: ${fShort(v.fecha_inicio)} – ${fShort(v.fecha_fin)}</span>`).join('')}
+          ${ps.map(s=>`<span class="rot-chip-perm">${esc(s.tipo)} aprobada: ${fShort(s.fecha_inicio)} – ${fShort(s.fecha_fin)}</span>`).join('')}
+        </div>`:''}
+      </section>`;
+    }).join('');
+  }
+  return h;
 }
 
 /* ══════════════════════════════
@@ -4775,10 +5617,14 @@ function openReasignarGuardia(gid){
 ══════════════════════════════ */
 function vSolic(){
   const admin=isAdmin();
+  const rotsAll=obtenerRotacionesFront();
+  const vacsAll=obtenerVacacionesFront();
   function conflicts(s){
     const cg=D.guardias.filter(g=>g.id_usuario===s.id_usuario&&g.fecha>=s.fecha_inicio&&g.fecha<=s.fecha_fin);
     const cc=D.clases.filter(c=>(c.id_expone===s.id_usuario||c.id_revisor===s.id_usuario)&&c.fecha>=s.fecha_inicio&&c.fecha<=s.fecha_fin&&!ESTATUS_FINALES_CLASE.includes(c.estatus));
-    return{cg,cc};
+    const cr=rotsAll.filter(r=>r._uid===s.id_usuario&&r.fecha_inicio<=s.fecha_fin&&r.fecha_fin>=s.fecha_inicio);
+    const cv=vacsAll.filter(v=>v._uid===s.id_usuario&&v.fecha_inicio<=s.fecha_fin&&v.fecha_fin>=s.fecha_inicio);
+    return{cg,cc,cr,cv};
   }
   const accPend=admin?(D.solicitudes_acceso||[]):[];
   let h=`<div class="g g12">`;
@@ -4805,12 +5651,15 @@ function vSolic(){
     h+=`<p style="color:var(--mut);padding:12px">Sin solicitudes registradas.</p>`;
   } else {
     h+=D.solicitudes.map(s=>{
-      const cf=admin?conflicts(s):{cg:[],cc:[]};
+      const cf=admin?conflicts(s):{cg:[],cc:[],cr:[],cv:[]};
       let cfH='';
-      if(admin&&(cf.cg.length||cf.cc.length)){
-        cfH=`<div class="conflict-box"><b>${IC.warn} Posibles conflictos en las fechas:</b>
+      const hasExt=cf.cr.some(r=>r.tipo==='externa');
+      if(admin&&(cf.cg.length||cf.cc.length||hasExt||cf.cv.length)){
+        cfH=`<div class="conflict-box"><b>${IC.warn} Posibles conflictos / contexto en las fechas:</b>
           ${cf.cg.length?`<div>${IC.shield} ${cf.cg.length} guardia(s): ${cf.cg.map(g=>fShort(g.fecha)+' '+esc(String(g.rol_servicio).split(' ')[0])).join(', ')}</div>`:''}
           ${cf.cc.length?`<div>${IC.book} ${cf.cc.length} clase(s): ${cf.cc.map(c=>fShort(c.fecha)+' '+esc(c.tema.slice(0,28))+'…').join(', ')}</div>`:''}
+          ${hasExt?`<div>${IC.rotaciones} Rotación externa: ${cf.cr.filter(r=>r.tipo==='externa').map(r=>esc(abrevHospitalRot(r.hospital))+' ('+esc(r.servicio)+')').join(', ')}</div>`:''}
+          ${cf.cv.length?`<div>${IC.cal} Vacaciones oficiales: ${cf.cv.map(v=>`P${v.periodo} (${fShort(v.fecha_inicio)}–${fShort(v.fecha_fin)})`).join(', ')}</div>`:''}
         </div>`;
       }
       let actions='';
@@ -4838,6 +5687,7 @@ function vSolic(){
       <div class="fld"><label>Tipo</label><select id="sTipo"><option>Vacaciones</option><option>Permiso personal</option><option>Incapacidad</option><option>Rotación</option><option>Otro</option></select></div>
       <div class="fld"><label>Desde</label><input id="sIni" type="date" required></div>
       <div class="fld"><label>Hasta</label><input id="sFin" type="date" required></div>
+      <div id="solDispBox" class="disp-box" style="display:none"></div>
       <div class="fld"><label>Motivo</label><textarea id="sMotivo" rows="2" placeholder="Describe el motivo…"></textarea></div>
       <button class="btn btn-nv" type="submit" id="btnSendSol" style="width:100%;margin-top:14px">Enviar a coordinación</button>
       <small style="color:var(--mut);display:block;margin-top:8px;font-size:12px">La coordinación recibirá notificación por correo.</small>
@@ -5689,15 +6539,79 @@ function attachEv(){
     }catch(err){toast(err.message,false)}finally{bsp.disabled=false}
   };
 
+  // Rotaciones
+  const scRot=$('selCicloRot');
+  if(scRot) scRot.onchange=()=>{rotCiclo=scRot.value;syncCurrentState();renderApp()};
+  vc.querySelectorAll('[data-rot-grado]').forEach(el=>{
+    el.onclick=()=>{rotGrado=el.dataset.rotGrado||'todos';syncCurrentState();renderApp()};
+  });
+  vc.querySelectorAll('[data-rot-sub]').forEach(el=>{
+    el.onclick=()=>{rotSubVista=el.dataset.rotSub||'mi_calendario';syncCurrentState();renderApp()};
+  });
+  const sResRot=$('selResRot');
+  if(sResRot) sResRot.onchange=()=>{rotUser=sResRot.value||'todos';syncCurrentState();renderApp()};
+  const sTipoRot=$('selTipoRot');
+  if(sTipoRot) sTipoRot.onchange=()=>{rotTipo=sTipoRot.value||'todos';syncCurrentState();renderApp()};
+  const chkBajas=$('chkRotBajas');
+  if(chkBajas) chkBajas.onchange=()=>{rotVerBajas=chkBajas.checked;syncCurrentState();renderApp()};
+  const btnAddRot=$('btnAddRot');
+  if(btnAddRot) btnAddRot.onclick=()=>openRotacionMd(null);
+  const btnSyncRot=$('btnSyncRotPO');
+  if(btnSyncRot) btnSyncRot.onclick=async()=>{
+    if(!confirm('¿Sincronizar el catálogo (21 servicios) y las 38 rotaciones oficiales del Programa Operativo 2026–2027?\n\nSe conservarán las rotaciones de otros ciclos (ej. 2027–2028).')) return;
+    btnSyncRot.disabled=true;btnSyncRot.textContent='Sincronizando…';
+    try{
+      const r=await api('cargarRotacionesOficiales',{notificar:true});
+      toast((r&&r.mensaje)||'Rotaciones oficiales sincronizadas.',true);
+      rotCiclo='2026-2027';
+      await loadDash(true);
+    }catch(err){toast(err.message,false);btnSyncRot.disabled=false;btnSyncRot.textContent='📋 Sincronizar Programa Oficial'}
+  };
+  vc.querySelectorAll('[data-rot-cell]').forEach(el=>{
+    el.onclick=()=>{openDetalleMesRotMd(el.dataset.uid,el.dataset.ym)};
+  });
+
   // Solicitudes
   const fs=$('formSolic');
-  if(fs) fs.onsubmit=async e=>{
-    e.preventDefault();const btn=$('btnSendSol');btn.disabled=true;
-    try{
-      const r=await api('crearSolicitud',{tipo:$('sTipo').value,fecha_inicio:$('sIni').value,fecha_fin:$('sFin').value,motivo:($('sMotivo').value||'').trim()});
-      toast(r,true);await loadDash(true);
-    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
-  };
+  if(fs){
+    const sIni=$('sIni'),sFin=$('sFin'),sBox=$('solDispBox');
+    const refreshSolDisp=()=>{
+      if(!sBox||!D) return;
+      const fi=sIni?sIni.value:'',ff=sFin?sFin.value:'';
+      if(!fi||!ff||ff<fi){sBox.style.display='none';sBox.innerHTML='';return}
+      const uid=D.usuario.id;
+      const rots=obtenerRotacionesFront().filter(r=>r._uid===uid&&r.estatus!=='cancelada'&&r.fecha_inicio<=ff&&r.fecha_fin>=fi);
+      const cls=(D.clases||[]).filter(c=>(c.id_expone===uid||c.id_revisor===uid)&&c.fecha&&c.fecha>=fi&&c.fecha<=ff&&!ESTATUS_FINALES_CLASE.includes(c.estatus));
+      const grds=(D.guardias||[]).filter(g=>g.id_usuario===uid&&g.fecha&&g.fecha>=fi&&g.fecha<=ff);
+      const vacs=obtenerVacacionesFront().filter(v=>v._uid===uid&&v.fecha_inicio<=ff&&v.fecha_fin>=fi);
+      if(!rots.length&&!cls.length&&!grds.length&&!vacs.length){
+        sBox.style.display='block';sBox.className='disp-box ok';
+        sBox.innerHTML='<b>✓ Sin choques con clases, guardias ni rotaciones externas en esas fechas.</b>';
+        return;
+      }
+      const items=[];
+      let hasWarn=false,hasLock=false;
+      cls.forEach(c=>{hasLock=true;items.push(`<div class="disp-item-lock">• Clase (${c.id_expone===uid?'ponente':'asesor'}): ${fShort(c.fecha)} "${esc(c.tema)}"</div>`)});
+      grds.forEach(g=>{hasWarn=true;items.push(`<div class="disp-item-warn">• Guardia: ${fShort(g.fecha)} ${esc(String(g.rol_servicio||'').split('(')[0].trim())}</div>`)});
+      rots.forEach(r=>{
+        if(r.tipo==='externa'){hasWarn=true;items.push(`<div class="disp-item-warn">• Rotación externa: ${esc(abrevHospitalRot(r.hospital))} (${esc(r.servicio)}, ${fShort(r.fecha_inicio)}–${fShort(r.fecha_fin)})</div>`)}
+        else items.push(`<div style="margin-top:4px;color:var(--ok);font-weight:600">• Rotación en sede: ${esc(r.servicio)} (${fShort(r.fecha_inicio)}–${fShort(r.fecha_fin)})</div>`);
+      });
+      vacs.forEach(v=>{items.push(`<div style="margin-top:4px;color:var(--mut);font-weight:600">• Coincide con periodo vacacional oficial (${fShort(v.fecha_inicio)}–${fShort(v.fecha_fin)})</div>`)});
+      sBox.style.display='block';
+      sBox.className='disp-box '+(hasLock?'lock':(hasWarn?'warn':'ok'));
+      sBox.innerHTML=`<b>${hasLock?'🔒 Hay clases en estas fechas (se notificará conflicto)':(hasWarn?'⚠️ Avisos en estas fechas':'✓ Disponibilidad revisada')}</b>${items.join('')}`;
+    };
+    if(sIni) sIni.onchange=refreshSolDisp;
+    if(sFin) sFin.onchange=refreshSolDisp;
+    fs.onsubmit=async e=>{
+      e.preventDefault();const btn=$('btnSendSol');btn.disabled=true;
+      try{
+        const r=await api('crearSolicitud',{tipo:$('sTipo').value,fecha_inicio:$('sIni').value,fecha_fin:$('sFin').value,motivo:($('sMotivo').value||'').trim()});
+        toast(r,true);await loadDash(true);
+      }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+    };
+  }
 
   // Expediente
   const btnAddAdj=$('btnAddAdjunto');
@@ -6007,6 +6921,22 @@ document.addEventListener('click',async e=>{
     }
   }
   if(act==='editGuardia'){openReasignarGuardia(id)}
+  if(act==='addRot'){openRotacionMd(null,{id_usuario:ab.dataset.uid||'',ym:ab.dataset.ym||''})}
+  if(act==='editRot'){
+    const rObj=obtenerRotacionesFront().find(x=>x.id_rotacion===id);
+    if(rObj) openRotacionMd(rObj);
+  }
+  if(act==='delRot'){
+    if(confirm('¿Eliminar esta rotación del cronograma?\n\nSe notificará al residente y los candados de Clases y Solicitudes se actualizarán de inmediato.')){
+      ab.disabled=true;
+      try{
+        const r=await api('eliminarRotacion',{id_rotacion:id});
+        toast((r&&r.mensaje)||'Rotación eliminada.',true);
+        closeMd();
+        await loadDash(true);
+      }catch(err){toast(err.message,false)}finally{ab.disabled=false}
+    }
+  }
   if(act==='califG'){
     ab.disabled=true;
     try{
@@ -6218,6 +7148,28 @@ document.addEventListener('submit',async e=>{
         forzar_conflicto:Boolean($('cForzarConflicto')&&$('cForzarConflicto').checked)
       });
       toast(r,true);closeMd();await loadDash(true);
+    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+  }
+  if(e.target.id==='formRot'){
+    e.preventDefault();const btn=$('btnSaveRot');btn.disabled=true;
+    try{
+      const r=await api('guardarRotacion',{
+        id_rotacion:e.target.dataset.editId||'',
+        id_usuario:$('rUsuario').value,
+        tipo:$('rTipo').value,
+        id_servicio:e.target.dataset.idServicio||'',
+        hospital:$('rHospital').value.trim(),
+        servicio:$('rServicio').value.trim(),
+        adscrito:$('rAdscrito').value.trim(),
+        fecha_inicio:$('rFechaIni').value,
+        fecha_fin:$('rFechaFin').value,
+        observaciones:$('rObs').value.trim(),
+        forzar_conflicto:Boolean($('rForzarConflicto')&&$('rForzarConflicto').checked),
+        enviar_correo:Boolean($('rEnviarCorreo')&&$('rEnviarCorreo').checked)
+      });
+      toast((r&&r.mensaje)||'Rotación guardada.',true);
+      closeMd();
+      await loadDash(true);
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
   if(e.target.id==='formEvalMatutina'){

@@ -128,6 +128,9 @@ function doPost(e) {
       sincronizarConcluidasPasadas,
       reordenarClases,
       calificarClase,
+      guardarRotacion,
+      eliminarRotacion,
+      cargarRotacionesOficiales,
       actualizarGuardia,
       subirPresentacion,
       agregarDocumentoExpediente,
@@ -208,7 +211,7 @@ function fechaHoraActualISO() {
 }
 
 /* ---------- AVISOS, CHAT INTERNO Y NOTIFICACIONES ---------- */
-const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'expediente', 'evaluaciones', 'disciplina'];
+const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'expediente', 'evaluaciones', 'disciplina'];
 
 function parsearDestinatarios(destStr) {
   if (Array.isArray(destStr)) {
@@ -433,7 +436,7 @@ function crearAviso(d) {
         const destEtq = formatearEtiquetaDestinatario(destFinal, mapaUsr);
         const modEtqMap = {
           general: 'General', clases: 'Clases', guardias: 'Guardias',
-          solic: 'Solicitudes', expediente: 'Expedientes',
+          solic: 'Solicitudes', rotaciones: 'Rotaciones', expediente: 'Expedientes',
           evaluaciones: 'Evaluaciones', disciplina: 'Disciplina'
         };
         const asuntoMail = (prioridad === 'urgente' ? '[URGENTE] ' : '') + titulo;
@@ -1706,6 +1709,7 @@ function obtenerTablero(d) {
     solicitudes: solicitudes,
     solicitudes_acceso: solicitudesAcceso,
     rotaciones: rotacionesEfectivas,
+    rotaciones_catalogo: obtenerCatalogoRotacionesEfectivo(),
     vacaciones_oficiales: vacacionesEfectivas,
     ausencias_programadas: ausenciasProgramadas,
     pendientes: pendientes,
@@ -1880,18 +1884,32 @@ function crearSolicitud(d) {
       ? (' · ⚠️ Conflicto con ' + confCls.length + ' clase(s) programada(s): ' + confCls.slice(0, 3).map(c => normalizarFechaISO(c.fecha) + ' "' + c.tema + '"').join(', '))
       : '';
 
+    const rotsUsr = obtenerRotacionesEfectivas(filas('Usuarios'));
+    const rotExt = rotsUsr.find(r =>
+      r.id_usuario === u.id_usuario &&
+      r.tipo === 'externa' &&
+      r.estatus !== 'cancelada' &&
+      r.fecha_inicio <= d.fecha_fin &&
+      r.fecha_fin >= d.fecha_inicio
+    );
+    const txtRot = rotExt
+      ? (' · ⚠️ Coincide con rotación externa en ' + rotExt.hospital + ' (' + rotExt.servicio + ')')
+      : '';
+
     registrarAvisoSistema({
       tipo: 'sistema',
       modulo: 'solic',
       ref_id: idSol,
       destinatario: 'coordinacion',
       titulo: 'Nueva solicitud de ' + d.tipo + ' · ' + u.nombre,
-      mensaje: u.nombre + ' (' + u.rol + ') solicitó ' + d.tipo + ' del ' + d.fecha_inicio + ' al ' + d.fecha_fin + (d.motivo ? ' · Motivo: ' + d.motivo : '') + txtConf,
+      mensaje: u.nombre + ' (' + u.rol + ') solicitó ' + d.tipo + ' del ' + d.fecha_inicio + ' al ' + d.fecha_fin + (d.motivo ? ' · Motivo: ' + d.motivo : '') + txtConf + txtRot,
       prioridad: 'urgente',
       id_autor: u.id_usuario
     });
 
-    return 'Solicitud enviada a la coordinación.' + (confCls.length ? ' Se notificó conflicto con ' + confCls.length + ' clase(s) programada(s).' : '');
+    return 'Solicitud enviada a la coordinación.' +
+      (confCls.length ? ' Se notificó conflicto con ' + confCls.length + ' clase(s) programada(s).' : '') +
+      (rotExt ? ' Aviso: coincide con tu rotación externa en ' + rotExt.hospital + '.' : '');
   });
 }
 
@@ -1921,6 +1939,15 @@ function resolverIncidencia(d) {
       throw new Error('CANDADO DE CLASE: ' + (solUser ? solUser.nombre : s.id_usuario) + ' tiene ' + confPonente.length + ' clase(s) programada(s) como ponente en esas fechas (' + resumen + '). Reprograma la clase primero o confirma aprobar con aviso urgente de reprogramación.');
     }
 
+    const rotActivaSol = (d.aprobar === true)
+      ? obtenerRotacionesEfectivas(filas('Usuarios')).find(r =>
+          r.id_usuario === s.id_usuario &&
+          r.estatus !== 'cancelada' &&
+          r.fecha_inicio <= ffSol &&
+          r.fecha_fin >= fiSol
+        )
+      : null;
+
     actualizar('Solicitudes', s._fila, {
       estatus: nuevoEstatus,
       id_aprueba: a.id_usuario,
@@ -1948,7 +1975,9 @@ function resolverIncidencia(d) {
       avisar(
         solUser.correo,
         'Resolución de solicitud (' + s.tipo + ') · ' + (okSol ? 'Aprobada' : 'Rechazada'),
-        'Hola ' + solUser.nombre + ',\n\nTu solicitud de ' + s.tipo + ' (' + normalizarFechaISO(s.fecha_inicio) + ' al ' + normalizarFechaISO(s.fecha_fin) + ') ha sido ' + nuevoEstatus.toUpperCase() + ' por ' + a.nombre + '.' + (d.comentario ? '\nComentarios: ' + d.comentario : ''),
+        'Hola ' + solUser.nombre + ',\n\nTu solicitud de ' + s.tipo + ' (' + fiSol + ' al ' + ffSol + ') ha sido ' + nuevoEstatus.toUpperCase() + ' por ' + a.nombre + '.' +
+          (rotActivaSol ? '\nRotación activa en esas fechas: ' + rotActivaSol.servicio + ' (' + rotActivaSol.hospital + (rotActivaSol.tipo === 'externa' ? ' · Externa' : ' · En sede') + ').' : '') +
+          (d.comentario ? '\nComentarios: ' + d.comentario : ''),
         {
           cc: ccCoord,
           htmlCfg: {
@@ -1959,10 +1988,11 @@ function resolverIncidencia(d) {
             detalles: [
               ['Solicitante', solUser.nombre + ' (' + solUser.rol + ')'],
               ['Tipo', s.tipo],
-              ['Periodo', normalizarFechaISO(s.fecha_inicio) + ' al ' + normalizarFechaISO(s.fecha_fin)],
+              ['Periodo', fiSol + ' al ' + ffSol],
               ['Resolución', okSol ? 'Aprobada' : 'Rechazada'],
               ['Resuelto por', a.nombre]
-            ].concat(d.comentario ? [['Comentarios', d.comentario]] : [])
+            ].concat(rotActivaSol ? [['Rotación en esas fechas', rotActivaSol.servicio + ' · ' + rotActivaSol.hospital + (rotActivaSol.tipo === 'externa' ? ' (Externa)' : ' (En sede)')]] : [])
+             .concat(d.comentario ? [['Comentarios', d.comentario]] : [])
           }
         }
       );
@@ -1974,7 +2004,9 @@ function resolverIncidencia(d) {
       ref_id: s.id_solicitud,
       destinatario: s.id_usuario,
       titulo: 'Solicitud de ' + s.tipo + ' ' + nuevoEstatus,
-      mensaje: a.nombre + ' marcó tu solicitud de ' + s.tipo + ' (' + normalizarFechaISO(s.fecha_inicio) + ' al ' + normalizarFechaISO(s.fecha_fin) + ') como ' + nuevoEstatus.toUpperCase() + (d.comentario ? ' · ' + d.comentario : ''),
+      mensaje: a.nombre + ' marcó tu solicitud de ' + s.tipo + ' (' + fiSol + ' al ' + ffSol + ') como ' + nuevoEstatus.toUpperCase() +
+        (rotActivaSol && rotActivaSol.tipo === 'externa' ? ' · Nota: coincide con tu rotación externa en ' + rotActivaSol.hospital + ' (' + rotActivaSol.servicio + ')' : '') +
+        (d.comentario ? ' · ' + d.comentario : ''),
       prioridad: nuevoEstatus === 'rechazada' ? 'urgente' : 'normal',
       id_autor: a.id_usuario
     });
@@ -2250,42 +2282,137 @@ function resolverUsuarioTexto(texto, usuarios) {
   return '';
 }
 
-function obtenerRotacionesEfectivas(usuarios) {
-  const base = [];
-  if (typeof ROTACIONES_OFICIALES_DATA !== 'undefined' && Array.isArray(ROTACIONES_OFICIALES_DATA)) {
-    ROTACIONES_OFICIALES_DATA.forEach(r => base.push(Object.assign({}, r)));
+const COLUMNAS_EXTRA_ROTACIONES = ['id_rotacion', 'ciclo', 'id_usuario', 'residente', 'grado', 'id_servicio', 'tipo', 'hospital', 'servicio', 'adscrito', 'fecha_inicio', 'fecha_fin', 'meses', 'estatus', 'calificacion_final', 'observaciones'];
+const COLUMNAS_EXTRA_ROTACIONES_CAT = ['id_servicio', 'servicio', 'tipo', 'sede', 'duracion_meses', 'adscrito', 'formato_url', 'requisitos'];
+
+function agregarFilaPorEncabezado(nombreHoja, columnasExtra, obj) {
+  const hSheet = hoja(nombreHoja);
+  if (!hSheet) throw new Error('Hoja no encontrada: ' + nombreHoja);
+  const h = asegurarColumnasHoja(nombreHoja, columnasExtra);
+  const filaValores = h.map(col => (obj[col] !== undefined && obj[col] !== null) ? obj[col] : '');
+  hSheet.getRange(hSheet.getLastRow() + 1, 1, 1, h.length).setValues([filaValores]);
+  return h;
+}
+
+function calcularMesesRangoISO(fi, ff) {
+  const m1 = String(fi || '').match(/^(\d{4})-(\d{2})/);
+  const m2 = String(ff || '').match(/^(\d{4})-(\d{2})/);
+  if (!m1 || !m2) return [];
+  let y = Number(m1[1]);
+  let mo = Number(m1[2]);
+  const endY = Number(m2[1]);
+  const endMo = Number(m2[2]);
+  if (y > endY || (y === endY && mo > endMo)) return [];
+  const out = [];
+  let guard = 0;
+  while ((y < endY || (y === endY && mo <= endMo)) && guard < 24) {
+    out.push(y + '-' + ('0' + mo).slice(-2));
+    mo++;
+    if (mo > 12) { mo = 1; y++; }
+    guard++;
   }
+  return out;
+}
+
+function calcularEstatusRotacion(fi, ff, estActual, hoyISO) {
+  const estLow = String(estActual || '').trim().toLowerCase();
+  if (estLow === 'cancelada') return 'cancelada';
+  const hoy = hoyISO || fechaHoyISO();
+  if (ff && ff < hoy) return 'concluida';
+  if (fi && ff && fi <= hoy && ff >= hoy) return 'en curso';
+  return 'programada';
+}
+
+function obtenerCatalogoRotacionesEfectivo() {
+  let filasReales = [];
+  try {
+    const hCat = hoja('Rotaciones_catalogo');
+    if (hCat) {
+      filasReales = filas('Rotaciones_catalogo').filter(r => r.id_servicio && !esEjemplo(r.id_servicio));
+    }
+  } catch (_) {}
+  const fuente = filasReales.length > 0
+    ? filasReales
+    : ((typeof ROTACIONES_CATALOGO_DATA !== 'undefined' && Array.isArray(ROTACIONES_CATALOGO_DATA)) ? ROTACIONES_CATALOGO_DATA : []);
+  return fuente.map(c => ({
+    id_servicio: String(c.id_servicio || '').trim(),
+    servicio: String(c.servicio || '').trim(),
+    tipo: String(c.tipo || 'intrahospitalaria').trim().toLowerCase() === 'externa' ? 'externa' : 'intrahospitalaria',
+    sede: String(c.sede || c.hospital || 'HR/HAE León').trim(),
+    duracion_meses: Number(c.duracion_meses || 0) || 2,
+    adscrito: String(c.adscrito || '').trim(),
+    formato_url: String(c.formato_url || '').trim(),
+    requisitos: String(c.requisitos || '').trim()
+  }));
+}
+
+function obtenerRotacionesEfectivas(usuarios) {
+  const catalogo = obtenerCatalogoRotacionesEfectivo();
+  const catalogoMap = {};
+  catalogo.forEach(c => { if (c.id_servicio) catalogoMap[c.id_servicio] = c; });
+
+  let filasReales = [];
   try {
     const hRot = hoja('Rotaciones');
     if (hRot) {
-      filas('Rotaciones').filter(r => !esEjemplo(r.id_rotacion)).forEach(r => {
-        base.push({
-          id_rotacion: r.id_rotacion,
-          ciclo: r.ciclo || calcularCicloResidencia(normalizarFechaISO(r.fecha_inicio)),
-          id_usuario: r.id_usuario,
-          residente: r.residente || '',
-          grado: r.grado || '',
-          tipo: String(r.tipo || 'intrahospitalaria').trim().toLowerCase() === 'externa' ? 'externa' : 'intrahospitalaria',
-          hospital: r.hospital || 'HR/HAE León',
-          servicio: r.servicio || '',
-          fecha_inicio: normalizarFechaISO(r.fecha_inicio),
-          fecha_fin: normalizarFechaISO(r.fecha_fin),
-          meses: Array.isArray(r.meses) ? r.meses : String(r.meses || '').split(',').map(s => s.trim()).filter(Boolean),
-          adscrito: r.adscrito || ''
-        });
-      });
+      filasReales = filas('Rotaciones').filter(r => r.id_rotacion && !esEjemplo(r.id_rotacion));
     }
   } catch (_) {}
-  return base.map(r => {
+
+  const fuente = filasReales.length > 0
+    ? filasReales
+    : ((typeof ROTACIONES_OFICIALES_DATA !== 'undefined' && Array.isArray(ROTACIONES_OFICIALES_DATA)) ? ROTACIONES_OFICIALES_DATA : []);
+
+  const hoy = fechaHoyISO();
+  return fuente.map(r => {
+    const idServ = String(r.id_servicio || '').trim();
+    const cat = idServ ? catalogoMap[idServ] : null;
     let uid = '';
+    let uObj = null;
     if (usuarios && usuarios.length) {
-      const exact = usuarios.find(u => u.id_usuario === r.id_usuario);
-      uid = exact ? exact.id_usuario : (resolverUsuarioTexto(r.residente, usuarios) || r.id_usuario || '');
+      uObj = usuarios.find(u => u.id_usuario === r.id_usuario) || null;
+      if (!uObj && r.residente) {
+        const resId = resolverUsuarioTexto(r.residente, usuarios);
+        uObj = resId ? (usuarios.find(u => u.id_usuario === resId) || null) : null;
+      }
+      uid = uObj ? uObj.id_usuario : String(r.id_usuario || '').trim();
     } else {
-      uid = r.id_usuario || '';
+      uid = String(r.id_usuario || '').trim();
     }
-    return Object.assign({}, r, { id_usuario: uid });
-  });
+    const fi = normalizarFechaISO(r.fecha_inicio);
+    const ff = normalizarFechaISO(r.fecha_fin);
+    const tipoRaw = String(r.tipo || (cat && cat.tipo) || 'intrahospitalaria').trim().toLowerCase();
+    const tipo = tipoRaw === 'externa' ? 'externa' : 'intrahospitalaria';
+    const hospital = String(r.hospital || (cat && cat.sede) || (tipo === 'intrahospitalaria' ? 'HR/HAE León' : '')).trim();
+    const servicio = String(r.servicio || (cat && cat.servicio) || '').trim();
+    const adscrito = String(r.adscrito || (cat && cat.adscrito) || '').trim();
+    const mesesCalc = (fi && ff)
+      ? calcularMesesRangoISO(fi, ff)
+      : (Array.isArray(r.meses) ? r.meses : String(r.meses || '').split(',').map(s => s.trim()).filter(Boolean));
+    const estatus = calcularEstatusRotacion(fi, ff, r.estatus, hoy);
+    return {
+      id_rotacion: String(r.id_rotacion || '').trim(),
+      ciclo: String(r.ciclo || '').trim() || calcularCicloResidencia(fi),
+      id_usuario: uid,
+      residente: String(r.residente || (uObj && uObj.nombre) || '').trim(),
+      grado: String(r.grado || (uObj && (uObj.grado || uObj.rol)) || '').trim(),
+      id_servicio: idServ,
+      tipo: tipo,
+      hospital: hospital,
+      servicio: servicio,
+      adscrito: adscrito,
+      fecha_inicio: fi,
+      fecha_fin: ff,
+      meses: mesesCalc,
+      estatus: estatus,
+      calificacion_final: (r.calificacion_final !== undefined && r.calificacion_final !== '') ? r.calificacion_final : '',
+      observaciones: String(r.observaciones || '').trim()
+    };
+  }).filter(r => r.estatus !== 'cancelada')
+    .sort((a, b) => {
+      if (a.fecha_inicio !== b.fecha_inicio) return a.fecha_inicio < b.fecha_inicio ? -1 : 1;
+      return String(a.id_rotacion).localeCompare(String(b.id_rotacion));
+    });
 }
 
 function obtenerVacacionesOficialesEfectivas(usuarios) {
@@ -2302,6 +2429,443 @@ function obtenerVacacionesOficialesEfectivas(usuarios) {
       uid = v.id_usuario || '';
     }
     return Object.assign({}, v, { id_usuario: uid });
+  });
+}
+
+function materializarRotacionesOficialesSiVacio(hRot) {
+  const existentes = filas('Rotaciones').filter(r => r.id_rotacion && !esEjemplo(r.id_rotacion));
+  if (existentes.length > 0) return;
+  if (typeof ROTACIONES_OFICIALES_DATA === 'undefined' || !Array.isArray(ROTACIONES_OFICIALES_DATA) || !ROTACIONES_OFICIALES_DATA.length) return;
+  const cols = asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+  const hoy = fechaHoyISO();
+  const rows = ROTACIONES_OFICIALES_DATA.map(r => {
+    const fi = normalizarFechaISO(r.fecha_inicio);
+    const ff = normalizarFechaISO(r.fecha_fin);
+    const obj = {
+      id_rotacion: r.id_rotacion,
+      ciclo: r.ciclo || calcularCicloResidencia(fi),
+      id_usuario: r.id_usuario,
+      residente: r.residente || '',
+      grado: r.grado || '',
+      id_servicio: r.id_servicio || '',
+      tipo: r.tipo || 'intrahospitalaria',
+      hospital: r.hospital || 'HR/HAE León',
+      servicio: r.servicio || '',
+      adscrito: r.adscrito || '',
+      fecha_inicio: fi,
+      fecha_fin: ff,
+      meses: Array.isArray(r.meses) ? r.meses.join(',') : String(r.meses || ''),
+      estatus: calcularEstatusRotacion(fi, ff, '', hoy),
+      calificacion_final: '',
+      observaciones: 'Programa Operativo Oficial 2026-2027'
+    };
+    return cols.map(col => (obj[col] !== undefined && obj[col] !== null) ? obj[col] : '');
+  });
+  hRot.getRange(hRot.getLastRow() + 1, 1, rows.length, cols.length).setValues(rows);
+}
+
+function evaluarConflictosRotacion(cfg) {
+  const erroresDuros = [];
+  const bloqueos = [];
+  const advertencias = [];
+  const uid = String(cfg.id_usuario || '').trim();
+  const fi = normalizarFechaISO(cfg.fecha_inicio);
+  const ff = normalizarFechaISO(cfg.fecha_fin);
+  const tipo = String(cfg.tipo || 'intrahospitalaria').trim().toLowerCase() === 'externa' ? 'externa' : 'intrahospitalaria';
+  const ignorar = String(cfg.id_rotacion_ignorar || '').trim();
+  const rotaciones = cfg.rotaciones || [];
+  const clases = cfg.clases || [];
+  const guardias = cfg.guardias || [];
+  const vacaciones = cfg.vacacionesOficiales || [];
+  const solicitudes = cfg.solicitudes || [];
+
+  const solapa = (a1, a2, b1, b2) => Boolean(a1 && a2 && b1 && b2 && a1 <= b2 && a2 >= b1);
+
+  rotaciones.forEach(r => {
+    if (!r || r.id_rotacion === ignorar || r.estatus === 'cancelada') return;
+    if (r.id_usuario !== uid) return;
+    const rfi = normalizarFechaISO(r.fecha_inicio);
+    const rff = normalizarFechaISO(r.fecha_fin);
+    if (solapa(fi, ff, rfi, rff)) {
+      erroresDuros.push('Traslape con otra rotación del mismo residente: ' + r.servicio + ' (' + r.hospital + ', ' + rfi + ' al ' + rff + ')');
+    }
+  });
+
+  if (tipo === 'externa') {
+    clases.forEach(c => {
+      if (!c || esEjemplo(c.id_clase)) return;
+      const est = String(c.estatus || '').trim().toLowerCase();
+      if (ESTATUS_FINALES_CLASE.includes(est)) return;
+      const fcRaw = normalizarFechaISO(c.fecha);
+      const fc = /^\d{4}-\d{2}-\d{2}$/.test(fcRaw) ? fcRaw : '';
+      if (c.id_expone === uid) {
+        if (fc && fc >= fi && fc <= ff) {
+          bloqueos.push('Clase programada como ponente el ' + fc + ' ("' + c.tema + '")');
+        } else if (!fc && c.mes_proyectado) {
+          const mp = normalizarMesProyectado(c.mes_proyectado, c.ciclo);
+          if (mp) {
+            const mIni = mp + '-01';
+            const mFin = ultimoDiaMesISO(mp);
+            if (fi <= mIni && ff >= mFin) {
+              bloqueos.push('Clase proyectada como ponente en ' + mp + ' ("' + c.tema + '")');
+            }
+          }
+        }
+      }
+      if (c.id_revisor === uid && fc && fc >= fi && fc <= ff) {
+        advertencias.push('Asignado como asesor de clase el ' + fc + ' ("' + c.tema + '")');
+      }
+    });
+
+    const guardiasPend = guardias.filter(g => {
+      if (!g || esEjemplo(g.id_guardia)) return false;
+      if (g.id_usuario !== uid) return false;
+      const fg = normalizarFechaISO(g.fecha);
+      if (!fg || fg < fi || fg > ff) return false;
+      const cump = String(g.cumplida || 'pendiente').trim().toLowerCase();
+      return cump !== 'sí' && cump !== 'si' && cump !== 'no';
+    });
+    if (guardiasPend.length > 0) {
+      const muestra = guardiasPend.slice(0, 4).map(g => normalizarFechaISO(g.fecha)).join(', ') + (guardiasPend.length > 4 ? '…' : '');
+      bloqueos.push(guardiasPend.length + ' guardia(s) programada(s) en sede (' + muestra + ')');
+    }
+  }
+
+  vacaciones.forEach(v => {
+    if (v.id_usuario !== uid) return;
+    if (solapa(fi, ff, normalizarFechaISO(v.fecha_inicio), normalizarFechaISO(v.fecha_fin))) {
+      advertencias.push('Periodo vacacional oficial incluido (' + normalizarFechaISO(v.fecha_inicio) + ' al ' + normalizarFechaISO(v.fecha_fin) + ')');
+    }
+  });
+
+  solicitudes.forEach(s => {
+    if (!s || esEjemplo(s.id_solicitud) || s.id_usuario !== uid) return;
+    if (String(s.estatus || '').trim().toLowerCase() !== 'aprobada') return;
+    const sfi = normalizarFechaISO(s.fecha_inicio);
+    const sff = normalizarFechaISO(s.fecha_fin);
+    if (solapa(fi, ff, sfi, sff)) {
+      advertencias.push('Permiso/solicitud aprobada (' + s.tipo + ', ' + sfi + ' al ' + sff + ')');
+    }
+  });
+
+  return { erroresDuros: erroresDuros, bloqueos: bloqueos, advertencias: advertencias };
+}
+
+function guardarRotacion(d) {
+  const a = admin(d.token);
+  const idUsuario = String(d.id_usuario || '').trim();
+  const servicio = String(d.servicio || '').trim();
+  const tipo = String(d.tipo || 'intrahospitalaria').trim().toLowerCase() === 'externa' ? 'externa' : 'intrahospitalaria';
+  let hospital = String(d.hospital || '').trim();
+  const fi = normalizarFechaISO(d.fecha_inicio);
+  const ff = normalizarFechaISO(d.fecha_fin);
+
+  if (!idUsuario) throw new Error('Selecciona el residente para la rotación');
+  if (!servicio) throw new Error('El servicio o área de rotación es obligatorio');
+  if (tipo === 'intrahospitalaria' && !hospital) hospital = 'HR/HAE León';
+  if (tipo === 'externa' && !hospital) throw new Error('Indica el hospital o institución sede de la rotación externa');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fi) || !/^\d{4}-\d{2}-\d{2}$/.test(ff)) {
+    throw new Error('Las fechas de inicio y fin son obligatorias (formato YYYY-MM-DD)');
+  }
+  if (ff < fi) {
+    throw new Error('La fecha de fin no puede ser anterior a la fecha de inicio');
+  }
+
+  return conBloqueo(() => {
+    const hRot = hoja('Rotaciones');
+    if (!hRot) throw new Error('Hoja no encontrada: Rotaciones');
+    asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+    materializarRotacionesOficialesSiVacio(hRot);
+
+    const usuarios = filas('Usuarios');
+    const uRes = usuarios.find(u => u.id_usuario === idUsuario);
+    if (!uRes) throw new Error('Residente no encontrado');
+
+    const todasRotRows = filas('Rotaciones').filter(r => r.id_rotacion && !esEjemplo(r.id_rotacion));
+    const existing = d.id_rotacion ? todasRotRows.find(r => r.id_rotacion === d.id_rotacion) : null;
+    if (d.id_rotacion && !existing) throw new Error('Rotación no encontrada: ' + d.id_rotacion);
+
+    const rotacionesEfectivas = obtenerRotacionesEfectivas(usuarios);
+    const vacaciones = obtenerVacacionesOficialesEfectivas(usuarios);
+    const clases = filas('Clases').filter(c => !esEjemplo(c.id_clase));
+    const guardias = filas('Guardias').filter(g => !esEjemplo(g.id_guardia));
+    const solicitudes = filas('Solicitudes').filter(s => !esEjemplo(s.id_solicitud));
+
+    const conf = evaluarConflictosRotacion({
+      id_rotacion_ignorar: existing ? existing.id_rotacion : '',
+      id_usuario: idUsuario,
+      tipo: tipo,
+      hospital: hospital,
+      servicio: servicio,
+      fecha_inicio: fi,
+      fecha_fin: ff,
+      usuarios: usuarios,
+      rotaciones: rotacionesEfectivas,
+      clases: clases,
+      guardias: guardias,
+      vacacionesOficiales: vacaciones,
+      solicitudes: solicitudes
+    });
+
+    if (conf.erroresDuros.length > 0) {
+      throw new Error(conf.erroresDuros.join(' | '));
+    }
+    if (conf.bloqueos.length > 0 && !d.forzar_conflicto) {
+      throw new Error('CANDADO DE ROTACIÓN EXTERNA: ' + conf.bloqueos.join(' | ') + ' — Reprograma primero las clases/guardias o marca la autorización de excepción de coordinación.');
+    }
+
+    const catalogo = obtenerCatalogoRotacionesEfectivo();
+    let idServicio = String(d.id_servicio || '').trim();
+    if (!idServicio) {
+      const catMatch = catalogo.find(c =>
+        c.tipo === tipo &&
+        c.sede.toLowerCase() === hospital.toLowerCase() &&
+        c.servicio.toLowerCase() === servicio.toLowerCase()
+      );
+      if (catMatch) idServicio = catMatch.id_servicio;
+    }
+
+    const cicloVal = calcularCicloResidencia(fi);
+    const mesesArr = calcularMesesRangoISO(fi, ff);
+    const estatusVal = calcularEstatusRotacion(fi, ff, d.estatus || (existing ? existing.estatus : ''), fechaHoyISO());
+    const gradoVal = String(d.grado || uRes.grado || uRes.rol || '').trim();
+    const adscritoVal = String(d.adscrito !== undefined ? d.adscrito : (existing ? existing.adscrito : '')).trim();
+    const obsVal = String(d.observaciones !== undefined ? d.observaciones : (existing ? existing.observaciones : '')).trim();
+    const calFinVal = d.calificacion_final !== undefined ? d.calificacion_final : (existing ? (existing.calificacion_final || '') : '');
+
+    let idRot;
+    if (existing) {
+      idRot = existing.id_rotacion;
+      actualizar('Rotaciones', existing._fila, {
+        ciclo: cicloVal,
+        id_usuario: idUsuario,
+        residente: uRes.nombre,
+        grado: gradoVal,
+        id_servicio: idServicio,
+        tipo: tipo,
+        hospital: hospital,
+        servicio: servicio,
+        adscrito: adscritoVal,
+        fecha_inicio: fi,
+        fecha_fin: ff,
+        meses: mesesArr.join(','),
+        estatus: estatusVal,
+        calificacion_final: calFinVal,
+        observaciones: obsVal
+      });
+    } else {
+      idRot = 'ROT' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
+      agregarFilaPorEncabezado('Rotaciones', COLUMNAS_EXTRA_ROTACIONES, {
+        id_rotacion: idRot,
+        ciclo: cicloVal,
+        id_usuario: idUsuario,
+        residente: uRes.nombre,
+        grado: gradoVal,
+        id_servicio: idServicio,
+        tipo: tipo,
+        hospital: hospital,
+        servicio: servicio,
+        adscrito: adscritoVal,
+        fecha_inicio: fi,
+        fecha_fin: ff,
+        meses: mesesArr.join(','),
+        estatus: estatusVal,
+        calificacion_final: calFinVal,
+        observaciones: obsVal
+      });
+    }
+
+    const tipoEtq = tipo === 'externa' ? 'Rotación externa' : 'Rotación intrahospitalaria (en sede)';
+    const accionTxt = existing ? 'actualizó' : 'asignó';
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'rotaciones',
+      ref_id: idRot,
+      destinatario: idUsuario,
+      titulo: (existing ? 'Rotación actualizada: ' : 'Nueva rotación asignada: ') + servicio,
+      mensaje: a.nombre + ' ' + accionTxt + ' tu ' + tipoEtq.toLowerCase() + ' en ' + hospital + ' · Servicio: ' + servicio + ' (' + fi + ' al ' + ff + ')' + (adscritoVal ? ' · Adscrito: ' + adscritoVal : '') + (obsVal ? ' · ' + obsVal : ''),
+      prioridad: tipo === 'externa' ? 'urgente' : 'normal',
+      id_autor: a.id_usuario
+    });
+
+    if (existing && existing.id_usuario && existing.id_usuario !== idUsuario) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'rotaciones',
+        ref_id: idRot,
+        destinatario: existing.id_usuario,
+        titulo: 'Cambio de asignación de rotación: ' + existing.servicio,
+        mensaje: a.nombre + ' reasignó la rotación ' + existing.servicio + ' (' + normalizarFechaISO(existing.fecha_inicio) + ' al ' + normalizarFechaISO(existing.fecha_fin) + ') a ' + uRes.nombre + '.',
+        prioridad: 'urgente',
+        id_autor: a.id_usuario
+      });
+    }
+
+    if (conf.bloqueos.length > 0 && d.forzar_conflicto) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'rotaciones',
+        ref_id: idRot,
+        destinatario: [idUsuario, 'coordinacion'],
+        titulo: 'Excepción en rotación externa · Reprogramación requerida',
+        mensaje: a.nombre + ' guardó la rotación externa de ' + uRes.nombre + ' en ' + hospital + ' (' + fi + ' al ' + ff + ') con conflictos pendientes por reprogramar:\n• ' + conf.bloqueos.join('\n• '),
+        prioridad: 'urgente',
+        id_autor: a.id_usuario
+      });
+    }
+
+    if (d.enviar_correo === true && uRes.correo) {
+      avisar(
+        uRes.correo,
+        (existing ? 'Actualización de rotación: ' : 'Nueva rotación: ') + servicio + ' · ' + hospital,
+        'Hola ' + uRes.nombre + ',\n\n' + a.nombre + ' ' + accionTxt + ' una ' + tipoEtq + ' en tu cronograma:\nServicio: ' + servicio + '\nHospital / Sede: ' + hospital + '\nPeriodo: ' + fi + ' al ' + ff + (adscritoVal ? '\nAdscrito: ' + adscritoVal : ''),
+        {
+          htmlCfg: {
+            insignia: tipo === 'externa' ? 'Rotación externa' : 'Rotación en sede',
+            tipoInsignia: tipo === 'externa' ? 'warn' : 'ok',
+            titulo: (existing ? 'Rotación actualizada: ' : 'Nueva rotación asignada: ') + servicio,
+            cuerpo: 'La Coordinación de Calidad registró un cambio en tu calendario de rotaciones.',
+            detalles: [
+              ['Residente', uRes.nombre + ' (' + gradoVal + ')'],
+              ['Tipo', tipoEtq],
+              ['Hospital / Sede', hospital],
+              ['Servicio', servicio],
+              ['Periodo', fi + ' al ' + ff]
+            ].concat(adscritoVal ? [['Adscrito', adscritoVal]] : [])
+             .concat(obsVal ? [['Observaciones', obsVal]] : [])
+          }
+        }
+      );
+    }
+
+    return {
+      id_rotacion: idRot,
+      estatus: estatusVal,
+      ciclo: cicloVal,
+      advertencias: conf.advertencias,
+      mensaje: (existing ? 'Rotación actualizada correctamente.' : 'Rotación agregada correctamente.') +
+        (conf.bloqueos.length && d.forzar_conflicto ? ' Se envió aviso urgente para reprogramar clases/guardias en conflicto.' : '')
+    };
+  });
+}
+
+function eliminarRotacion(d) {
+  const a = admin(d.token);
+  if (!d.id_rotacion) throw new Error('ID de rotación requerido');
+  return conBloqueo(() => {
+    const hRot = hoja('Rotaciones');
+    if (!hRot) throw new Error('Hoja no encontrada: Rotaciones');
+    materializarRotacionesOficialesSiVacio(hRot);
+    const existing = filas('Rotaciones').find(r => r.id_rotacion === d.id_rotacion && !esEjemplo(r.id_rotacion));
+    if (!existing) throw new Error('Rotación no encontrada');
+    const fi = normalizarFechaISO(existing.fecha_inicio);
+    const ff = normalizarFechaISO(existing.fecha_fin);
+    hRot.deleteRow(existing._fila);
+
+    if (existing.id_usuario) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'rotaciones',
+        ref_id: '',
+        destinatario: existing.id_usuario,
+        titulo: 'Rotación eliminada del cronograma: ' + (existing.servicio || existing.id_rotacion),
+        mensaje: a.nombre + ' eliminó tu rotación en ' + (existing.hospital || 'sede') + ' · ' + (existing.servicio || '') + ' (' + fi + ' al ' + ff + ').',
+        prioridad: 'normal',
+        id_autor: a.id_usuario
+      });
+    }
+    return { mensaje: 'Rotación eliminada correctamente. Los candados de Clases y Solicitudes se actualizaron.', id_rotacion: d.id_rotacion };
+  });
+}
+
+function cargarRotacionesOficiales(d) {
+  const a = admin(d.token);
+  return conBloqueo(() => {
+    const hCat = hoja('Rotaciones_catalogo');
+    const hRot = hoja('Rotaciones');
+    if (!hCat) throw new Error('Hoja no encontrada: Rotaciones_catalogo');
+    if (!hRot) throw new Error('Hoja no encontrada: Rotaciones');
+
+    const colsCat = asegurarColumnasHoja('Rotaciones_catalogo', COLUMNAS_EXTRA_ROTACIONES_CAT);
+    const catData = (typeof ROTACIONES_CATALOGO_DATA !== 'undefined' && Array.isArray(ROTACIONES_CATALOGO_DATA)) ? ROTACIONES_CATALOGO_DATA : [];
+    const lastCat = hCat.getLastRow();
+    if (lastCat > 1) hCat.getRange(2, 1, lastCat - 1, colsCat.length).clearContent();
+    if (catData.length) {
+      const catRows = catData.map(c => colsCat.map(col => (c[col] !== undefined && c[col] !== null) ? c[col] : ''));
+      hCat.getRange(2, 1, catRows.length, colsCat.length).setValues(catRows);
+    }
+
+    const colsRot = asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+    const prevRows = filas('Rotaciones');
+    const conservar = d.reemplazar_todo === true
+      ? []
+      : prevRows.filter(r => {
+          if (!r.id_rotacion || esEjemplo(r.id_rotacion)) return false;
+          const cic = String(r.ciclo || '').trim() || calcularCicloResidencia(normalizarFechaISO(r.fecha_inicio));
+          return cic !== '2026-2027';
+        });
+
+    const lastRot = hRot.getLastRow();
+    if (lastRot > 1) hRot.getRange(2, 1, lastRot - 1, colsRot.length).clearContent();
+
+    const hoy = fechaHoyISO();
+    const oficiales = (typeof ROTACIONES_OFICIALES_DATA !== 'undefined' && Array.isArray(ROTACIONES_OFICIALES_DATA)) ? ROTACIONES_OFICIALES_DATA : [];
+    const nuevasObjs = oficiales.map(r => {
+      const fi = normalizarFechaISO(r.fecha_inicio);
+      const ff = normalizarFechaISO(r.fecha_fin);
+      return {
+        id_rotacion: r.id_rotacion,
+        ciclo: r.ciclo || '2026-2027',
+        id_usuario: r.id_usuario,
+        residente: r.residente || '',
+        grado: r.grado || '',
+        id_servicio: r.id_servicio || '',
+        tipo: r.tipo || 'intrahospitalaria',
+        hospital: r.hospital || 'HR/HAE León',
+        servicio: r.servicio || '',
+        adscrito: r.adscrito || '',
+        fecha_inicio: fi,
+        fecha_fin: ff,
+        meses: Array.isArray(r.meses) ? r.meses.join(',') : String(r.meses || ''),
+        estatus: calcularEstatusRotacion(fi, ff, '', hoy),
+        calificacion_final: '',
+        observaciones: 'Programa Operativo Oficial 2026-2027'
+      };
+    });
+
+    const conservarObjs = conservar.map(r => {
+      const obj = {};
+      colsRot.forEach(col => {
+        if (col === 'fecha_inicio' || col === 'fecha_fin') obj[col] = normalizarFechaISO(r[col]);
+        else obj[col] = r[col] !== undefined && r[col] !== null ? r[col] : '';
+      });
+      return obj;
+    });
+
+    const finalRows = nuevasObjs.concat(conservarObjs).map(obj => colsRot.map(col => (obj[col] !== undefined && obj[col] !== null) ? obj[col] : ''));
+    if (finalRows.length) {
+      hRot.getRange(2, 1, finalRows.length, colsRot.length).setValues(finalRows);
+    }
+
+    if (d.notificar === true) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'rotaciones',
+        ref_id: '',
+        destinatario: 'residentes',
+        titulo: 'Cronograma oficial de rotaciones 2026–2027 sincronizado',
+        mensaje: a.nombre + ' sincronizó ' + nuevasObjs.length + ' rotaciones oficiales y ' + catData.length + ' servicios del catálogo (Mar 2026 – Feb 2027).',
+        prioridad: 'normal',
+        id_autor: a.id_usuario
+      });
+    }
+
+    return {
+      catalogo: catData.length,
+      rotaciones: nuevasObjs.length,
+      conservadas_otros_ciclos: conservarObjs.length,
+      mensaje: 'Sincronizadas ' + nuevasObjs.length + ' rotaciones oficiales y ' + catData.length + ' servicios del catálogo.'
+    };
   });
 }
 
@@ -2347,7 +2911,7 @@ function evaluarConflictosClase(cfg) {
         }
       });
       rotaciones.forEach(r => {
-        if (r.id_usuario !== idExp || r.tipo !== 'externa') return;
+        if (r.id_usuario !== idExp || r.tipo !== 'externa' || r.estatus === 'cancelada') return;
         if (fecha >= r.fecha_inicio && fecha <= r.fecha_fin) {
           bloqueos.push('Candado de rotación externa: ' + nomExp + ' rota fuera de sede en ' + r.hospital + ' (' + r.fecha_inicio + ' al ' + r.fecha_fin + ')');
         }
@@ -2366,10 +2930,15 @@ function evaluarConflictosClase(cfg) {
           advertencias.push('Aviso asesor: ' + nomRev + ' tiene periodo vacacional oficial (' + v.fecha_inicio + ' al ' + v.fecha_fin + ')');
         }
       });
+      rotaciones.forEach(r => {
+        if (r.id_usuario === idRev && r.tipo === 'externa' && r.estatus !== 'cancelada' && fecha >= r.fecha_inicio && fecha <= r.fecha_fin) {
+          advertencias.push('Aviso asesor: ' + nomRev + ' está en rotación externa en ' + r.hospital + ' (' + r.fecha_inicio + ' al ' + r.fecha_fin + ')');
+        }
+      });
     }
     if (['R2', 'R3'].includes(grado)) {
       usuarios.filter(u => String(u.estado || '').trim().toLowerCase() === 'activo' && u.rol === grado && u.id_usuario !== idExp).forEach(peer => {
-        const ext = rotaciones.find(r => r.id_usuario === peer.id_usuario && r.tipo === 'externa' && fecha >= r.fecha_inicio && fecha <= r.fecha_fin);
+        const ext = rotaciones.find(r => r.id_usuario === peer.id_usuario && r.tipo === 'externa' && r.estatus !== 'cancelada' && fecha >= r.fecha_inicio && fecha <= r.fecha_fin);
         const vac = vacaciones.find(v => v.id_usuario === peer.id_usuario && fecha >= v.fecha_inicio && fecha <= v.fecha_fin);
         const sol = solicitudes.find(s => s.id_usuario === peer.id_usuario && String(s.estatus || '').trim().toLowerCase() === 'aprobada' && fecha >= normalizarFechaISO(s.fecha_inicio) && fecha <= normalizarFechaISO(s.fecha_fin));
         if (ext) advertencias.push('Disponibilidad ' + grado + ': ' + peer.nombre + ' fuera de sede (rotación externa en ' + ext.hospital + ')');

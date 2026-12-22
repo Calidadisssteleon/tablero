@@ -51,6 +51,18 @@ const sheetsData = {
   Recursos: [
     ['id_recurso', 'tipo', 'titulo', 'url', 'grado_destino'],
     ['REC1', 'guía', 'Temario Operativo Oficial', 'https://drive.google.com/file/d/test', 'todos']
+  ],
+  Rotaciones_catalogo: [
+    ['id_servicio', 'servicio', 'tipo', 'sede', 'duracion_meses', 'formato_url', 'requisitos'],
+    ['EJ-SV1', 'Servicio de ejemplo', 'interna', 'Hospital Regional ISSSTE León', '2', '', '']
+  ],
+  Rotaciones: [
+    ['estatus', 'fecha_fin', 'id_rotacion', 'fecha_inicio', 'id_servicio', 'calificacion_final', 'id_usuario'],
+    ['en curso', '2026-10-31', 'EJ-RT1', '2026-09-01', 'EJ-SV1', '', 'EJ-U2']
+  ],
+  Rotantes: [
+    ['id_rotante', 'id_usuario', 'institucion', 'grado_equivalente', 'fecha_inicio', 'fecha_fin', 'horario', 'fecha_induccion', 'evidencias_url', 'evaluacion_final'],
+    ['EJ-RN1', 'EJ-U9', 'Hospital de origen', 'R2', '2026-11-01', '2026-12-31', '8:00-15:00', '2026-11-01', '', '']
   ]
 };
 
@@ -96,6 +108,14 @@ const mockSpreadsheetApp = {
                     sheetsData[name][targetRow][targetCol] = val;
                   });
                 });
+              },
+              clearContent() {
+                for (let rIdx = row - 1; rIdx < row - 1 + numRows; rIdx++) {
+                  if (!sheetsData[name][rIdx]) continue;
+                  for (let cIdx = col - 1; cIdx < col - 1 + numCols; cIdx++) {
+                    if (cIdx < sheetsData[name][rIdx].length) sheetsData[name][rIdx][cIdx] = '';
+                  }
+                }
               }
             };
           },
@@ -1416,4 +1436,173 @@ if (!clsPasadaPost || clsPasadaPost.estatus !== 'concluida') {
 }
 console.log('✓ 36. Reemplazo total del ciclo oficial, meses pasados concluidos y sincronizarConcluidasPasadas verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (36/36) ---');
+// 37. cargarRotacionesOficiales con columnas desordenadas (mapeo por encabezado), sin duplicados y bloqueo a residentes
+if (dispatch('cargarRotacionesOficiales', { token: anaToken }).ok) {
+  throw new Error('Residente NO debe poder sincronizar rotaciones oficiales');
+}
+const resSyncRot = dispatch('cargarRotacionesOficiales', { token: adminToken, notificar: true });
+if (!resSyncRot.ok || resSyncRot.data.rotaciones !== 38 || resSyncRot.data.catalogo !== 21) {
+  throw new Error('Falló cargarRotacionesOficiales: ' + JSON.stringify(resSyncRot));
+}
+const tabPostRot = dispatch('obtenerTablero', { token: adminToken }).data;
+if (tabPostRot.rotaciones.length !== 38 || tabPostRot.rotaciones_catalogo.length !== 21) {
+  throw new Error('Deben llegar exactamente 38 rotaciones y 21 servicios sin duplicados: ' + JSON.stringify({ r: tabPostRot.rotaciones.length, c: tabPostRot.rotaciones_catalogo.length }));
+}
+if (tabPostRot.rotaciones.some(r => String(r.id_rotacion).startsWith('EJ'))) {
+  throw new Error('No debe colarse EJ-RT1 en rotaciones');
+}
+const hdrRot = sheetsData.Rotaciones[0];
+const idxIdRot = hdrRot.indexOf('id_rotacion');
+const idxIdUsu = hdrRot.indexOf('id_usuario');
+const idxTipo = hdrRot.indexOf('tipo');
+const rot02Sheet = sheetsData.Rotaciones.slice(1).find(r => r[idxIdRot] === 'ROT02');
+if (!rot02Sheet || rot02Sheet[idxIdUsu] !== 'U_R3_RUBI' || rot02Sheet[idxTipo] !== 'externa') {
+  throw new Error('Escritura por nombre de encabezado incorrecta en Rotaciones: ' + JSON.stringify({ hdrRot, rot02Sheet }));
+}
+console.log('✓ 37. cargarRotacionesOficiales con encabezados desordenados, catálogo (21) y 38 rotaciones sin duplicados verificados');
+
+// 38. guardarRotacion (alta/edición por Adjunto y Titular), fechas inválidas, traslape y aviso automático
+if (dispatch('guardarRotacion', {
+  token: anaToken, id_usuario: idAna, tipo: 'intrahospitalaria', servicio: 'Urgencias', fecha_inicio: '2026-03-01', fecha_fin: '2026-03-31'
+}).ok) {
+  throw new Error('Residente NO debe poder crear rotaciones');
+}
+const resRotInv = dispatch('guardarRotacion', {
+  token: adjToken, id_usuario: idAna, tipo: 'intrahospitalaria', servicio: 'Urgencias', fecha_inicio: '2026-04-30', fecha_fin: '2026-04-01'
+});
+if (resRotInv.ok) throw new Error('Debió rechazar fecha_fin < fecha_inicio');
+
+const avAntesRot = sheetsData.Avisos.length;
+const resRotAlta = dispatch('guardarRotacion', {
+  token: adjToken,
+  id_usuario: idAna,
+  tipo: 'intrahospitalaria',
+  hospital: 'HR/HAE León',
+  servicio: 'Calidad',
+  adscrito: 'Dra. Mariana',
+  fecha_inicio: '2027-03-01',
+  fecha_fin: '2027-04-30',
+  observaciones: 'Rotación inicial ciclo 2027-2028'
+});
+if (!resRotAlta.ok || !resRotAlta.data.id_rotacion) {
+  throw new Error('Adjunto debió poder crear rotación: ' + JSON.stringify(resRotAlta));
+}
+const idRotAna = resRotAlta.data.id_rotacion;
+if (sheetsData.Avisos.length <= avAntesRot) {
+  throw new Error('guardarRotacion debió enviar aviso automático al residente');
+}
+const resRotTras = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_usuario: idAna,
+  tipo: 'intrahospitalaria',
+  servicio: 'SAME',
+  fecha_inicio: '2027-04-15',
+  fecha_fin: '2027-05-31'
+});
+if (resRotTras.ok || !/traslape/i.test(resRotTras.error)) {
+  throw new Error('Debió rechazar traslape de rotaciones para el mismo residente: ' + JSON.stringify(resRotTras));
+}
+const resRotEdit = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_rotacion: idRotAna,
+  id_usuario: idAna,
+  tipo: 'intrahospitalaria',
+  hospital: 'HR/HAE León',
+  servicio: 'Planeación',
+  fecha_inicio: '2027-03-01',
+  fecha_fin: '2027-04-30'
+});
+if (!resRotEdit.ok) throw new Error('Titular debió poder editar rotación: ' + resRotEdit.error);
+const tabAnaRotAv = dispatch('obtenerTablero', { token: anaToken }).data;
+if (!tabAnaRotAv.avisos.some(a => a.modulo === 'rotaciones' && a.titulo.includes('Planeación'))) {
+  throw new Error('Ana no recibió el aviso automático de actualización de rotación');
+}
+console.log('✓ 38. guardarRotacion (alta/edición), validación de fechas, traslape y avisos verificados');
+
+// 39. Candado de rotación externa ante clases y guardias pendientes + excepción forzar_conflicto
+const resClsExtTest = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase en 2027-05-12',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2027-05-12',
+  hora: '13:00',
+  id_expone: idAna,
+  id_revisor: idLuis
+});
+if (!resClsExtTest.ok) throw new Error('Falló crear clase 2027-05-12: ' + resClsExtTest.error);
+sheetsData.Guardias.push(['G-EXT-TEST', '2027-05-18', idAna, 'SAME (15:00-20:00)', 'pendiente', '']);
+
+const resRotExtLock = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_usuario: idAna,
+  tipo: 'externa',
+  hospital: 'Hospital Español CDMX',
+  servicio: 'Calidad',
+  fecha_inicio: '2027-05-01',
+  fecha_fin: '2027-06-30'
+});
+if (resRotExtLock.ok || !String(resRotExtLock.error).includes('CANDADO DE ROTACIÓN EXTERNA:')) {
+  throw new Error('Debió bloquear rotación externa por clase y guardia pendientes: ' + JSON.stringify(resRotExtLock));
+}
+if (!resRotExtLock.error.includes('2027-05-12') || !resRotExtLock.error.includes('guardia')) {
+  throw new Error('Mensaje de candado debe mencionar clase y guardia: ' + resRotExtLock.error);
+}
+const resRotExtForz = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_usuario: idAna,
+  tipo: 'externa',
+  hospital: 'Hospital Español CDMX',
+  servicio: 'Calidad',
+  fecha_inicio: '2027-05-01',
+  fecha_fin: '2027-06-30',
+  forzar_conflicto: true
+});
+if (!resRotExtForz.ok) throw new Error('Debió permitir guardar rotación externa con forzar_conflicto: ' + resRotExtForz.error);
+const idRotExtAna = resRotExtForz.data.id_rotacion;
+const avPostForzRot = dispatch('obtenerTablero', { token: adminToken }).data.avisos;
+if (!avPostForzRot.some(a => a.modulo === 'rotaciones' && a.prioridad === 'urgente' && a.titulo.includes('Reprogramación requerida'))) {
+  throw new Error('Faltó aviso urgente de reprogramación tras forzar rotación externa');
+}
+console.log('✓ 39. Candado de rotación externa (clases y guardias) y excepción forzar_conflicto verificados');
+
+// 40. Integración inmediata con candados de Clases y Solicitudes y liberación al eliminarRotacion
+const resClsBloqPorRot = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Bloqueada Por Nueva Externa',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2027-06-10',
+  hora: '13:00',
+  id_expone: idAna
+});
+if (resClsBloqPorRot.ok || !/rotaci[oó]n externa/i.test(resClsBloqPorRot.error)) {
+  throw new Error('Nueva rotación externa debió bloquear guardarClase el 2027-06-10: ' + JSON.stringify(resClsBloqPorRot));
+}
+const resSolEnExt = dispatch('crearSolicitud', {
+  token: anaToken,
+  tipo: 'Permiso personal',
+  fecha_inicio: '2027-06-05',
+  fecha_fin: '2027-06-07',
+  motivo: 'Trámite'
+});
+if (!resSolEnExt.ok || !String(resSolEnExt.data).toLowerCase().includes('rotación externa')) {
+  throw new Error('crearSolicitud debió advertir coincidencia con rotación externa: ' + JSON.stringify(resSolEnExt));
+}
+const resDelRot = dispatch('eliminarRotacion', { token: adjToken, id_rotacion: idRotExtAna });
+if (!resDelRot.ok) throw new Error('Adjunto debió poder eliminar rotación: ' + resDelRot.error);
+const resClsLibre = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Libre Tras Eliminar Externa',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2027-06-10',
+  hora: '13:00',
+  id_expone: idAna
+});
+if (!resClsLibre.ok) {
+  throw new Error('Tras eliminarRotacion el candado debió liberarse de inmediato en Clases: ' + resClsLibre.error);
+}
+console.log('✓ 40. Integración inmediata con candados de Clases, Solicitudes y liberación al eliminarRotacion verificada');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (40/40) ---');
