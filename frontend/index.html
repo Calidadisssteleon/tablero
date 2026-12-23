@@ -5175,7 +5175,10 @@ function obtenerRotacionesFront(){
       evaluacion_json:String(r.evaluacion_json||'').trim(),
       calif_cedula1:(r.calif_cedula1!==undefined&&r.calif_cedula1!==null&&r.calif_cedula1!=='')?r.calif_cedula1:'',
       calif_cedula2:(r.calif_cedula2!==undefined&&r.calif_cedula2!==null&&r.calif_cedula2!=='')?r.calif_cedula2:'',
-      fecha_oficio:String(r.fecha_oficio||'').slice(0,10)
+      fecha_oficio:String(r.fecha_oficio||'').slice(0,10),
+      eval_residente_json:String(r.eval_residente_json||'').trim(),
+      eval_residente_calif:(r.eval_residente_calif!==undefined&&r.eval_residente_calif!==null&&r.eval_residente_calif!=='')?r.eval_residente_calif:'',
+      eval_residente_recomienda:String(r.eval_residente_recomienda||'').trim().toLowerCase()
     };
   }).filter(r=>r.estatus!=='cancelada')
     .sort((a,b)=>(a.fecha_inicio<b.fecha_inicio?-1:a.fecha_inicio>b.fecha_inicio?1:a.id_rotacion.localeCompare(b.id_rotacion)));
@@ -5401,6 +5404,27 @@ function calcPromsEvalRot(evObj){
   else if(c1!=='') fin=c1;
   else if(c2!=='') fin=c2;
   return{c1,c2,final:fin,n1:v1.length,n2:v2.length};
+}
+const EVAL_ROT_RESIDENTE_CRITS=[
+  {k:'aprendizaje',lbl:'Aprendizaje y valor académico',sub:'¿Se cumplieron los objetivos y adquiriste competencias de Calidad?'},
+  {k:'acompanamiento',lbl:'Acompañamiento del responsable',sub:'Disponibilidad, retroalimentación y trato del adscrito / jefe'},
+  {k:'ambiente',lbl:'Integración y ambiente de trabajo',sub:'Respeto, apertura del equipo y acceso a información del servicio'},
+  {k:'proyecto',lbl:'Utilidad e impacto del proyecto',sub:'Factibilidad, apoyo para desarrollarlo y continuidad'},
+  {k:'organizacion',lbl:'Organización y condiciones de la sede',sub:'Horarios, logística y cumplimiento de lo acordado'}
+];
+function parseEvalResidenteRot(rot){
+  const def={criterios:{},promedio:'',recomienda:'si_mantener',lo_mejor:'',por_mejorar:'',fecha:''};
+  if(!rot||!rot.eval_residente_json) return def;
+  try{
+    const p=typeof rot.eval_residente_json==='string'?JSON.parse(rot.eval_residente_json):rot.eval_residente_json;
+    return Object.assign(def,p||{});
+  }catch(_){return def}
+}
+function renderEvalResRecPill(rec){
+  if(rec==='si_mantener') return '<span class="pill ok">✓ Recomienda mantener sede</span>';
+  if(rec==='mantener_con_mejoras') return '<span class="pill g">⚠ Mantener con mejoras</span>';
+  if(rec==='no_recomendar') return '<span class="pill bad">✕ No recomendar / Reevaluar sede</span>';
+  return '';
 }
 function fFechaLargaOficio(iso){
   if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return fDate(hoyISO());
@@ -6029,6 +6053,55 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
       ${rot.nota_conformidad?`<div style="font-size:12.5px;margin-top:8px"><b>Comentarios:</b> ${esc(rot.nota_conformidad)}</div>`:''}
       ${rot.fecha_cierre?`<small style="display:block;color:var(--mut);margin-top:6px">Cerrada el ${fDate(rot.fecha_cierre)}</small>`:''}
     </div>`}`;
+
+    // Sección B: Evaluación de la rotación por el residente (Valoración 360° de la sede)
+    const evRes=parseEvalResidenteRot(rot);
+    const tieneEvalServ=(rot.calificacion_final!==''||Boolean(rot.fecha_cierre)||['completada','concluida'].includes(rot.estatus));
+    const critsRes=evRes.criterios||{};
+    tabBody+=`<div style="margin-top:16px;padding-top:14px;border-top:2px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <b style="font-size:13.5px;color:var(--title)">Evaluación de la rotación por el residente (Valoración de la sede)</b>
+        ${rot.eval_residente_calif!==''?`<span class="pill ${rot.eval_residente_recomienda==='no_recomendar'?'bad':(rot.eval_residente_recomienda==='mantener_con_mejoras'?'g':'ok')}">★ ${esc(rot.eval_residente_calif)} / 5</span>`:'<span class="pill b">Pendiente del residente</span>'}
+      </div>
+      ${esMiRot?(tieneEvalServ?`<form id="formEvalResRot" data-rot-id="${esc(rot.id_rotacion)}">
+        <p style="font-size:12px;color:var(--mut);margin-bottom:8px">Evalúa de forma objetiva esta rotación (interna, externa o internacional) para valorar si conviene mantenerla como opción académica. Escala: <b>1 Deficiente · 2 Regular · 3 Aceptable · 4 Buena · 5 Excelente</b>.</p>
+        <div class="rot-eval-sec">
+          <div class="rot-eval-sec-hd"><b>Criterios objetivos de la sede / servicio</b><span class="pill b" style="font-size:10.5px">Promedio: <b id="evResProm">${rot.eval_residente_calif!==''?esc(rot.eval_residente_calif):'—'}</b> / 5</span></div>
+          ${EVAL_ROT_RESIDENTE_CRITS.map(c=>`<div class="rot-eval-row">
+            <div class="rot-eval-txt"><b>${esc(c.lbl)}</b><small>${esc(c.sub)}</small></div>
+            <div class="rot-eval-btns">${[1,2,3,4,5].map(n=>`<button type="button" class="rot-eval-btn ${Number(critsRes[c.k])===n?'on':''}" data-evres-k="${c.k}" data-evres-v="${n}">${n}</button>`).join('')}</div>
+          </div>`).join('')}
+        </div>
+        <div class="fld"><label>¿Recomiendas seguir manteniendo esta rotación / sede como opción? <span class="req-star">*</span></label>
+          <select id="erRec">
+            <option value="si_mantener" ${evRes.recomienda==='si_mantener'?'selected':''}>✓ Sí, mantener esta rotación como opción</option>
+            <option value="mantener_con_mejoras" ${evRes.recomienda==='mantener_con_mejoras'?'selected':''}>⚠ Mantener, pero requiere mejoras</option>
+            <option value="no_recomendar" ${evRes.recomienda==='no_recomendar'?'selected':''}>✕ No recomendar / Reevaluar permanencia de la sede</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="fld"><label>¿Qué fue lo mejor / principales aprendizajes?</label>
+            <textarea id="erMejor" rows="2" placeholder="Ej. Acceso a comités de calidad, buen acompañamiento…">${esc(evRes.lo_mejor||'')}</textarea>
+          </div>
+          <div class="fld"><label>¿Qué se puede mejorar en esta rotación?</label>
+            <textarea id="erMejora" rows="2" placeholder="Ej. Definir objetivos claros desde el día 1, mayor supervisión…">${esc(evRes.por_mejorar||'')}</textarea>
+          </div>
+        </div>
+        <div class="md-actions" style="margin-top:10px">
+          <button type="submit" class="btn btn-nv btn-sm" id="btnSaveEvRes">${rot.eval_residente_calif!==''?'Actualizar mi evaluación':'Guardar mi evaluación de la rotación'}</button>
+        </div>
+      </form>`:`<div class="disp-box" style="margin-top:4px"><b>🔒 Disponible al concluir la evaluación del servicio:</b> En cuanto coordinación registre la calificación y cierre del responsable del servicio, aquí podrás evaluar esta rotación (aprendizaje, áreas de mejora y si recomiendas mantenerla).</div>`):(rot.eval_residente_calif!==''?`<div class="card" style="padding:12px;background:var(--chip)">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+          ${renderEvalResRecPill(rot.eval_residente_recomienda)}
+          <small style="color:var(--mut)">Evaluado por ${esc(rot.residente)}${evRes.fecha?' el '+fDate(evRes.fecha):''}</small>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-bottom:8px;font-size:12px">
+          ${EVAL_ROT_RESIDENTE_CRITS.map(c=>`<div style="padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card)"><small style="display:block;color:var(--mut)">${esc(c.lbl)}</small><b style="color:var(--title)">${critsRes[c.k]?critsRes[c.k]+' / 5':'—'}</b></div>`).join('')}
+        </div>
+        ${evRes.lo_mejor?`<div style="font-size:12.5px;margin-bottom:4px"><b>Lo mejor / Aprendizajes:</b> ${esc(evRes.lo_mejor)}</div>`:''}
+        ${evRes.por_mejorar?`<div style="font-size:12.5px"><b>Qué se puede mejorar:</b> ${esc(evRes.por_mejorar)}</div>`:''}
+      </div>`:`<p style="color:var(--mut);font-size:12.5px">El residente aún no ha contestado su evaluación de la rotación${tieneEvalServ?' (ya se encuentra habilitada para él/ella)':' (se habilitará automáticamente al guardar la evaluación del responsable arriba)'}.</p>`)}
+    </div>`;
   }
 
   openMd(`<div class="md-top">
@@ -6109,6 +6182,19 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
       document.querySelectorAll('[data-ev-c="2"]').forEach(b=>b.classList.toggle('on',b.dataset.evV==='Excl'));
       recalcEv();
     };
+  }
+  if(activeTab==='cierre'&&esMiRot){
+    const evResInit=parseEvalResidenteRot(rot);
+    window._rotEvalResDraft=Object.assign({},evResInit.criterios||{});
+    document.querySelectorAll('[data-evres-k]').forEach(btn=>{
+      btn.onclick=()=>{
+        const k=btn.dataset.evresK,v=Number(btn.dataset.evresV);
+        window._rotEvalResDraft[k]=v;
+        btn.parentElement.querySelectorAll('.rot-eval-btn').forEach(x=>x.classList.toggle('on',x===btn));
+        const vals=Object.values(window._rotEvalResDraft).map(Number).filter(n=>!isNaN(n)&&n>=1&&n<=5);
+        if($('evResProm')) $('evResProm').textContent=vals.length?(Math.round((vals.reduce((a,b)=>a+b,0)/vals.length)*10)/10):'—';
+      };
+    });
   }
 }
 
@@ -6664,6 +6750,7 @@ function vRotaciones(){
                   ${r.drive_folder_url?`<span class="pill ok" style="font-size:10px">📁 Drive</span>`:''}
                   ${nEv?`<span class="pill b" style="font-size:10px">${nEv} evid.</span>`:''}
                   ${r.calificacion_final!==''?`<span class="pill ok" style="font-size:10px">★ ${esc(r.calificacion_final)}</span>`:''}
+                  ${r.eval_residente_calif!==''?`<span class="pill ${r.eval_residente_recomienda==='no_recomendar'?'bad':(r.eval_residente_recomienda==='mantener_con_mejoras'?'g':'ok')}" style="font-size:10px" title="Valoración de la sede por el residente">Sede ${esc(r.eval_residente_calif)}/5</span>`:''}
                 </div>
               </div>
               ${admin?`<div class="rot-card-actions">
@@ -8433,6 +8520,24 @@ document.addEventListener('submit',async e=>{
       }
       const r=await api('registrarCierreRotacion',payload);
       toast((r&&r.mensaje)||'Cierre de rotación guardado.',true);
+      await loadDash(true);
+      if(rotId) openSeguimientoRotacionMd(rotId,'cierre');
+    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+  }
+  if(e.target.id==='formEvalResRot'){
+    e.preventDefault();const btn=$('btnSaveEvRes');btn.disabled=true;
+    const rotId=e.target.dataset.rotId||'';
+    try{
+      const crits=window._rotEvalResDraft||{};
+      if(!Object.keys(crits).length) throw new Error('Selecciona al menos una calificación (1 a 5) en los criterios objetivos.');
+      const r=await api('guardarEvaluacionResidenteRotacion',{
+        id_rotacion:rotId,
+        criterios:crits,
+        recomienda:$('erRec')?$('erRec').value:'si_mantener',
+        lo_mejor:$('erMejor')?$('erMejor').value.trim():'',
+        por_mejorar:$('erMejora')?$('erMejora').value.trim():''
+      });
+      toast((r&&r.mensaje)||'Evaluación de la rotación guardada.',true);
       await loadDash(true);
       if(rotId) openSeguimientoRotacionMd(rotId,'cierre');
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}

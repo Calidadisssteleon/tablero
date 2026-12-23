@@ -1905,4 +1905,36 @@ if (!resMemReset.ok || resMemReset.data.url !== '') {
 }
 console.log('✓ 46. fecha_oficio editable y actualización/restauración de hoja membretada (Titular/Adjunto) verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (46/46) ---');
+// 47. Evaluación de la rotación por el residente (360°): permisos, promedio objetivo 1-5 y alerta urgente si no recomienda sede
+// Luis NO puede evaluar la rotación de Ana
+if (dispatch('guardarEvaluacionResidenteRotacion', {
+  token: luisTokenAct,
+  id_rotacion: idRotIntl,
+  criterios: { aprendizaje: 4 },
+  recomienda: 'si_mantener'
+}).ok) {
+  throw new Error('Un residente no debe poder evaluar la rotación de otro residente');
+}
+// Ana (dueña de la rotación ya evaluada por el responsable) evalúa la sede y marca no_recomendar
+const resEvRes = dispatch('guardarEvaluacionResidenteRotacion', {
+  token: anaToken,
+  id_rotacion: idRotIntl,
+  criterios: { aprendizaje: 2, acompanamiento: 2, ambiente: 3, proyecto: 2, organizacion: 1 }, // promedio 2.0
+  recomienda: 'no_recomendar',
+  lo_mejor: 'Buen acceso a casos clínicos',
+  por_mejorar: 'Faltó supervisión del responsable asignado'
+});
+if (!resEvRes.ok || resEvRes.data.eval_residente_calif !== 2 || resEvRes.data.eval_residente_recomienda !== 'no_recomendar') {
+  throw new Error('Falló guardarEvaluacionResidenteRotacion: ' + JSON.stringify(resEvRes));
+}
+const tabEvRes = dispatch('obtenerTablero', { token: adminToken }).data;
+const rotConEvRes = tabEvRes.rotaciones.find(r => r.id_rotacion === idRotIntl);
+if (!rotConEvRes || Number(rotConEvRes.eval_residente_calif) !== 2 || rotConEvRes.eval_residente_recomienda !== 'no_recomendar') {
+  throw new Error('obtenerTablero no expuso evaluación del residente: ' + JSON.stringify(rotConEvRes));
+}
+if (!tabEvRes.avisos.some(a => a.modulo === 'rotaciones' && a.prioridad === 'urgente' && a.titulo.includes('Alerta de sede'))) {
+  throw new Error('Coordinación debió recibir aviso urgente cuando el residente marca no_recomendar');
+}
+console.log('✓ 47. Evaluación 360° de la rotación por el residente, permisos y alerta de sede a coordinación verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (47/47) ---');

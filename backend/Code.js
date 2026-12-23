@@ -139,6 +139,7 @@ function doPost(e) {
       eliminarEvidenciaRotacion,
       registrarCierreRotacion,
       subirMembreteOficio,
+      guardarEvaluacionResidenteRotacion,
       actualizarGuardia,
       subirPresentacion,
       agregarDocumentoExpediente,
@@ -2303,7 +2304,8 @@ const COLUMNAS_EXTRA_ROTACIONES = [
   'pais_ciudad', 'estatus_gestion', 'fecha_solicitud_sede', 'folio_oficio',
   'requisitos_sede', 'drive_folder_id', 'drive_folder_url',
   'conformidad_responsable', 'nota_conformidad', 'rubrica_url', 'rubrica_drive_id', 'fecha_cierre',
-  'adscrito_puesto', 'evaluacion_json', 'calif_cedula1', 'calif_cedula2', 'fecha_oficio'
+  'adscrito_puesto', 'evaluacion_json', 'calif_cedula1', 'calif_cedula2', 'fecha_oficio',
+  'eval_residente_json', 'eval_residente_calif', 'eval_residente_recomienda'
 ];
 const COLUMNAS_EXTRA_ROTACIONES_CAT = ['id_servicio', 'servicio', 'tipo', 'sede', 'duracion_meses', 'adscrito', 'formato_url', 'requisitos'];
 const COLUMNAS_EXTRA_PROYECTOS = [
@@ -2573,7 +2575,10 @@ function obtenerRotacionesEfectivas(usuarios) {
       evaluacion_json: String(r.evaluacion_json || '').trim(),
       calif_cedula1: (r.calif_cedula1 !== undefined && r.calif_cedula1 !== '') ? r.calif_cedula1 : '',
       calif_cedula2: (r.calif_cedula2 !== undefined && r.calif_cedula2 !== '') ? r.calif_cedula2 : '',
-      fecha_oficio: normalizarFechaISO(r.fecha_oficio)
+      fecha_oficio: normalizarFechaISO(r.fecha_oficio),
+      eval_residente_json: String(r.eval_residente_json || '').trim(),
+      eval_residente_calif: (r.eval_residente_calif !== undefined && r.eval_residente_calif !== '') ? r.eval_residente_calif : '',
+      eval_residente_recomienda: String(r.eval_residente_recomienda || '').trim().toLowerCase()
     };
   }).filter(r => r.estatus !== 'cancelada')
     .sort((a, b) => {
@@ -3833,6 +3838,88 @@ function subirMembreteOficio(d) {
       anio: anioLbl,
       actualizado_por: a.nombre,
       mensaje: 'Hoja membretada (' + anioLbl + ') actualizada correctamente para todos los oficios.'
+    };
+  });
+}
+
+function guardarEvaluacionResidenteRotacion(d) {
+  const u = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  if (!d.id_rotacion) throw new Error('ID de rotación requerido');
+
+  return conBloqueo(() => {
+    const hRot = hoja('Rotaciones');
+    if (!hRot) throw new Error('Hoja no encontrada: Rotaciones');
+    asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+    materializarRotacionesOficialesSiVacio(hRot);
+    const rot = filas('Rotaciones').find(r => r.id_rotacion === d.id_rotacion && !esEjemplo(r.id_rotacion));
+    if (!rot) throw new Error('Rotación no encontrada');
+    if (!esAdmin && rot.id_usuario !== u.id_usuario) {
+      throw new Error('Solo el residente asignado a esta rotación puede evaluarla');
+    }
+
+    const tieneEvalServicio = (rot.calificacion_final !== undefined && rot.calificacion_final !== null && String(rot.calificacion_final).trim() !== '') ||
+      Boolean(normalizarFechaISO(rot.fecha_cierre)) ||
+      ['completada', 'concluida'].includes(String(rot.estatus || '').trim().toLowerCase());
+    if (!tieneEvalServicio && !esAdmin) {
+      throw new Error('La evaluación de la rotación por el residente se habilita una vez registrada la evaluación del responsable del servicio.');
+    }
+
+    const criteriosKeys = ['aprendizaje', 'acompanamiento', 'ambiente', 'proyecto', 'organizacion'];
+    const crits = {};
+    const vals = [];
+    const srcCrits = (d.criterios && typeof d.criterios === 'object') ? d.criterios : {};
+    criteriosKeys.forEach(k => {
+      const n = Number(srcCrits[k]);
+      if (!isNaN(n) && n >= 1 && n <= 5) {
+        crits[k] = Math.round(n);
+        vals.push(crits[k]);
+      }
+    });
+    if (!vals.length) throw new Error('Califica al menos un criterio objetivo (escala 1 a 5)');
+    const prom = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+
+    const recsValidas = ['si_mantener', 'mantener_con_mejoras', 'no_recomendar'];
+    const recRaw = String(d.recomienda || 'si_mantener').trim().toLowerCase();
+    const recomienda = recsValidas.includes(recRaw) ? recRaw : 'si_mantener';
+
+    const hoy = fechaHoyISO();
+    const payloadObj = {
+      criterios: crits,
+      promedio: prom,
+      recomienda: recomienda,
+      lo_mejor: String(d.lo_mejor || '').trim(),
+      por_mejorar: String(d.por_mejorar || '').trim(),
+      fecha: hoy,
+      evaluador: u.nombre
+    };
+
+    actualizar('Rotaciones', rot._fila, {
+      eval_residente_json: JSON.stringify(payloadObj),
+      eval_residente_calif: prom,
+      eval_residente_recomienda: recomienda
+    });
+
+    const lblRec = recomienda === 'si_mantener'
+      ? 'Sí, mantener rotación'
+      : (recomienda === 'mantener_con_mejoras' ? 'Mantener con mejoras' : 'No recomendar / Reevaluar sede');
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'rotaciones',
+      ref_id: rot.id_rotacion,
+      destinatario: 'coordinacion',
+      titulo: (recomienda === 'no_recomendar' ? '⚠️ Alerta de sede: ' : 'Evaluación de rotación enviada: ') + rot.servicio,
+      mensaje: u.nombre + ' evaluó su rotación en ' + rot.servicio + ' (' + rot.hospital + ') · Promedio: ' + prom + '/5 · Dictamen: ' + lblRec +
+        (payloadObj.por_mejorar ? ' · Áreas de mejora: ' + payloadObj.por_mejorar : ''),
+      prioridad: recomienda === 'no_recomendar' ? 'urgente' : 'normal',
+      id_autor: u.id_usuario
+    });
+
+    return {
+      id_rotacion: rot.id_rotacion,
+      eval_residente_calif: prom,
+      eval_residente_recomienda: recomienda,
+      mensaje: 'Gracias. Tu evaluación de la rotación se guardó y fue notificada a la coordinación.'
     };
   });
 }
