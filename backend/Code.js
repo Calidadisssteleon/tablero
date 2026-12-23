@@ -22,6 +22,7 @@ const COD_MIN = 15;
 const MAX_FALLOS_LOGIN = 5;
 const BLOQUEO_MIN = 15;
 const CARPETA_DRIVE_EXPEDIENTES = 'Expedientes Residencia Calidad ISSSTE';
+const CARPETA_DRIVE_ROTACIONES = 'Rotaciones y Proyectos Calidad ISSSTE';
 // Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
 // Al pasar a producción, dejar vacío ('') y configurar los destinatarios definitivos.
 const CORREO_PRUEBAS = 'dave90ia@gmail.com';
@@ -131,6 +132,11 @@ function doPost(e) {
       guardarRotacion,
       eliminarRotacion,
       cargarRotacionesOficiales,
+      guardarProyectoRotacion,
+      crearCarpetaProyectoRotacion,
+      subirEvidenciaRotacion,
+      eliminarEvidenciaRotacion,
+      registrarCierreRotacion,
       actualizarGuardia,
       subirPresentacion,
       agregarDocumentoExpediente,
@@ -1710,6 +1716,8 @@ function obtenerTablero(d) {
     solicitudes_acceso: solicitudesAcceso,
     rotaciones: rotacionesEfectivas,
     rotaciones_catalogo: obtenerCatalogoRotacionesEfectivo(),
+    proyectos_rotacion: obtenerProyectosRotacionEfectivos(mapaUsuarios),
+    evidencias_rotacion: obtenerEvidenciasRotacionEfectivas(mapaUsuarios),
     vacaciones_oficiales: vacacionesEfectivas,
     ausencias_programadas: ausenciasProgramadas,
     pendientes: pendientes,
@@ -1887,13 +1895,15 @@ function crearSolicitud(d) {
     const rotsUsr = obtenerRotacionesEfectivas(filas('Usuarios'));
     const rotExt = rotsUsr.find(r =>
       r.id_usuario === u.id_usuario &&
-      r.tipo === 'externa' &&
+      esRotacionFueraSede(r.tipo) &&
       r.estatus !== 'cancelada' &&
+      r.estatus_gestion !== 'rechazada' &&
       r.fecha_inicio <= d.fecha_fin &&
       r.fecha_fin >= d.fecha_inicio
     );
+    const tipoRotTxt = rotExt ? (rotExt.tipo === 'internacional' ? 'rotación internacional' : 'rotación externa') : '';
     const txtRot = rotExt
-      ? (' · ⚠️ Coincide con rotación externa en ' + rotExt.hospital + ' (' + rotExt.servicio + ')')
+      ? (' · ⚠️ Coincide con ' + tipoRotTxt + ' en ' + rotExt.hospital + ' (' + rotExt.servicio + ')')
       : '';
 
     registrarAvisoSistema({
@@ -1909,7 +1919,7 @@ function crearSolicitud(d) {
 
     return 'Solicitud enviada a la coordinación.' +
       (confCls.length ? ' Se notificó conflicto con ' + confCls.length + ' clase(s) programada(s).' : '') +
-      (rotExt ? ' Aviso: coincide con tu rotación externa en ' + rotExt.hospital + '.' : '');
+      (rotExt ? ' Aviso: coincide con tu ' + tipoRotTxt + ' en ' + rotExt.hospital + '.' : '');
   });
 }
 
@@ -1976,7 +1986,7 @@ function resolverIncidencia(d) {
         solUser.correo,
         'Resolución de solicitud (' + s.tipo + ') · ' + (okSol ? 'Aprobada' : 'Rechazada'),
         'Hola ' + solUser.nombre + ',\n\nTu solicitud de ' + s.tipo + ' (' + fiSol + ' al ' + ffSol + ') ha sido ' + nuevoEstatus.toUpperCase() + ' por ' + a.nombre + '.' +
-          (rotActivaSol ? '\nRotación activa en esas fechas: ' + rotActivaSol.servicio + ' (' + rotActivaSol.hospital + (rotActivaSol.tipo === 'externa' ? ' · Externa' : ' · En sede') + ').' : '') +
+          (rotActivaSol ? '\nRotación activa en esas fechas: ' + rotActivaSol.servicio + ' (' + rotActivaSol.hospital + (rotActivaSol.tipo === 'internacional' ? ' · Internacional' : rotActivaSol.tipo === 'externa' ? ' · Externa' : ' · En sede') + ').' : '') +
           (d.comentario ? '\nComentarios: ' + d.comentario : ''),
         {
           cc: ccCoord,
@@ -1991,7 +2001,7 @@ function resolverIncidencia(d) {
               ['Periodo', fiSol + ' al ' + ffSol],
               ['Resolución', okSol ? 'Aprobada' : 'Rechazada'],
               ['Resuelto por', a.nombre]
-            ].concat(rotActivaSol ? [['Rotación en esas fechas', rotActivaSol.servicio + ' · ' + rotActivaSol.hospital + (rotActivaSol.tipo === 'externa' ? ' (Externa)' : ' (En sede)')]] : [])
+            ].concat(rotActivaSol ? [['Rotación en esas fechas', rotActivaSol.servicio + ' · ' + rotActivaSol.hospital + (rotActivaSol.tipo === 'internacional' ? ' (Internacional)' : rotActivaSol.tipo === 'externa' ? ' (Externa)' : ' (En sede)')]] : [])
              .concat(d.comentario ? [['Comentarios', d.comentario]] : [])
           }
         }
@@ -2282,16 +2292,83 @@ function resolverUsuarioTexto(texto, usuarios) {
   return '';
 }
 
-const COLUMNAS_EXTRA_ROTACIONES = ['id_rotacion', 'ciclo', 'id_usuario', 'residente', 'grado', 'id_servicio', 'tipo', 'hospital', 'servicio', 'adscrito', 'fecha_inicio', 'fecha_fin', 'meses', 'estatus', 'calificacion_final', 'observaciones'];
+const COLUMNAS_EXTRA_ROTACIONES = [
+  'id_rotacion', 'ciclo', 'id_usuario', 'residente', 'grado', 'id_servicio',
+  'tipo', 'hospital', 'servicio', 'adscrito', 'fecha_inicio', 'fecha_fin',
+  'meses', 'estatus', 'calificacion_final', 'observaciones',
+  'pais_ciudad', 'estatus_gestion', 'fecha_solicitud_sede', 'folio_oficio',
+  'requisitos_sede', 'drive_folder_id', 'drive_folder_url',
+  'conformidad_responsable', 'nota_conformidad', 'rubrica_url', 'rubrica_drive_id', 'fecha_cierre'
+];
 const COLUMNAS_EXTRA_ROTACIONES_CAT = ['id_servicio', 'servicio', 'tipo', 'sede', 'duracion_meses', 'adscrito', 'formato_url', 'requisitos'];
+const COLUMNAS_EXTRA_PROYECTOS = [
+  'id_proyecto', 'id_usuario', 'id_rotacion', 'tipo', 'titulo', 'avance_pct',
+  'pendientes', 'entregables', 'observaciones', 'servicio', 'hospital',
+  'estatus_proyecto', 'proyecto_padre_id', 'drive_folder_id', 'drive_folder_url',
+  'fecha_definicion', 'actualizado_en'
+];
+const COLUMNAS_EXTRA_ROT_EVID = [
+  'id_evidencia', 'id_rotacion', 'id_proyecto', 'id_usuario', 'rubro', 'categoria',
+  'titulo', 'descripcion', 'url', 'drive_file_id', 'subido_por', 'fecha', 'estatus_rev', 'comentario_rev'
+];
+
+function asegurarHojaConEncabezados(nombreHoja, columnas) {
+  let hSheet = hoja(nombreHoja);
+  if (!hSheet) {
+    hSheet = SpreadsheetApp.getActive().insertSheet(nombreHoja);
+    hSheet.getRange(1, 1, 1, columnas.length).setValues([columnas]);
+    return columnas.slice();
+  }
+  return asegurarColumnasHoja(nombreHoja, columnas);
+}
 
 function agregarFilaPorEncabezado(nombreHoja, columnasExtra, obj) {
+  let cols = columnasExtra;
+  let data = obj;
+  if (data === undefined && columnasExtra && !Array.isArray(columnasExtra)) {
+    data = columnasExtra;
+    cols = Object.keys(data);
+  }
+  const h = asegurarHojaConEncabezados(nombreHoja, Array.isArray(cols) ? cols : []);
   const hSheet = hoja(nombreHoja);
-  if (!hSheet) throw new Error('Hoja no encontrada: ' + nombreHoja);
-  const h = asegurarColumnasHoja(nombreHoja, columnasExtra);
-  const filaValores = h.map(col => (obj[col] !== undefined && obj[col] !== null) ? obj[col] : '');
+  const filaValores = h.map(col => (data[col] !== undefined && data[col] !== null) ? data[col] : '');
   hSheet.getRange(hSheet.getLastRow() + 1, 1, 1, h.length).setValues([filaValores]);
   return h;
+}
+
+function normalizarTipoRotacion(val) {
+  const t = String(val || 'intrahospitalaria').trim().toLowerCase();
+  if (t === 'internacional') return 'internacional';
+  if (t === 'externa') return 'externa';
+  return 'intrahospitalaria';
+}
+
+function esRotacionFueraSede(tipo) {
+  const t = normalizarTipoRotacion(tipo);
+  return t === 'externa' || t === 'internacional';
+}
+
+function normalizarEstatusGestion(val, tipo) {
+  const t = normalizarTipoRotacion(tipo);
+  if (!esRotacionFueraSede(t)) return 'no_aplica';
+  const s = String(val || '').trim().toLowerCase();
+  if (['solicitada', 'aceptada', 'rechazada', 'reprogramada'].includes(s)) return s;
+  return 'aceptada';
+}
+
+function rotacionActivaCandado(r) {
+  if (!r || !esRotacionFueraSede(r.tipo)) return false;
+  if (String(r.estatus || '').trim().toLowerCase() === 'cancelada') return false;
+  const eg = String(r.estatus_gestion || '').trim().toLowerCase();
+  if (eg === 'rechazada' || eg === 'solicitada' || eg === 'reprogramada') return false;
+  return true;
+}
+
+function rotacionEnTramite(r) {
+  if (!r || !esRotacionFueraSede(r.tipo)) return false;
+  if (String(r.estatus || '').trim().toLowerCase() === 'cancelada') return false;
+  const eg = String(r.estatus_gestion || '').trim().toLowerCase();
+  return eg === 'solicitada' || eg === 'reprogramada';
 }
 
 function calcularMesesRangoISO(fi, ff) {
@@ -2337,7 +2414,7 @@ function obtenerCatalogoRotacionesEfectivo() {
   return fuente.map(c => ({
     id_servicio: String(c.id_servicio || '').trim(),
     servicio: String(c.servicio || '').trim(),
-    tipo: String(c.tipo || 'intrahospitalaria').trim().toLowerCase() === 'externa' ? 'externa' : 'intrahospitalaria',
+    tipo: normalizarTipoRotacion(c.tipo),
     sede: String(c.sede || c.hospital || 'HR/HAE León').trim(),
     duracion_meses: Number(c.duracion_meses || 0) || 2,
     adscrito: String(c.adscrito || '').trim(),
@@ -2364,7 +2441,7 @@ function obtenerRotacionesEfectivas(usuarios) {
     : ((typeof ROTACIONES_OFICIALES_DATA !== 'undefined' && Array.isArray(ROTACIONES_OFICIALES_DATA)) ? ROTACIONES_OFICIALES_DATA : []);
 
   const hoy = fechaHoyISO();
-  return fuente.map(r => {
+  return fuente.map((r, idx) => {
     const idServ = String(r.id_servicio || '').trim();
     const cat = idServ ? catalogoMap[idServ] : null;
     let uid = '';
@@ -2381,8 +2458,7 @@ function obtenerRotacionesEfectivas(usuarios) {
     }
     const fi = normalizarFechaISO(r.fecha_inicio);
     const ff = normalizarFechaISO(r.fecha_fin);
-    const tipoRaw = String(r.tipo || (cat && cat.tipo) || 'intrahospitalaria').trim().toLowerCase();
-    const tipo = tipoRaw === 'externa' ? 'externa' : 'intrahospitalaria';
+    const tipo = normalizarTipoRotacion(r.tipo || (cat && cat.tipo));
     const hospital = String(r.hospital || (cat && cat.sede) || (tipo === 'intrahospitalaria' ? 'HR/HAE León' : '')).trim();
     const servicio = String(r.servicio || (cat && cat.servicio) || '').trim();
     const adscrito = String(r.adscrito || (cat && cat.adscrito) || '').trim();
@@ -2390,6 +2466,8 @@ function obtenerRotacionesEfectivas(usuarios) {
       ? calcularMesesRangoISO(fi, ff)
       : (Array.isArray(r.meses) ? r.meses : String(r.meses || '').split(',').map(s => s.trim()).filter(Boolean));
     const estatus = calcularEstatusRotacion(fi, ff, r.estatus, hoy);
+    const estGest = normalizarEstatusGestion(r.estatus_gestion, tipo);
+    const folioDef = String(r.folio_oficio || '').trim() || ('OF-ROT-' + (fi ? fi.slice(0, 4) : '2026') + '-' + String(idx + 1).padStart(3, '0'));
     return {
       id_rotacion: String(r.id_rotacion || '').trim(),
       ciclo: String(r.ciclo || '').trim() || calcularCicloResidencia(fi),
@@ -2406,13 +2484,85 @@ function obtenerRotacionesEfectivas(usuarios) {
       meses: mesesCalc,
       estatus: estatus,
       calificacion_final: (r.calificacion_final !== undefined && r.calificacion_final !== '') ? r.calificacion_final : '',
-      observaciones: String(r.observaciones || '').trim()
+      observaciones: String(r.observaciones || '').trim(),
+      pais_ciudad: String(r.pais_ciudad || (tipo === 'intrahospitalaria' ? 'León, Guanajuato' : '')).trim(),
+      estatus_gestion: estGest,
+      fecha_solicitud_sede: normalizarFechaISO(r.fecha_solicitud_sede),
+      folio_oficio: folioDef,
+      requisitos_sede: String(r.requisitos_sede || '').trim(),
+      drive_folder_id: String(r.drive_folder_id || '').trim(),
+      drive_folder_url: String(r.drive_folder_url || '').trim(),
+      conformidad_responsable: String(r.conformidad_responsable || 'pendiente').trim().toLowerCase(),
+      nota_conformidad: String(r.nota_conformidad || '').trim(),
+      rubrica_url: String(r.rubrica_url || '').trim(),
+      rubrica_drive_id: String(r.rubrica_drive_id || '').trim(),
+      fecha_cierre: normalizarFechaISO(r.fecha_cierre)
     };
   }).filter(r => r.estatus !== 'cancelada')
     .sort((a, b) => {
       if (a.fecha_inicio !== b.fecha_inicio) return a.fecha_inicio < b.fecha_inicio ? -1 : 1;
       return String(a.id_rotacion).localeCompare(String(b.id_rotacion));
     });
+}
+
+function obtenerProyectosRotacionEfectivos(mapaUsuarios) {
+  try {
+    const hP = hoja('Proyectos');
+    if (!hP) return [];
+    return filas('Proyectos')
+      .filter(p => p.id_proyecto && !esEjemplo(p.id_proyecto))
+      .map(p => ({
+        id_proyecto: String(p.id_proyecto || '').trim(),
+        id_usuario: String(p.id_usuario || '').trim(),
+        nombre_usuario: (mapaUsuarios && mapaUsuarios[p.id_usuario]) ? mapaUsuarios[p.id_usuario].nombre : String(p.id_usuario || ''),
+        id_rotacion: String(p.id_rotacion || '').trim(),
+        tipo: String(p.tipo || 'nuevo').trim(),
+        titulo: String(p.titulo || '').trim(),
+        avance_pct: Math.max(0, Math.min(100, Number(p.avance_pct || 0) || 0)),
+        pendientes: String(p.pendientes || '').trim(),
+        entregables: String(p.entregables || '').trim(),
+        observaciones: String(p.observaciones || '').trim(),
+        servicio: String(p.servicio || '').trim(),
+        hospital: String(p.hospital || '').trim(),
+        estatus_proyecto: String(p.estatus_proyecto || 'en desarrollo').trim().toLowerCase(),
+        proyecto_padre_id: String(p.proyecto_padre_id || '').trim(),
+        drive_folder_id: String(p.drive_folder_id || '').trim(),
+        drive_folder_url: String(p.drive_folder_url || '').trim(),
+        fecha_definicion: normalizarFechaISO(p.fecha_definicion),
+        actualizado_en: String(p.actualizado_en || '').trim()
+      }));
+  } catch (_) {
+    return [];
+  }
+}
+
+function obtenerEvidenciasRotacionEfectivas(mapaUsuarios) {
+  try {
+    const hE = hoja('Rotaciones_evidencias');
+    if (!hE) return [];
+    return filas('Rotaciones_evidencias')
+      .filter(ev => ev.id_evidencia && !esEjemplo(ev.id_evidencia))
+      .map(ev => ({
+        id_evidencia: String(ev.id_evidencia || '').trim(),
+        id_rotacion: String(ev.id_rotacion || '').trim(),
+        id_proyecto: String(ev.id_proyecto || '').trim(),
+        id_usuario: String(ev.id_usuario || '').trim(),
+        rubro: String(ev.rubro || 'Evidencia').trim(),
+        categoria: String(ev.categoria || 'evidencia').trim().toLowerCase(),
+        titulo: String(ev.titulo || '').trim(),
+        descripcion: String(ev.descripcion || '').trim(),
+        url: String(ev.url || '').trim(),
+        drive_file_id: String(ev.drive_file_id || '').trim(),
+        subido_por: String(ev.subido_por || '').trim(),
+        nombre_subido_por: (mapaUsuarios && mapaUsuarios[ev.subido_por]) ? mapaUsuarios[ev.subido_por].nombre : String(ev.subido_por || ''),
+        fecha: normalizarFechaISO(ev.fecha),
+        estatus_rev: String(ev.estatus_rev || 'registrado').trim().toLowerCase(),
+        comentario_rev: String(ev.comentario_rev || '').trim()
+      }))
+      .sort((a, b) => (a.fecha > b.fecha ? -1 : a.fecha < b.fecha ? 1 : 0));
+  } catch (_) {
+    return [];
+  }
 }
 
 function obtenerVacacionesOficialesEfectivas(usuarios) {
@@ -2438,9 +2588,10 @@ function materializarRotacionesOficialesSiVacio(hRot) {
   if (typeof ROTACIONES_OFICIALES_DATA === 'undefined' || !Array.isArray(ROTACIONES_OFICIALES_DATA) || !ROTACIONES_OFICIALES_DATA.length) return;
   const cols = asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
   const hoy = fechaHoyISO();
-  const rows = ROTACIONES_OFICIALES_DATA.map(r => {
+  const rows = ROTACIONES_OFICIALES_DATA.map((r, idx) => {
     const fi = normalizarFechaISO(r.fecha_inicio);
     const ff = normalizarFechaISO(r.fecha_fin);
+    const tipo = normalizarTipoRotacion(r.tipo);
     const obj = {
       id_rotacion: r.id_rotacion,
       ciclo: r.ciclo || calcularCicloResidencia(fi),
@@ -2448,7 +2599,7 @@ function materializarRotacionesOficialesSiVacio(hRot) {
       residente: r.residente || '',
       grado: r.grado || '',
       id_servicio: r.id_servicio || '',
-      tipo: r.tipo || 'intrahospitalaria',
+      tipo: tipo,
       hospital: r.hospital || 'HR/HAE León',
       servicio: r.servicio || '',
       adscrito: r.adscrito || '',
@@ -2457,7 +2608,19 @@ function materializarRotacionesOficialesSiVacio(hRot) {
       meses: Array.isArray(r.meses) ? r.meses.join(',') : String(r.meses || ''),
       estatus: calcularEstatusRotacion(fi, ff, '', hoy),
       calificacion_final: '',
-      observaciones: 'Programa Operativo Oficial 2026-2027'
+      observaciones: 'Programa Operativo Oficial 2026-2027',
+      pais_ciudad: tipo === 'intrahospitalaria' ? 'León, Guanajuato' : '',
+      estatus_gestion: normalizarEstatusGestion('', tipo),
+      fecha_solicitud_sede: '',
+      folio_oficio: 'OF-ROT-2026-' + String(idx + 1).padStart(3, '0'),
+      requisitos_sede: '',
+      drive_folder_id: '',
+      drive_folder_url: '',
+      conformidad_responsable: 'pendiente',
+      nota_conformidad: '',
+      rubrica_url: '',
+      rubrica_drive_id: '',
+      fecha_cierre: ''
     };
     return cols.map(col => (obj[col] !== undefined && obj[col] !== null) ? obj[col] : '');
   });
@@ -2471,7 +2634,8 @@ function evaluarConflictosRotacion(cfg) {
   const uid = String(cfg.id_usuario || '').trim();
   const fi = normalizarFechaISO(cfg.fecha_inicio);
   const ff = normalizarFechaISO(cfg.fecha_fin);
-  const tipo = String(cfg.tipo || 'intrahospitalaria').trim().toLowerCase() === 'externa' ? 'externa' : 'intrahospitalaria';
+  const tipo = normalizarTipoRotacion(cfg.tipo);
+  const estGest = normalizarEstatusGestion(cfg.estatus_gestion, tipo);
   const ignorar = String(cfg.id_rotacion_ignorar || '').trim();
   const rotaciones = cfg.rotaciones || [];
   const clases = cfg.clases || [];
@@ -2481,17 +2645,23 @@ function evaluarConflictosRotacion(cfg) {
 
   const solapa = (a1, a2, b1, b2) => Boolean(a1 && a2 && b1 && b2 && a1 <= b2 && a2 >= b1);
 
-  rotaciones.forEach(r => {
-    if (!r || r.id_rotacion === ignorar || r.estatus === 'cancelada') return;
-    if (r.id_usuario !== uid) return;
-    const rfi = normalizarFechaISO(r.fecha_inicio);
-    const rff = normalizarFechaISO(r.fecha_fin);
-    if (solapa(fi, ff, rfi, rff)) {
-      erroresDuros.push('Traslape con otra rotación del mismo residente: ' + r.servicio + ' (' + r.hospital + ', ' + rfi + ' al ' + rff + ')');
-    }
-  });
+  if (estGest !== 'rechazada') {
+    rotaciones.forEach(r => {
+      if (!r || r.id_rotacion === ignorar || r.estatus === 'cancelada' || r.estatus_gestion === 'rechazada') return;
+      if (r.id_usuario !== uid) return;
+      const rfi = normalizarFechaISO(r.fecha_inicio);
+      const rff = normalizarFechaISO(r.fecha_fin);
+      if (solapa(fi, ff, rfi, rff)) {
+        erroresDuros.push('Traslape con otra rotación del mismo residente: ' + r.servicio + ' (' + r.hospital + ', ' + rfi + ' al ' + rff + ')');
+      }
+    });
+  }
 
-  if (tipo === 'externa') {
+  if (esRotacionFueraSede(tipo) && estGest !== 'rechazada') {
+    const esCandadoEstricto = estGest === 'aceptada';
+    const destinoArr = esCandadoEstricto ? bloqueos : advertencias;
+    const prefijoTramite = esCandadoEstricto ? '' : '[En trámite · ' + estGest + '] ';
+
     clases.forEach(c => {
       if (!c || esEjemplo(c.id_clase)) return;
       const est = String(c.estatus || '').trim().toLowerCase();
@@ -2500,14 +2670,14 @@ function evaluarConflictosRotacion(cfg) {
       const fc = /^\d{4}-\d{2}-\d{2}$/.test(fcRaw) ? fcRaw : '';
       if (c.id_expone === uid) {
         if (fc && fc >= fi && fc <= ff) {
-          bloqueos.push('Clase programada como ponente el ' + fc + ' ("' + c.tema + '")');
+          destinoArr.push(prefijoTramite + 'Clase programada como ponente el ' + fc + ' ("' + c.tema + '")');
         } else if (!fc && c.mes_proyectado) {
           const mp = normalizarMesProyectado(c.mes_proyectado, c.ciclo);
           if (mp) {
             const mIni = mp + '-01';
             const mFin = ultimoDiaMesISO(mp);
             if (fi <= mIni && ff >= mFin) {
-              bloqueos.push('Clase proyectada como ponente en ' + mp + ' ("' + c.tema + '")');
+              destinoArr.push(prefijoTramite + 'Clase proyectada como ponente en ' + mp + ' ("' + c.tema + '")');
             }
           }
         }
@@ -2527,7 +2697,7 @@ function evaluarConflictosRotacion(cfg) {
     });
     if (guardiasPend.length > 0) {
       const muestra = guardiasPend.slice(0, 4).map(g => normalizarFechaISO(g.fecha)).join(', ') + (guardiasPend.length > 4 ? '…' : '');
-      bloqueos.push(guardiasPend.length + ' guardia(s) programada(s) en sede (' + muestra + ')');
+      destinoArr.push(prefijoTramite + guardiasPend.length + ' guardia(s) programada(s) en sede (' + muestra + ')');
     }
   }
 
@@ -2555,7 +2725,7 @@ function guardarRotacion(d) {
   const a = admin(d.token);
   const idUsuario = String(d.id_usuario || '').trim();
   const servicio = String(d.servicio || '').trim();
-  const tipo = String(d.tipo || 'intrahospitalaria').trim().toLowerCase() === 'externa' ? 'externa' : 'intrahospitalaria';
+  const tipo = normalizarTipoRotacion(d.tipo);
   let hospital = String(d.hospital || '').trim();
   const fi = normalizarFechaISO(d.fecha_inicio);
   const ff = normalizarFechaISO(d.fecha_fin);
@@ -2563,7 +2733,9 @@ function guardarRotacion(d) {
   if (!idUsuario) throw new Error('Selecciona el residente para la rotación');
   if (!servicio) throw new Error('El servicio o área de rotación es obligatorio');
   if (tipo === 'intrahospitalaria' && !hospital) hospital = 'HR/HAE León';
-  if (tipo === 'externa' && !hospital) throw new Error('Indica el hospital o institución sede de la rotación externa');
+  if (esRotacionFueraSede(tipo) && !hospital) {
+    throw new Error('Indica el hospital o institución sede de la rotación ' + (tipo === 'internacional' ? 'internacional' : 'externa'));
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fi) || !/^\d{4}-\d{2}-\d{2}$/.test(ff)) {
     throw new Error('Las fechas de inicio y fin son obligatorias (formato YYYY-MM-DD)');
   }
@@ -2585,6 +2757,11 @@ function guardarRotacion(d) {
     const existing = d.id_rotacion ? todasRotRows.find(r => r.id_rotacion === d.id_rotacion) : null;
     if (d.id_rotacion && !existing) throw new Error('Rotación no encontrada: ' + d.id_rotacion);
 
+    const estGestDefault = esRotacionFueraSede(tipo)
+      ? (existing ? (existing.estatus_gestion || 'aceptada') : (d.estatus_gestion || 'aceptada'))
+      : 'no_aplica';
+    const estGest = normalizarEstatusGestion(d.estatus_gestion !== undefined ? d.estatus_gestion : estGestDefault, tipo);
+
     const rotacionesEfectivas = obtenerRotacionesEfectivas(usuarios);
     const vacaciones = obtenerVacacionesOficialesEfectivas(usuarios);
     const clases = filas('Clases').filter(c => !esEjemplo(c.id_clase));
@@ -2595,6 +2772,7 @@ function guardarRotacion(d) {
       id_rotacion_ignorar: existing ? existing.id_rotacion : '',
       id_usuario: idUsuario,
       tipo: tipo,
+      estatus_gestion: estGest,
       hospital: hospital,
       servicio: servicio,
       fecha_inicio: fi,
@@ -2632,6 +2810,13 @@ function guardarRotacion(d) {
     const adscritoVal = String(d.adscrito !== undefined ? d.adscrito : (existing ? existing.adscrito : '')).trim();
     const obsVal = String(d.observaciones !== undefined ? d.observaciones : (existing ? existing.observaciones : '')).trim();
     const calFinVal = d.calificacion_final !== undefined ? d.calificacion_final : (existing ? (existing.calificacion_final || '') : '');
+    const paisCiudadVal = String(d.pais_ciudad !== undefined ? d.pais_ciudad : (existing ? (existing.pais_ciudad || '') : (tipo === 'intrahospitalaria' ? 'León, Guanajuato' : ''))).trim();
+    const fechaSolSedeVal = d.fecha_solicitud_sede !== undefined ? normalizarFechaISO(d.fecha_solicitud_sede) : (existing ? normalizarFechaISO(existing.fecha_solicitud_sede) : (esRotacionFueraSede(tipo) ? fechaHoyISO() : ''));
+    const reqSedeVal = String(d.requisitos_sede !== undefined ? d.requisitos_sede : (existing ? (existing.requisitos_sede || '') : '')).trim();
+    const folioVal = String(d.folio_oficio !== undefined && String(d.folio_oficio).trim() ? d.folio_oficio : (existing && existing.folio_oficio ? existing.folio_oficio : ('OF-ROT-' + fi.slice(0, 4) + '-' + String(todasRotRows.length + 1).padStart(3, '0')))).trim();
+    const confRespVal = String(d.conformidad_responsable !== undefined ? d.conformidad_responsable : (existing ? (existing.conformidad_responsable || 'pendiente') : 'pendiente')).trim().toLowerCase();
+    const notaConfVal = String(d.nota_conformidad !== undefined ? d.nota_conformidad : (existing ? (existing.nota_conformidad || '') : '')).trim();
+    const estGestAnterior = existing ? normalizarEstatusGestion(existing.estatus_gestion, existing.tipo) : '';
 
     let idRot;
     if (existing) {
@@ -2651,7 +2836,14 @@ function guardarRotacion(d) {
         meses: mesesArr.join(','),
         estatus: estatusVal,
         calificacion_final: calFinVal,
-        observaciones: obsVal
+        observaciones: obsVal,
+        pais_ciudad: paisCiudadVal,
+        estatus_gestion: estGest,
+        fecha_solicitud_sede: fechaSolSedeVal,
+        folio_oficio: folioVal,
+        requisitos_sede: reqSedeVal,
+        conformidad_responsable: confRespVal,
+        nota_conformidad: notaConfVal
       });
     } else {
       idRot = 'ROT' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
@@ -2671,20 +2863,37 @@ function guardarRotacion(d) {
         meses: mesesArr.join(','),
         estatus: estatusVal,
         calificacion_final: calFinVal,
-        observaciones: obsVal
+        observaciones: obsVal,
+        pais_ciudad: paisCiudadVal,
+        estatus_gestion: estGest,
+        fecha_solicitud_sede: fechaSolSedeVal,
+        folio_oficio: folioVal,
+        requisitos_sede: reqSedeVal,
+        drive_folder_id: '',
+        drive_folder_url: '',
+        conformidad_responsable: confRespVal,
+        nota_conformidad: notaConfVal,
+        rubrica_url: '',
+        rubrica_drive_id: '',
+        fecha_cierre: ''
       });
     }
 
-    const tipoEtq = tipo === 'externa' ? 'Rotación externa' : 'Rotación intrahospitalaria (en sede)';
+    const tipoEtq = tipo === 'internacional'
+      ? 'Rotación internacional'
+      : (tipo === 'externa' ? 'Rotación externa' : 'Rotación intrahospitalaria (en sede)');
     const accionTxt = existing ? 'actualizó' : 'asignó';
+    const extraGest = (esRotacionFueraSede(tipo) && (!existing || estGest !== estGestAnterior))
+      ? (' · Gestión de sede: ' + estGest.toUpperCase())
+      : '';
     registrarAvisoSistema({
       tipo: 'sistema',
       modulo: 'rotaciones',
       ref_id: idRot,
       destinatario: idUsuario,
       titulo: (existing ? 'Rotación actualizada: ' : 'Nueva rotación asignada: ') + servicio,
-      mensaje: a.nombre + ' ' + accionTxt + ' tu ' + tipoEtq.toLowerCase() + ' en ' + hospital + ' · Servicio: ' + servicio + ' (' + fi + ' al ' + ff + ')' + (adscritoVal ? ' · Adscrito: ' + adscritoVal : '') + (obsVal ? ' · ' + obsVal : ''),
-      prioridad: tipo === 'externa' ? 'urgente' : 'normal',
+      mensaje: a.nombre + ' ' + accionTxt + ' tu ' + tipoEtq.toLowerCase() + ' en ' + hospital + ' · Servicio: ' + servicio + ' (' + fi + ' al ' + ff + ')' + extraGest + (adscritoVal ? ' · Adscrito: ' + adscritoVal : '') + (obsVal ? ' · ' + obsVal : ''),
+      prioridad: esRotacionFueraSede(tipo) ? 'urgente' : 'normal',
       id_autor: a.id_usuario
     });
 
@@ -2707,8 +2916,8 @@ function guardarRotacion(d) {
         modulo: 'rotaciones',
         ref_id: idRot,
         destinatario: [idUsuario, 'coordinacion'],
-        titulo: 'Excepción en rotación externa · Reprogramación requerida',
-        mensaje: a.nombre + ' guardó la rotación externa de ' + uRes.nombre + ' en ' + hospital + ' (' + fi + ' al ' + ff + ') con conflictos pendientes por reprogramar:\n• ' + conf.bloqueos.join('\n• '),
+        titulo: 'Excepción en ' + tipoEtq.toLowerCase() + ' · Reprogramación requerida',
+        mensaje: a.nombre + ' guardó la ' + tipoEtq.toLowerCase() + ' de ' + uRes.nombre + ' en ' + hospital + ' (' + fi + ' al ' + ff + ') con conflictos pendientes por reprogramar:\n• ' + conf.bloqueos.join('\n• '),
         prioridad: 'urgente',
         id_autor: a.id_usuario
       });
@@ -2721,8 +2930,8 @@ function guardarRotacion(d) {
         'Hola ' + uRes.nombre + ',\n\n' + a.nombre + ' ' + accionTxt + ' una ' + tipoEtq + ' en tu cronograma:\nServicio: ' + servicio + '\nHospital / Sede: ' + hospital + '\nPeriodo: ' + fi + ' al ' + ff + (adscritoVal ? '\nAdscrito: ' + adscritoVal : ''),
         {
           htmlCfg: {
-            insignia: tipo === 'externa' ? 'Rotación externa' : 'Rotación en sede',
-            tipoInsignia: tipo === 'externa' ? 'warn' : 'ok',
+            insignia: tipoEtq,
+            tipoInsignia: esRotacionFueraSede(tipo) ? 'warn' : 'ok',
             titulo: (existing ? 'Rotación actualizada: ' : 'Nueva rotación asignada: ') + servicio,
             cuerpo: 'La Coordinación de Calidad registró un cambio en tu calendario de rotaciones.',
             detalles: [
@@ -2730,8 +2939,10 @@ function guardarRotacion(d) {
               ['Tipo', tipoEtq],
               ['Hospital / Sede', hospital],
               ['Servicio', servicio],
-              ['Periodo', fi + ' al ' + ff]
-            ].concat(adscritoVal ? [['Adscrito', adscritoVal]] : [])
+              ['Periodo', fi + ' al ' + ff],
+              ['Folio oficio', folioVal]
+            ].concat(esRotacionFueraSede(tipo) ? [['Gestión con sede', estGest.toUpperCase()]] : [])
+             .concat(adscritoVal ? [['Adscrito', adscritoVal]] : [])
              .concat(obsVal ? [['Observaciones', obsVal]] : [])
           }
         }
@@ -2741,6 +2952,8 @@ function guardarRotacion(d) {
     return {
       id_rotacion: idRot,
       estatus: estatusVal,
+      estatus_gestion: estGest,
+      folio_oficio: folioVal,
       ciclo: cicloVal,
       advertencias: conf.advertencias,
       mensaje: (existing ? 'Rotación actualizada correctamente.' : 'Rotación agregada correctamente.') +
@@ -2810,9 +3023,10 @@ function cargarRotacionesOficiales(d) {
 
     const hoy = fechaHoyISO();
     const oficiales = (typeof ROTACIONES_OFICIALES_DATA !== 'undefined' && Array.isArray(ROTACIONES_OFICIALES_DATA)) ? ROTACIONES_OFICIALES_DATA : [];
-    const nuevasObjs = oficiales.map(r => {
+    const nuevasObjs = oficiales.map((r, idx) => {
       const fi = normalizarFechaISO(r.fecha_inicio);
       const ff = normalizarFechaISO(r.fecha_fin);
+      const tipoNorm = normalizarTipoRotacion(r.tipo);
       return {
         id_rotacion: r.id_rotacion,
         ciclo: r.ciclo || '2026-2027',
@@ -2820,7 +3034,7 @@ function cargarRotacionesOficiales(d) {
         residente: r.residente || '',
         grado: r.grado || '',
         id_servicio: r.id_servicio || '',
-        tipo: r.tipo || 'intrahospitalaria',
+        tipo: tipoNorm,
         hospital: r.hospital || 'HR/HAE León',
         servicio: r.servicio || '',
         adscrito: r.adscrito || '',
@@ -2829,7 +3043,19 @@ function cargarRotacionesOficiales(d) {
         meses: Array.isArray(r.meses) ? r.meses.join(',') : String(r.meses || ''),
         estatus: calcularEstatusRotacion(fi, ff, '', hoy),
         calificacion_final: '',
-        observaciones: 'Programa Operativo Oficial 2026-2027'
+        observaciones: 'Programa Operativo Oficial 2026-2027',
+        pais_ciudad: r.pais_ciudad || '',
+        estatus_gestion: normalizarEstatusGestion(r.estatus_gestion, tipoNorm, true),
+        fecha_solicitud_sede: '',
+        folio_oficio: r.folio_oficio || ('OF-ROT-2026-' + String(idx + 1).padStart(3, '0')),
+        requisitos_sede: '',
+        drive_folder_id: '',
+        drive_folder_url: '',
+        conformidad_responsable: 'pendiente',
+        nota_conformidad: '',
+        rubrica_url: '',
+        rubrica_drive_id: '',
+        fecha_cierre: ''
       };
     });
 
@@ -2865,6 +3091,488 @@ function cargarRotacionesOficiales(d) {
       rotaciones: nuevasObjs.length,
       conservadas_otros_ciclos: conservarObjs.length,
       mensaje: 'Sincronizadas ' + nuevasObjs.length + ' rotaciones oficiales y ' + catData.length + ' servicios del catálogo.'
+    };
+  });
+}
+
+function obtenerOCrearCarpetaProyectoDrive(rotObj, tituloProyecto) {
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ROTACIONES);
+  const ciclo = String((rotObj && rotObj.ciclo) || calcularCicloResidencia(normalizarFechaISO(rotObj && rotObj.fecha_inicio)) || '2026-2027').trim();
+  const carpetaCiclo = obtenerOCrearCarpetaDrive(raiz, ciclo);
+  const limpiar = s => String(s || '').replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim();
+  const serv = limpiar((rotObj && rotObj.servicio) || 'Servicio').slice(0, 40);
+  const sufijo = limpiar(tituloProyecto || (rotObj && rotObj.residente) || 'Proyecto').slice(0, 48);
+  const idRot = limpiar((rotObj && rotObj.id_rotacion) || '');
+  const nombreCarpeta = serv + ' - ' + sufijo + (idRot ? ' (' + idRot + ')' : '');
+  const carpeta = obtenerOCrearCarpetaDrive(carpetaCiclo, nombreCarpeta);
+  try {
+    if (typeof carpeta.setSharing === 'function') {
+      carpeta.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    }
+  } catch (e) {
+    // Conservar permisos del propietario si el dominio restringe ANYONE_WITH_LINK
+  }
+  return {
+    folderId: typeof carpeta.getId === 'function' ? carpeta.getId() : '',
+    folderUrl: typeof carpeta.getUrl === 'function' ? carpeta.getUrl() : ''
+  };
+}
+
+function guardarArchivoEnCarpetaRotacion(rotObj, tituloProyecto, rubro, nombreArchivo, mimeType, base64Data) {
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  let carpeta = null;
+  let folderId = String((rotObj && rotObj.drive_folder_id) || '').trim();
+  let folderUrl = String((rotObj && rotObj.drive_folder_url) || '').trim();
+  if (folderId && typeof DriveApp.getFolderById === 'function') {
+    try {
+      carpeta = DriveApp.getFolderById(folderId);
+    } catch (e) {
+      carpeta = null;
+    }
+  }
+  if (!carpeta) {
+    const creada = obtenerOCrearCarpetaProyectoDrive(rotObj, tituloProyecto);
+    folderId = creada.folderId;
+    folderUrl = creada.folderUrl;
+    if (folderId && typeof DriveApp.getFolderById === 'function') {
+      try {
+        carpeta = DriveApp.getFolderById(folderId);
+      } catch (e) {
+        carpeta = null;
+      }
+    }
+  }
+  if (!carpeta) {
+    const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ROTACIONES);
+    carpeta = raiz;
+    if (!folderId && typeof carpeta.getId === 'function') folderId = carpeta.getId();
+    if (!folderUrl && typeof carpeta.getUrl === 'function') folderUrl = carpeta.getUrl();
+  }
+  const bytes = Utilities.base64Decode(base64Data);
+  const pref = rubro ? '[' + String(rubro).replace(/[\\/:*?"<>|]/g, '_').slice(0, 32) + '] ' : '';
+  const nombreLimpio = pref + String(nombreArchivo || 'evidencia.pdf').replace(/[\\/:*?"<>|]/g, '_');
+  const blob = Utilities.newBlob(bytes, mimeType || 'application/octet-stream', nombreLimpio);
+  const archivo = carpeta.createFile(blob);
+  try {
+    if (typeof archivo.setSharing === 'function') {
+      archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    }
+  } catch (e) {
+    // Conservar permiso del propietario
+  }
+  return {
+    url: archivo.getUrl(),
+    fileId: archivo.getId(),
+    folderId: folderId,
+    folderUrl: folderUrl
+  };
+}
+
+function crearCarpetaProyectoRotacion(d) {
+  const u = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  if (!d.id_rotacion) throw new Error('ID de rotación requerido');
+  return conBloqueo(() => {
+    const hRot = hoja('Rotaciones');
+    if (!hRot) throw new Error('Hoja no encontrada: Rotaciones');
+    asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+    materializarRotacionesOficialesSiVacio(hRot);
+    const rot = filas('Rotaciones').find(r => r.id_rotacion === d.id_rotacion && !esEjemplo(r.id_rotacion));
+    if (!rot) throw new Error('Rotación no encontrada');
+    if (!esAdmin && rot.id_usuario !== u.id_usuario) {
+      throw new Error('Solo el residente asignado o coordinación pueden crear la carpeta del proyecto');
+    }
+    if (rot.drive_folder_id && rot.drive_folder_url && !d.forzar_nueva) {
+      return {
+        id_rotacion: rot.id_rotacion,
+        drive_folder_id: rot.drive_folder_id,
+        drive_folder_url: rot.drive_folder_url,
+        mensaje: 'La carpeta de Drive ya existe para esta rotación.'
+      };
+    }
+    const proy = filas('Proyectos').find(p => p.id_rotacion === rot.id_rotacion && !esEjemplo(p.id_proyecto));
+    const tituloCarpeta = String(d.titulo_proyecto || (proy && proy.titulo) || '').trim();
+    const resDrive = obtenerOCrearCarpetaProyectoDrive(rot, tituloCarpeta);
+    actualizar('Rotaciones', rot._fila, {
+      drive_folder_id: resDrive.folderId,
+      drive_folder_url: resDrive.folderUrl
+    });
+    if (proy) {
+      asegurarColumnasHoja('Proyectos', COLUMNAS_EXTRA_PROYECTOS);
+      actualizar('Proyectos', proy._fila, {
+        drive_folder_id: resDrive.folderId,
+        drive_folder_url: resDrive.folderUrl,
+        actualizado_en: fechaHoyISO()
+      });
+    }
+    return {
+      id_rotacion: rot.id_rotacion,
+      drive_folder_id: resDrive.folderId,
+      drive_folder_url: resDrive.folderUrl,
+      mensaje: 'Carpeta de Google Drive habilitada para el proyecto de rotación.'
+    };
+  });
+}
+
+function guardarProyectoRotacion(d) {
+  const u = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  if (!d.id_rotacion) throw new Error('ID de rotación requerido');
+  const titulo = String(d.titulo || '').trim();
+  if (!titulo) throw new Error('El título del proyecto es obligatorio');
+
+  return conBloqueo(() => {
+    const hRot = hoja('Rotaciones');
+    if (!hRot) throw new Error('Hoja no encontrada: Rotaciones');
+    asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+    materializarRotacionesOficialesSiVacio(hRot);
+    const rot = filas('Rotaciones').find(r => r.id_rotacion === d.id_rotacion && !esEjemplo(r.id_rotacion));
+    if (!rot) throw new Error('Rotación no encontrada');
+    if (!esAdmin && rot.id_usuario !== u.id_usuario) {
+      throw new Error('Solo el residente asignado o coordinación pueden registrar el proyecto de esta rotación');
+    }
+
+    asegurarHojaConEncabezados('Proyectos', [
+      'id_proyecto', 'id_usuario', 'id_rotacion', 'tipo', 'titulo',
+      'avance_pct', 'pendientes', 'entregables', 'observaciones'
+    ].concat(COLUMNAS_EXTRA_PROYECTOS));
+
+    const proyectosAll = filas('Proyectos').filter(p => p.id_proyecto && !esEjemplo(p.id_proyecto));
+    const existing = d.id_proyecto
+      ? proyectosAll.find(p => p.id_proyecto === d.id_proyecto)
+      : proyectosAll.find(p => p.id_rotacion === rot.id_rotacion);
+
+    const padreId = String(d.proyecto_padre_id || (existing && existing.proyecto_padre_id) || '').trim();
+    const padre = padreId ? proyectosAll.find(p => p.id_proyecto === padreId) : null;
+    const tipoProy = padre ? 'continuidad' : (String(d.tipo || (existing && existing.tipo) || 'nuevo').trim().toLowerCase() === 'continuidad' ? 'continuidad' : 'nuevo');
+
+    let avance = Number(d.avance_pct);
+    if (isNaN(avance)) avance = existing ? (Number(existing.avance_pct) || 0) : 0;
+    avance = Math.max(0, Math.min(100, Math.round(avance)));
+
+    const estatusValidos = ['por definir', 'en desarrollo', 'entregado', 'continuidad_pendiente'];
+    const estRaw = String(d.estatus_proyecto || (existing && existing.estatus_proyecto) || 'en desarrollo').trim().toLowerCase();
+    const estatusProy = estatusValidos.includes(estRaw) ? estRaw : 'en desarrollo';
+
+    let folderId = String(d.drive_folder_id || (existing && existing.drive_folder_id) || rot.drive_folder_id || (padre && padre.drive_folder_id) || '').trim();
+    let folderUrl = String(d.drive_folder_url || (existing && existing.drive_folder_url) || rot.drive_folder_url || (padre && padre.drive_folder_url) || '').trim();
+
+    if ((!folderId || !folderUrl) && d.crear_carpeta_drive !== false) {
+      try {
+        const creada = obtenerOCrearCarpetaProyectoDrive(rot, titulo);
+        folderId = creada.folderId;
+        folderUrl = creada.folderUrl;
+      } catch (e) {
+        // Si Drive no está disponible en pruebas o entorno sin permisos, continuar sin perder el registro
+      }
+    }
+
+    const hoy = fechaHoyISO();
+    const idProy = existing ? existing.id_proyecto : ('PROY' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase());
+    const payload = {
+      id_proyecto: idProy,
+      id_usuario: rot.id_usuario,
+      id_rotacion: rot.id_rotacion,
+      tipo: tipoProy,
+      titulo: titulo,
+      avance_pct: avance,
+      pendientes: String(d.pendientes || '').trim(),
+      entregables: String(d.entregables || '').trim(),
+      observaciones: String(d.observaciones || '').trim(),
+      servicio: String(rot.servicio || '').trim(),
+      hospital: String(rot.hospital || '').trim(),
+      estatus_proyecto: estatusProy,
+      proyecto_padre_id: padre ? padre.id_proyecto : padreId,
+      drive_folder_id: folderId,
+      drive_folder_url: folderUrl,
+      fecha_definicion: (existing && normalizarFechaISO(existing.fecha_definicion)) || hoy,
+      actualizado_en: hoy
+    };
+
+    if (existing) {
+      actualizar('Proyectos', existing._fila, payload);
+    } else {
+      agregarFilaPorEncabezado('Proyectos', payload);
+    }
+
+    if (folderId && folderUrl && (rot.drive_folder_id !== folderId || rot.drive_folder_url !== folderUrl)) {
+      actualizar('Rotaciones', rot._fila, {
+        drive_folder_id: folderId,
+        drive_folder_url: folderUrl
+      });
+    }
+
+    const dest = esAdmin ? rot.id_usuario : 'coordinacion';
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'rotaciones',
+      ref_id: rot.id_rotacion,
+      destinatario: dest,
+      titulo: (existing ? 'Proyecto de rotación actualizado: ' : 'Proyecto de rotación definido: ') + rot.servicio,
+      mensaje: u.nombre + (existing ? ' actualizó' : ' definió') + ' el proyecto "' + titulo + '" (' + (tipoProy === 'continuidad' ? 'Continuidad' : 'Nuevo') + ', avance ' + avance + '%) en ' + rot.servicio + '.',
+      prioridad: 'normal',
+      id_autor: u.id_usuario
+    });
+
+    return {
+      id_proyecto: idProy,
+      id_rotacion: rot.id_rotacion,
+      tipo: tipoProy,
+      drive_folder_id: folderId,
+      drive_folder_url: folderUrl,
+      mensaje: existing ? 'Proyecto de rotación actualizado.' : 'Proyecto de rotación registrado correctamente.'
+    };
+  });
+}
+
+function subirEvidenciaRotacion(d) {
+  const u = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  if (!d.id_rotacion) throw new Error('ID de rotación requerido');
+  const titulo = String(d.titulo || '').trim();
+  const rubro = String(d.rubro || '').trim() || 'Evidencia de seguimiento';
+  if (!titulo) throw new Error('El título o descripción breve de la evidencia es obligatorio');
+
+  return conBloqueo(() => {
+    const hRot = hoja('Rotaciones');
+    if (!hRot) throw new Error('Hoja no encontrada: Rotaciones');
+    asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+    materializarRotacionesOficialesSiVacio(hRot);
+    const rot = filas('Rotaciones').find(r => r.id_rotacion === d.id_rotacion && !esEjemplo(r.id_rotacion));
+    if (!rot) throw new Error('Rotación no encontrada');
+    if (!esAdmin && rot.id_usuario !== u.id_usuario) {
+      throw new Error('Solo el residente asignado o coordinación pueden subir evidencias de esta rotación');
+    }
+
+    asegurarHojaConEncabezados('Rotaciones_evidencias', COLUMNAS_EXTRA_ROT_EVID);
+    const proy = filas('Proyectos').find(p => p.id_rotacion === rot.id_rotacion && !esEjemplo(p.id_proyecto));
+
+    let urlFinal = String(d.url || '').trim();
+    let driveFileId = '';
+    let folderId = String(rot.drive_folder_id || (proy && proy.drive_folder_id) || '').trim();
+    let folderUrl = String(rot.drive_folder_url || (proy && proy.drive_folder_url) || '').trim();
+
+    if (d.archivo_base64) {
+      const partes = String(d.archivo_base64).split(',');
+      const b64 = partes.length > 1 ? partes[1] : partes[0];
+      const mimeMatch = partes.length > 1 ? partes[0].match(/data:([^;]+);/) : null;
+      const mime = d.archivo_mime || (mimeMatch ? mimeMatch[1] : 'application/octet-stream');
+      const sub = guardarArchivoEnCarpetaRotacion(rot, proy ? proy.titulo : '', rubro, d.archivo_nombre || titulo, mime, b64);
+      urlFinal = sub.url;
+      driveFileId = sub.fileId;
+      folderId = sub.folderId || folderId;
+      folderUrl = sub.folderUrl || folderUrl;
+    } else if (!urlFinal) {
+      throw new Error('Adjunta un archivo o proporciona un enlace válido');
+    }
+
+    if (folderId && folderUrl && (rot.drive_folder_id !== folderId || rot.drive_folder_url !== folderUrl)) {
+      actualizar('Rotaciones', rot._fila, { drive_folder_id: folderId, drive_folder_url: folderUrl });
+      if (proy) {
+        asegurarColumnasHoja('Proyectos', COLUMNAS_EXTRA_PROYECTOS);
+        actualizar('Proyectos', proy._fila, { drive_folder_id: folderId, drive_folder_url: folderUrl, actualizado_en: fechaHoyISO() });
+      }
+    }
+
+    const catsValidas = ['oficio', 'requisito_sede', 'proyecto', 'rubrica', 'evidencia'];
+    const catRaw = String(d.categoria || 'evidencia').trim().toLowerCase();
+    const categoria = catsValidas.includes(catRaw) ? catRaw : 'evidencia';
+
+    const idEv = ('REVID' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase());
+    agregarFilaPorEncabezado('Rotaciones_evidencias', {
+      id_evidencia: idEv,
+      id_rotacion: rot.id_rotacion,
+      id_proyecto: proy ? proy.id_proyecto : String(d.id_proyecto || ''),
+      id_usuario: rot.id_usuario,
+      rubro: rubro,
+      categoria: categoria,
+      titulo: titulo,
+      descripcion: String(d.descripcion || '').trim(),
+      url: urlFinal,
+      drive_file_id: driveFileId,
+      subido_por: u.id_usuario,
+      fecha: fechaHoyISO(),
+      estatus_rev: esAdmin ? 'aprobado' : 'registrado',
+      comentario_rev: ''
+    });
+
+    if (categoria === 'rubrica') {
+      actualizar('Rotaciones', rot._fila, {
+        rubrica_url: urlFinal,
+        rubrica_drive_id: driveFileId
+      });
+    }
+
+    const dest = esAdmin ? rot.id_usuario : 'coordinacion';
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'rotaciones',
+      ref_id: rot.id_rotacion,
+      destinatario: dest,
+      titulo: 'Nueva evidencia de rotación (' + rubro + ')',
+      mensaje: u.nombre + ' subió "' + titulo + '" en la rotación ' + rot.servicio + ' (' + rot.hospital + ').',
+      prioridad: 'normal',
+      id_autor: u.id_usuario
+    });
+
+    return {
+      id_evidencia: idEv,
+      url: urlFinal,
+      drive_file_id: driveFileId,
+      drive_folder_url: folderUrl,
+      mensaje: 'Evidencia guardada correctamente.'
+    };
+  });
+}
+
+function eliminarEvidenciaRotacion(d) {
+  const u = sesion(d.token);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  if (!d.id_evidencia) throw new Error('ID de evidencia requerido');
+  return conBloqueo(() => {
+    const hEv = hoja('Rotaciones_evidencias');
+    if (!hEv) throw new Error('Hoja no encontrada: Rotaciones_evidencias');
+    const ev = filas('Rotaciones_evidencias').find(e => e.id_evidencia === d.id_evidencia && !esEjemplo(e.id_evidencia));
+    if (!ev) throw new Error('Evidencia no encontrada');
+    if (!esAdmin && ev.id_usuario !== u.id_usuario && ev.subido_por !== u.id_usuario) {
+      throw new Error('Sin permiso para eliminar esta evidencia');
+    }
+    if (ev.drive_file_id && typeof DriveApp !== 'undefined' && typeof DriveApp.getFileById === 'function') {
+      try {
+        DriveApp.getFileById(ev.drive_file_id).setTrashed(true);
+      } catch (e) {
+        // Ignorar si ya fue movido o eliminado
+      }
+    }
+    hEv.deleteRow(ev._fila);
+    return { mensaje: 'Evidencia eliminada correctamente.', id_evidencia: d.id_evidencia };
+  });
+}
+
+function registrarCierreRotacion(d) {
+  const a = admin(d.token);
+  if (!d.id_rotacion) throw new Error('ID de rotación requerido');
+  return conBloqueo(() => {
+    const hRot = hoja('Rotaciones');
+    if (!hRot) throw new Error('Hoja no encontrada: Rotaciones');
+    asegurarColumnasHoja('Rotaciones', COLUMNAS_EXTRA_ROTACIONES);
+    materializarRotacionesOficialesSiVacio(hRot);
+    const rot = filas('Rotaciones').find(r => r.id_rotacion === d.id_rotacion && !esEjemplo(r.id_rotacion));
+    if (!rot) throw new Error('Rotación no encontrada');
+
+    let calVal = '';
+    if (d.calificacion_final !== undefined && d.calificacion_final !== null && String(d.calificacion_final).trim() !== '') {
+      const n = Number(d.calificacion_final);
+      if (isNaN(n) || n < 0 || n > 10) throw new Error('La calificación final debe estar entre 0 y 10');
+      calVal = Math.round(n * 10) / 10;
+    }
+
+    const confValidas = ['pendiente', 'conforme', 'con_observaciones'];
+    const confRaw = String(d.conformidad_responsable || rot.conformidad_responsable || 'conforme').trim().toLowerCase();
+    const conformidad = confValidas.includes(confRaw) ? confRaw : 'conforme';
+    const notaConf = String(d.nota_conformidad || '').trim();
+    const hoy = fechaHoyISO();
+
+    const proy = filas('Proyectos').find(p => p.id_rotacion === rot.id_rotacion && !esEjemplo(p.id_proyecto));
+
+    let rubUrl = String(d.rubrica_url || rot.rubrica_url || '').trim();
+    let rubDriveId = String(rot.rubrica_drive_id || '').trim();
+    let folderId = String(rot.drive_folder_id || '').trim();
+    let folderUrl = String(rot.drive_folder_url || '').trim();
+
+    if (d.rubrica_base64) {
+      const partes = String(d.rubrica_base64).split(',');
+      const b64 = partes.length > 1 ? partes[1] : partes[0];
+      const mimeMatch = partes.length > 1 ? partes[0].match(/data:([^;]+);/) : null;
+      const mime = d.rubrica_mime || (mimeMatch ? mimeMatch[1] : 'application/pdf');
+      const sub = guardarArchivoEnCarpetaRotacion(rot, proy ? proy.titulo : '', 'Rubrica_Firmada', d.rubrica_nombre || ('Rubrica_' + rot.id_rotacion + '.pdf'), mime, b64);
+      rubUrl = sub.url;
+      rubDriveId = sub.fileId;
+      folderId = sub.folderId || folderId;
+      folderUrl = sub.folderUrl || folderUrl;
+
+      asegurarHojaConEncabezados('Rotaciones_evidencias', COLUMNAS_EXTRA_ROT_EVID);
+      agregarFilaPorEncabezado('Rotaciones_evidencias', {
+        id_evidencia: ('REVID' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase()),
+        id_rotacion: rot.id_rotacion,
+        id_proyecto: proy ? proy.id_proyecto : '',
+        id_usuario: rot.id_usuario,
+        rubro: 'Rúbrica / Evaluación firmada',
+        categoria: 'rubrica',
+        titulo: d.rubrica_nombre || ('Rúbrica de evaluación · ' + rot.servicio),
+        descripcion: notaConf,
+        url: rubUrl,
+        drive_file_id: rubDriveId,
+        subido_por: a.id_usuario,
+        fecha: hoy,
+        estatus_rev: 'aprobado',
+        comentario_rev: ''
+      });
+    }
+
+    const estatusRot = d.marcar_completada === false ? (rot.estatus || 'en curso') : 'completada';
+    actualizar('Rotaciones', rot._fila, {
+      calificacion_final: calVal,
+      conformidad_responsable: conformidad,
+      nota_conformidad: notaConf,
+      rubrica_url: rubUrl,
+      rubrica_drive_id: rubDriveId,
+      drive_folder_id: folderId,
+      drive_folder_url: folderUrl,
+      fecha_cierre: hoy,
+      estatus: estatusRot
+    });
+
+    if (proy) {
+      asegurarColumnasHoja('Proyectos', COLUMNAS_EXTRA_PROYECTOS);
+      const estProyValidos = ['por definir', 'en desarrollo', 'entregado', 'continuidad_pendiente'];
+      const estP = estProyValidos.includes(String(d.estatus_proyecto || '').trim().toLowerCase())
+        ? String(d.estatus_proyecto).trim().toLowerCase()
+        : proy.estatus_proyecto || 'entregado';
+      const updProy = {
+        estatus_proyecto: estP,
+        actualizado_en: hoy
+      };
+      if (d.pendientes_proyecto !== undefined) updProy.pendientes = String(d.pendientes_proyecto || '').trim();
+      if (d.avance_pct !== undefined && d.avance_pct !== '' && !isNaN(Number(d.avance_pct))) {
+        updProy.avance_pct = Math.max(0, Math.min(100, Math.round(Number(d.avance_pct))));
+      } else if (estP === 'entregado') {
+        updProy.avance_pct = 100;
+      }
+      if (folderId && folderUrl) {
+        updProy.drive_folder_id = folderId;
+        updProy.drive_folder_url = folderUrl;
+      }
+      actualizar('Proyectos', proy._fila, updProy);
+    }
+
+    if (rot.id_usuario) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'rotaciones',
+        ref_id: rot.id_rotacion,
+        destinatario: rot.id_usuario,
+        titulo: 'Cierre y evaluación de rotación registrados: ' + rot.servicio,
+        mensaje: a.nombre + ' registró el cierre de tu rotación en ' + rot.servicio + ' (' + rot.hospital + ')' +
+          (calVal !== '' ? ' · Calificación: ' + calVal + '/10' : '') +
+          ' · Conformidad del responsable: ' + (conformidad === 'conforme' ? 'Conforme' : conformidad === 'con_observaciones' ? 'Con observaciones' : 'Pendiente') + '.',
+        prioridad: 'normal',
+        id_autor: a.id_usuario
+      });
+    }
+
+    return {
+      id_rotacion: rot.id_rotacion,
+      calificacion_final: calVal,
+      conformidad_responsable: conformidad,
+      rubrica_url: rubUrl,
+      fecha_cierre: hoy,
+      mensaje: 'Cierre, calificación y conformidad de la rotación registrados correctamente.'
     };
   });
 }
@@ -2911,9 +3619,14 @@ function evaluarConflictosClase(cfg) {
         }
       });
       rotaciones.forEach(r => {
-        if (r.id_usuario !== idExp || r.tipo !== 'externa' || r.estatus === 'cancelada') return;
+        if (r.id_usuario !== idExp) return;
         if (fecha >= r.fecha_inicio && fecha <= r.fecha_fin) {
-          bloqueos.push('Candado de rotación externa: ' + nomExp + ' rota fuera de sede en ' + r.hospital + ' (' + r.fecha_inicio + ' al ' + r.fecha_fin + ')');
+          const etqTipo = r.tipo === 'internacional' ? 'rotación internacional' : 'rotación externa';
+          if (rotacionActivaCandado(r)) {
+            bloqueos.push('Candado de ' + etqTipo + ': ' + nomExp + ' rota fuera de sede en ' + r.hospital + ' (' + r.fecha_inicio + ' al ' + r.fecha_fin + ')');
+          } else if (rotacionEnTramite(r)) {
+            advertencias.push('Aviso (' + etqTipo + ' en trámite · ' + r.estatus_gestion + '): ' + nomExp + ' solicitó rotar en ' + r.hospital + ' (' + r.fecha_inicio + ' al ' + r.fecha_fin + ')');
+          }
         }
       });
     }
@@ -2931,17 +3644,18 @@ function evaluarConflictosClase(cfg) {
         }
       });
       rotaciones.forEach(r => {
-        if (r.id_usuario === idRev && r.tipo === 'externa' && r.estatus !== 'cancelada' && fecha >= r.fecha_inicio && fecha <= r.fecha_fin) {
-          advertencias.push('Aviso asesor: ' + nomRev + ' está en rotación externa en ' + r.hospital + ' (' + r.fecha_inicio + ' al ' + r.fecha_fin + ')');
+        if (r.id_usuario === idRev && (rotacionActivaCandado(r) || rotacionEnTramite(r)) && fecha >= r.fecha_inicio && fecha <= r.fecha_fin) {
+          const etqTipo = r.tipo === 'internacional' ? 'rotación internacional' : 'rotación externa';
+          advertencias.push('Aviso asesor: ' + nomRev + ' está en ' + etqTipo + (rotacionEnTramite(r) ? ' (en trámite)' : '') + ' en ' + r.hospital + ' (' + r.fecha_inicio + ' al ' + r.fecha_fin + ')');
         }
       });
     }
     if (['R2', 'R3'].includes(grado)) {
       usuarios.filter(u => String(u.estado || '').trim().toLowerCase() === 'activo' && u.rol === grado && u.id_usuario !== idExp).forEach(peer => {
-        const ext = rotaciones.find(r => r.id_usuario === peer.id_usuario && r.tipo === 'externa' && r.estatus !== 'cancelada' && fecha >= r.fecha_inicio && fecha <= r.fecha_fin);
+        const ext = rotaciones.find(r => r.id_usuario === peer.id_usuario && rotacionActivaCandado(r) && fecha >= r.fecha_inicio && fecha <= r.fecha_fin);
         const vac = vacaciones.find(v => v.id_usuario === peer.id_usuario && fecha >= v.fecha_inicio && fecha <= v.fecha_fin);
         const sol = solicitudes.find(s => s.id_usuario === peer.id_usuario && String(s.estatus || '').trim().toLowerCase() === 'aprobada' && fecha >= normalizarFechaISO(s.fecha_inicio) && fecha <= normalizarFechaISO(s.fecha_fin));
-        if (ext) advertencias.push('Disponibilidad ' + grado + ': ' + peer.nombre + ' fuera de sede (rotación externa en ' + ext.hospital + ')');
+        if (ext) advertencias.push('Disponibilidad ' + grado + ': ' + peer.nombre + ' fuera de sede (' + (ext.tipo === 'internacional' ? 'rotación internacional' : 'rotación externa') + ' en ' + ext.hospital + ')');
         else if (vac) advertencias.push('Disponibilidad ' + grado + ': ' + peer.nombre + ' en vacaciones oficiales (' + vac.fecha_inicio + ' al ' + vac.fecha_fin + ')');
         else if (sol) advertencias.push('Disponibilidad ' + grado + ': ' + peer.nombre + ' tiene ' + sol.tipo + ' aprobada');
       });
@@ -2951,9 +3665,14 @@ function evaluarConflictosClase(cfg) {
     const mFin = ultimoDiaMesISO(mesProy);
     if (idExp) {
       rotaciones.forEach(r => {
-        if (r.id_usuario !== idExp || r.tipo !== 'externa') return;
+        if (r.id_usuario !== idExp) return;
         if (r.fecha_inicio <= mIni && r.fecha_fin >= mFin) {
-          bloqueos.push('Candado de rotación externa: ' + nomExp + ' rota fuera de sede todo ' + mesProy + ' en ' + r.hospital);
+          const etqTipo = r.tipo === 'internacional' ? 'rotación internacional' : 'rotación externa';
+          if (rotacionActivaCandado(r)) {
+            bloqueos.push('Candado de ' + etqTipo + ': ' + nomExp + ' rota fuera de sede todo ' + mesProy + ' en ' + r.hospital);
+          } else if (rotacionEnTramite(r)) {
+            advertencias.push('Aviso (' + etqTipo + ' en trámite): ' + nomExp + ' solicitó rotar todo ' + mesProy + ' en ' + r.hospital);
+          }
         }
       });
       vacaciones.forEach(v => {
@@ -2969,8 +3688,8 @@ function evaluarConflictosClase(cfg) {
     }
     if (['R2', 'R3'].includes(grado)) {
       usuarios.filter(u => String(u.estado || '').trim().toLowerCase() === 'activo' && u.rol === grado && u.id_usuario !== idExp).forEach(peer => {
-        const ext = rotaciones.find(r => r.id_usuario === peer.id_usuario && r.tipo === 'externa' && rangoSolapa(r.fecha_inicio, r.fecha_fin, mIni, mFin));
-        if (ext) advertencias.push('Disponibilidad ' + grado + ': ' + peer.nombre + ' en rotación externa (' + ext.hospital + ') durante ' + mesProy);
+        const ext = rotaciones.find(r => r.id_usuario === peer.id_usuario && rotacionActivaCandado(r) && rangoSolapa(r.fecha_inicio, r.fecha_fin, mIni, mFin));
+        if (ext) advertencias.push('Disponibilidad ' + grado + ': ' + peer.nombre + ' en ' + (ext.tipo === 'internacional' ? 'rotación internacional' : 'rotación externa') + ' (' + ext.hospital + ') durante ' + mesProy);
       });
     }
   }
@@ -3479,7 +4198,7 @@ function usuarioEnRotacionExternaMes(uid, mesProy, rotaciones) {
   if (!mFin) return false;
   return (rotaciones || []).some(r =>
     r.id_usuario === uid &&
-    r.tipo === 'externa' &&
+    rotacionActivaCandado(r) &&
     r.fecha_inicio <= mIni &&
     r.fecha_fin >= mFin
   );

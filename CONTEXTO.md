@@ -8,43 +8,44 @@
 ## 1. Estado actual y archivos clave
 - **Arquitectura:** PWA estática Vanilla HTML5/CSS3/JS (`frontend/`, sin build step, desplegable en Vercel) conectada por `POST` (`text/plain;charset=utf-8`, `redirect: 'follow'`) a Google Apps Script V8 (`backend/`) sobre Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`), Google Drive y Firebase Cloud Messaging HTTP v1 (`tablero-calidad-issste`).
 - **`backend/Datos.js`**: Catálogo oficial `2026-2027` (`PROGRAMA_OPERATIVO_DATA` con 91 temas R1/R2/R3, `VACACIONES_OFICIALES_DATA` con 12 periodos oficiales, `ROTACIONES_CATALOGO_DATA` con **21 servicios** `SV01`–`SV21` y `ROTACIONES_OFICIALES_DATA` con **38 rotaciones** `ROT01`–`ROT38` vinculadas por `id_servicio`).
-- **`backend/Code.js`** y **`backend/Poblador.js`**: API unificada (`doGet`, `doPost`), escritura mapeada por **nombre de encabezado** en `Clases`, `Rotaciones` y `Rotaciones_catalogo` (`agregarFilaPorEncabezado`, `asegurarColumnasHoja`, `actualizar`), CRUD y sincronización de rotaciones (`obtenerCatalogoRotacionesEfectivo`, `obtenerRotacionesEfectivas`, `evaluarConflictosRotacion`, `guardarRotacion`, `eliminarRotacion`, `cargarRotacionesOficiales`), `modulo: 'rotaciones'` en `MODULOS_AVISO`, e integración directa con candados de `Clases` (`evaluarConflictosClase`), `Solicitudes` (`crearSolicitud`, `resolverIncidencia`) y `poblarDatosReales`.
-- **`frontend/index.html`**: Módulos activos `Inicio`, `Avisos`, `Clases` (Mar–Feb, candados, rúbrica), `Guardias`, **`Rotaciones`** (ciclo Mar–Feb, filtros grado/residente/tipo, vista hero + calendario anual personal para residentes, matriz mensual 12 columnas sede/externa/vacaciones/permisos, CRUD modal `#formRot` con candados en vivo), `Solicitudes` (conflictos con rotaciones externas/vacaciones y `#solDispBox`) y `Expedientes`.
-- **`frontend/sw.js` (`v11`)**, **`frontend/manifest.webmanifest`**, **`vercel.json`**, **`netlify.toml`**: PWA offline/cache `tablero-calidad-v11` y push FCM `data`-only.
+- **`backend/Code.js`** y **`backend/Poblador.js`**: API unificada (`doGet`, `doPost`), escritura mapeada por **nombre de encabezado** en `Clases`, `Rotaciones`, `Rotaciones_catalogo`, `Proyectos` y `Rotaciones_evidencias` (`agregarFilaPorEncabezado`, `asegurarHojaConEncabezados`, `asegurarColumnasHoja`, `actualizar`), seguimiento integral de rotaciones (`guardarProyectoRotacion`, `crearCarpetaProyectoRotacion`, `subirEvidenciaRotacion`, `eliminarEvidenciaRotacion`, `registrarCierreRotacion`) e integración de candados con `Clases`, `Guardias` y `Solicitudes`.
+- **`frontend/index.html`**: Módulos activos `Inicio`, `Avisos`, `Clases`, `Guardias`, **`Rotaciones`** (3 tipos: intrahospitalaria, externa e internacional; matriz Mar–Feb; modal de seguimiento en 4 etapas homologadas: Oficio/Solicitud imprimible, Proyecto de 1ª semana con continuidad sugerida y carpeta Google Drive, Evidencias/Requisitos flexibles estilo Expedientes, y Evaluación/Rúbrica imprimible + conformidad de cierre), `Solicitudes` y `Expedientes`.
+- **`frontend/sw.js` (`v12`)**, **`frontend/manifest.webmanifest`**, **`vercel.json`**, **`netlify.toml`**: PWA offline/cache `tablero-calidad-v12` y push FCM `data`-only.
 - **`desplegar-backend.bat`**: Script de Windows en la raíz para ejecutar `git pull origin main`, `clasp.cmd push -f` y `clasp.cmd deploy`.
-- **`test/mock_backend.test.js`**: Suite local de **40 pruebas unitarias** cargando `Datos.js`, `Poblador.js` y `Code.js`.
+- **`test/mock_backend.test.js`**: Suite local de **44 pruebas unitarias** cargando `Datos.js`, `Poblador.js` y `Code.js`.
 
 ---
 
 ## 2. Cambios completados y probados en esta sesión
-- **Base de datos viva poblada en Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`):**
-  - `Rotaciones_catalogo!A1:H22` alineada con columna `adscrito` y cargada con los **21 servicios** oficiales (`SV01`–`SV21`).
-  - `Rotaciones!A1:P39` alineada conservando encabezados originales y cargada con las **38 rotaciones oficiales** `2026-2027` (`ROT01`–`ROT38`, vinculadas a `Usuarios`: 27 `concluida`, 6 `en curso`, 5 `programada`). `Rotantes` se conservó intacta.
-- **Backend de Rotaciones y candados (`backend/Datos.js`, `backend/Code.js`, `backend/Poblador.js`):**
-  - Altas, ediciones y eliminaciones en `Rotaciones` mapeadas estrictamente por nombre de encabezado (`h.map(...)`), con validación de fechas/traslapes, `CANDADO DE ROTACIÓN EXTERNA:` ante clases o guardias pendientes (con excepción `forzar_conflicto`), y avisos automáticos al residente (`modulo: 'rotaciones'`).
-  - `obtenerRotacionesEfectivas` prioriza la hoja viva `Rotaciones` cuando contiene filas reales (respaldo a `ROTACIONES_OFICIALES_DATA` si está vacía) para evitar duplicados y liberar candados de inmediato al eliminar.
-  - `evaluarConflictosClase` ignora `cancelada` y advierte si el asesor está en rotación externa; `crearSolicitud` y `resolverIncidencia` reportan cruces con rotaciones externas/activas.
-- **Frontend de Rotaciones y temas (`frontend/index.html`, `frontend/sw.js` `v11`):**
-  - Activado `Rotaciones` en menú lateral (removido de `Próximamente`), `Inicio` (tarjeta de rotación actual para residentes), `Avisos` (`AV_MODS`/`openAvisoRef`), `Solicitudes` (`conflicts` + `#solDispBox`) y `Guardias` (`#gDispBox`).
-  - Matriz mensual Mar–Feb, tarjetas detalladas y hero de residente usando únicamente tokens CSS de los 3 temas (`light`/`gray`/`dark`); homologados `.ciclo-pill-actual`/`.ciclo-pill-prox`.
-  - Corregido `SyntaxError` de precedencia `||`/`??` en el ordenamiento de `vRotaciones` y mejorado subtítulo de celdas externas en la matriz.
-- **Verificación:** `node --check` OK en `backend/Datos.js`, `backend/Poblador.js`, `backend/Code.js`, `frontend/sw.js`, `test/mock_backend.test.js`; `FRONTEND_INLINE_SCRIPTS_OK: 1`; `node test/mock_backend.test.js` → **40/40** pruebas aprobadas (incluye Tests 37–40 de encabezados desordenados, CRUD/traslapes, candados y liberación inmediata).
+- **Base de datos viva alineada en Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`):**
+  - `Rotaciones!Q1:AB39` extendida con columnas de seguimiento (`pais_ciudad`, `estatus_gestion`, `fecha_solicitud_sede`, `folio_oficio`, `requisitos_sede`, `drive_folder_id`, `drive_folder_url`, `conformidad_responsable`, `nota_conformidad`, `rubrica_url`, `rubrica_drive_id`, `fecha_cierre`) y defaults poblados en las 38 rotaciones oficiales (`OF-ROT-2026-001`..`038`).
+  - `Proyectos!J1:Q1` extendida (`servicio`, `hospital`, `estatus_proyecto`, `proyecto_padre_id`, `drive_folder_id`, `drive_folder_url`, `fecha_definicion`, `actualizado_en`) conservando `A1:I1`.
+  - Creada pestaña `Rotaciones_evidencias!A1:N1` para evidencias y requisitos flexibles por rubro.
+- **Backend Fase 2B (`backend/Code.js`):**
+  - Soporte de 3 tipos (`intrahospitalaria`, `externa`, `internacional`) y regla de candados progresivos: mientras una externa/internacional está en `solicitada` o `reprogramada`, solo emite advertencia en `Clases`/`Guardias`; al pasar a `aceptada`, activa el candado estricto.
+  - Nuevos endpoints `guardarProyectoRotacion` (con continuidad `proyecto_padre_id` heredando carpeta Drive), `crearCarpetaProyectoRotacion`, `subirEvidenciaRotacion`, `eliminarEvidenciaRotacion` y `registrarCierreRotacion` (calificación 0–10, conformidad del responsable, rúbrica firmada a Drive, estatus de continuidad del proyecto y aviso al residente); `obtenerTablero` expone `proyectos_rotacion` y `evidencias_rotacion`.
+- **Frontend Fase 2B (`frontend/index.html`, `frontend/sw.js` `v12`):**
+  - Modal de seguimiento integral `openSeguimientoRotacionMd` con 4 pestañas homologadas (Resumen y Oficio/Solicitud, Proyecto y Drive con sugerencia automática de proyectos previos del mismo servicio, Evidencias/Requisitos flexibles con chips por rubro, Evaluación y Cierre).
+  - Plantillas institucionales base imprimibles (ISSSTE León) listas para sustituir por machotes oficiales: Oficio de Rotación Intrahospitalaria, Solicitud/Correo a Sede Externa o Internacional, y Evaluación/Rúbrica + Conformidad de Continuidad.
+  - Estilos 100% con variables de tema (`light`/`gray`/`dark`) y caché `sw.js` actualizado a `tablero-calidad-v12`.
+- **Verificación:** `node --check` OK en todos los JS, `FRONTEND_INLINE_SCRIPTS_OK: 1` y `node test/mock_backend.test.js` → **44/44** pruebas aprobadas (incluye Tests 41–44 de rotación internacional/candado progresivo, proyecto con continuidad + Drive, evidencias flexibles y cierre con rúbrica).
 
 ---
 
 ## 3. Decisiones técnicas, configuraciones o dependencias críticas que no se deben romper
 - **Endpoint activo Apps Script:** `https://script.google.com/macros/s/AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke/exec` (Deployment ID: `AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke`).
-- **Temas CSS (`light` / `gray` / `dark`):** Usar siempre tokens del tema (`--title`, `--ink`, `--mut`, `--line`, `--chip`, `--ok`/`--ok-bg`, `--warn`/`--warn-bg`, `--bad`/`--bad-bg`, `--gold-lt`/`--gold-ink`), sin colores hex oscuros/claros fijos en textos o fondos.
-- **Escritura por nombre de encabezado:** Nunca usar `appendRow([...])` posicional en `Clases`, `Rotaciones` ni `Rotaciones_catalogo`; usar siempre `asegurarColumnasHoja` + `h.map(...)` o `actualizar(...)`.
-- **Fuente de verdad de rotaciones:** `obtenerRotacionesEfectivas` lee la hoja viva `Rotaciones` en cuanto tiene ≥1 fila real (evita fantasmas/duplicados al editar o borrar); `obtenerRotacionesFront` deduplica por `id_rotacion`.
+- **Temas CSS (`light` / `gray` / `dark`):** Usar siempre tokens del tema (`--title`, `--ink`, `--mut`, `--line`, `--chip`, `--ok`/`--ok-bg`, `--warn`/`--warn-bg`, `--bad`/`--bad-bg`, `--gold-lt`/`--gold-ink`), sin colores hex fijos en la UI del tablero.
+- **Escritura por nombre de encabezado:** Nunca usar `appendRow([...])` posicional en `Clases`, `Rotaciones`, `Rotaciones_catalogo`, `Proyectos` ni `Rotaciones_evidencias`; usar siempre `agregarFilaPorEncabezado` / `actualizar`.
+- **Candado progresivo de rotaciones fuera de sede:** `rotacionActivaCandado` solo bloquea cuando `estatus_gestion === 'aceptada'`; `solicitada` y `reprogramada` muestran solo advertencia.
 - **Jerarquía de asesorías (`Turnos_revision`):** `R1` → `R2 y R3`; `R2` → `R3`; `R3` → `Adjunto / Titular`.
 - **Ciclos y trimestres:** Mar–Feb (`T1` Mar–May, `T2` Jun–Ago, `T3` Sep–Nov, `T4` Dic–Feb).
-- **CORS / Secretos / PWA:** `POST` `text/plain;charset=utf-8` + `redirect: 'follow'`; `FCM_SERVICE_ACCOUNT` solo en Script Properties; `sw.js` en `v11`.
+- **CORS / Secretos / PWA:** `POST` `text/plain;charset=utf-8` + `redirect: 'follow'`; `FCM_SERVICE_ACCOUNT` solo en Script Properties; `sw.js` en `v12`.
 - **Despliegue backend (PC):** Doble clic en `desplegar-backend.bat`.
 
 ---
 
 ## 4. Siguientes pasos pendientes
-- **Ejecutar `desplegar-backend.bat` en PC (`clasp`)** para publicar en Apps Script los cambios de `backend/Code.js`, `backend/Datos.js` y `backend/Poblador.js` (indispensable para el CRUD de Rotaciones, escritura por encabezado y nuevos avisos/candados en producción).
+- **Ejecutar `desplegar-backend.bat` en PC (`clasp`)** para publicar en Apps Script los cambios de `backend/Code.js`, `backend/Datos.js` y `backend/Poblador.js` (indispensable para los nuevos endpoints de proyectos, carpeta Drive, evidencias y cierre de rotaciones en producción).
+- **Integrar machotes oficiales definitivos** (Oficio de rotación, Solicitud a sede y Rúbrica de evaluación) en `generarHtmlOficioRotacion`, `generarHtmlSolicitudSede` y `generarHtmlRubricaEvaluacion` en cuanto el usuario comparta las plantillas Word/PDF.
 - **Configurar `FCM_SERVICE_ACCOUNT` y probar Push**; vaciar `CORREO_PRUEBAS` (`''`) en `backend/Code.js` al pasar a producción.
 - **Módulos futuros ("Próximamente"):** `Calificaciones` y `Tesis`.

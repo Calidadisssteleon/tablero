@@ -63,6 +63,13 @@ const sheetsData = {
   Rotantes: [
     ['id_rotante', 'id_usuario', 'institucion', 'grado_equivalente', 'fecha_inicio', 'fecha_fin', 'horario', 'fecha_induccion', 'evidencias_url', 'evaluacion_final'],
     ['EJ-RN1', 'EJ-U9', 'Hospital de origen', 'R2', '2026-11-01', '2026-12-31', '8:00-15:00', '2026-11-01', '', '']
+  ],
+  Proyectos: [
+    ['id_proyecto', 'id_usuario', 'id_rotacion', 'tipo', 'titulo', 'avance_pct', 'pendientes', 'entregables', 'observaciones'],
+    ['EJ-P1', 'EJ-U2', 'EJ-RT1', 'nuevo', 'Proyecto de ejemplo', 50, '', '', '']
+  ],
+  Rotaciones_evidencias: [
+    ['id_evidencia', 'id_rotacion', 'id_proyecto', 'id_usuario', 'rubro', 'categoria', 'titulo', 'descripcion', 'url', 'drive_file_id', 'subido_por', 'fecha', 'estatus_rev', 'comentario_rev']
   ]
 };
 
@@ -172,11 +179,18 @@ const mockUtilities = {
 };
 
 const driveFolders = {};
+const driveFoldersById = {};
 const driveFiles = {};
 let driveSeq = 1;
+let driveFolderSeq = 1;
 function makeFolder(name) {
-  return {
+  const fid = 'FLD' + (driveFolderSeq++);
+  const folder = {
+    id: fid,
     name,
+    getId() { return fid; },
+    getUrl() { return 'https://drive.google.com/drive/folders/' + fid; },
+    setSharing() {},
     getFoldersByName(sub) {
       const key = name + '/' + sub;
       let yielded = false;
@@ -194,6 +208,7 @@ function makeFolder(name) {
       const id = 'DRV' + (driveSeq++);
       const f = {
         id,
+        folderId: fid,
         blob,
         trashed: false,
         getId() { return id; },
@@ -205,6 +220,8 @@ function makeFolder(name) {
       return f;
     }
   };
+  driveFoldersById[fid] = folder;
+  return folder;
 }
 const mockDriveApp = {
   Access: { ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' },
@@ -219,6 +236,10 @@ const mockDriveApp = {
   createFolder(name) {
     driveFolders[name] = makeFolder(name);
     return driveFolders[name];
+  },
+  getFolderById(id) {
+    if (!driveFoldersById[id]) throw new Error('Folder not found: ' + id);
+    return driveFoldersById[id];
   },
   getFileById(id) {
     if (!driveFiles[id]) throw new Error('File not found: ' + id);
@@ -1605,4 +1626,174 @@ if (!resClsLibre.ok) {
 }
 console.log('✓ 40. Integración inmediata con candados de Clases, Solicitudes y liberación al eliminarRotacion verificada');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (40/40) ---');
+// 41. Rotación internacional en estado "solicitada" -> advertencia (no bloquea); al marcarla "aceptada" -> activa candado (Regla A3)
+const resRotIntlSol = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_usuario: idAna,
+  tipo: 'internacional',
+  hospital: 'Hospital Clínic de Barcelona',
+  pais_ciudad: 'Barcelona, España',
+  servicio: 'Calidad y Seguridad',
+  estatus_gestion: 'solicitada',
+  fecha_solicitud_sede: '2026-07-01',
+  requisitos_sede: 'Seguro internacional, pasaporte y carta de aceptación',
+  fecha_inicio: '2027-07-01',
+  fecha_fin: '2027-08-31'
+});
+if (!resRotIntlSol.ok || resRotIntlSol.data.estatus_gestion !== 'solicitada') {
+  throw new Error('Falló alta de rotación internacional solicitada: ' + JSON.stringify(resRotIntlSol));
+}
+const idRotIntl = resRotIntlSol.data.id_rotacion;
+// Mientras está solicitada, guardarClase NO debe bloquearse
+const resClsEnSolic = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Durante Internacional Solicitada',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2027-07-15',
+  hora: '13:00',
+  id_expone: idAna
+});
+if (!resClsEnSolic.ok) {
+  throw new Error('Rotación internacional en estado "solicitada" no debía bloquear guardarClase: ' + resClsEnSolic.error);
+}
+// Al cambiar estatus_gestion a "aceptada", ahora sí activa candado de rotación (requiere forzar_conflicto o falla por la clase del 2027-07-15)
+const resIntlAceptLock = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_rotacion: idRotIntl,
+  id_usuario: idAna,
+  tipo: 'internacional',
+  hospital: 'Hospital Clínic de Barcelona',
+  pais_ciudad: 'Barcelona, España',
+  servicio: 'Calidad y Seguridad',
+  estatus_gestion: 'aceptada',
+  fecha_inicio: '2027-07-01',
+  fecha_fin: '2027-08-31'
+});
+if (resIntlAceptLock.ok || !String(resIntlAceptLock.error).includes('CANDADO DE ROTACIÓN')) {
+  throw new Error('Al marcar internacional como aceptada debió detectar conflicto con clase del 2027-07-15: ' + JSON.stringify(resIntlAceptLock));
+}
+const resIntlAceptOk = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_rotacion: idRotIntl,
+  id_usuario: idAna,
+  tipo: 'internacional',
+  hospital: 'Hospital Clínic de Barcelona',
+  pais_ciudad: 'Barcelona, España',
+  servicio: 'Calidad y Seguridad',
+  estatus_gestion: 'aceptada',
+  fecha_inicio: '2027-07-01',
+  fecha_fin: '2027-08-31',
+  forzar_conflicto: true
+});
+if (!resIntlAceptOk.ok) throw new Error('Falló aceptar rotación internacional con forzar_conflicto: ' + resIntlAceptOk.error);
+const resClsBloqIntl = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Bloqueada Por Internacional Aceptada',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2027-08-10',
+  hora: '13:00',
+  id_expone: idAna
+});
+if (resClsBloqIntl.ok || !/internacional/i.test(resClsBloqIntl.error)) {
+  throw new Error('Rotación internacional aceptada debió bloquear guardarClase el 2027-08-10: ' + JSON.stringify(resClsBloqIntl));
+}
+console.log('✓ 41. Rotación internacional (solicitada = aviso, aceptada = candado estricto A3) verificada');
+
+// 42. Proyecto de rotación (1ª semana) por residente + carpeta Drive + continuidad por otro residente
+const resProy1 = dispatch('guardarProyectoRotacion', {
+  token: anaToken,
+  id_rotacion: idRotIntl,
+  titulo: 'Implementación de rondas de seguridad',
+  tipo: 'nuevo',
+  avance_pct: 45,
+  estatus_proyecto: 'en desarrollo',
+  entregables: 'Diagnóstico basal y lista de cotejo',
+  pendientes: 'Evaluación post-intervención en segundo periodo'
+});
+if (!resProy1.ok || !resProy1.data.drive_folder_url || !resProy1.data.drive_folder_url.includes('drive.google.com/drive/folders/')) {
+  throw new Error('guardarProyectoRotacion debió crear proyecto y carpeta Drive: ' + JSON.stringify(resProy1));
+}
+const idProy1 = resProy1.data.id_proyecto;
+const folderUrlProy1 = resProy1.data.drive_folder_url;
+// Crear rotación para Luis en el mismo servicio y continuar el proyecto de Ana
+const resRotLuisCont = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_usuario: idLuis,
+  tipo: 'intrahospitalaria',
+  hospital: 'HR/HAE León',
+  servicio: 'Calidad y Seguridad',
+  fecha_inicio: '2027-09-01',
+  fecha_fin: '2027-10-31'
+});
+if (!resRotLuisCont.ok) throw new Error('Falló crear rotación de Luis: ' + resRotLuisCont.error);
+const resProyCont = dispatch('guardarProyectoRotacion', {
+  token: luisTokenAct,
+  id_rotacion: resRotLuisCont.data.id_rotacion,
+  proyecto_padre_id: idProy1,
+  titulo: 'Implementación de rondas de seguridad (Fase 2)',
+  avance_pct: 80,
+  estatus_proyecto: 'en desarrollo'
+});
+if (!resProyCont.ok || resProyCont.data.tipo !== 'continuidad' || resProyCont.data.drive_folder_url !== folderUrlProy1) {
+  throw new Error('Proyecto de continuidad debió heredar tipo continuidad y carpeta Drive del proyecto padre: ' + JSON.stringify(resProyCont));
+}
+console.log('✓ 42. Proyecto de rotación, creación de carpeta Drive y continuidad entre residentes verificados');
+
+// 43. Evidencias y requisitos flexibles (estilo Expedientes) en carpeta Drive + eliminación
+const resEvid1 = dispatch('subirEvidenciaRotacion', {
+  token: anaToken,
+  id_rotacion: idRotIntl,
+  rubro: 'Carta de aceptación sede',
+  categoria: 'requisito_sede',
+  titulo: 'Carta de aceptación Hospital Clínic',
+  archivo_nombre: 'carta_aceptacion.pdf',
+  archivo_mime: 'application/pdf',
+  archivo_base64: Buffer.from('PDF_CARTA_ACEPTACION').toString('base64')
+});
+if (!resEvid1.ok || !resEvid1.data.url || !resEvid1.data.drive_file_id) {
+  throw new Error('subirEvidenciaRotacion debió subir archivo a carpeta Drive: ' + JSON.stringify(resEvid1));
+}
+const tabConEvid = dispatch('obtenerTablero', { token: anaToken }).data;
+if (!tabConEvid.evidencias_rotacion.some(e => e.id_evidencia === resEvid1.data.id_evidencia && e.rubro === 'Carta de aceptación sede')) {
+  throw new Error('obtenerTablero no expuso la nueva evidencia en evidencias_rotacion');
+}
+const resDelEv = dispatch('eliminarEvidenciaRotacion', { token: anaToken, id_evidencia: resEvid1.data.id_evidencia });
+if (!resDelEv.ok) throw new Error('Residente debió poder eliminar su propia evidencia: ' + resDelEv.error);
+console.log('✓ 43. Subida de evidencias/requisitos flexibles a Drive y eliminación verificadas');
+
+// 44. Cierre de rotación por admin: calificación final, conformidad, rúbrica firmada a Drive y aviso al residente
+if (dispatch('registrarCierreRotacion', { token: anaToken, id_rotacion: idRotIntl, calificacion_final: 10 }).ok) {
+  throw new Error('Residente no debe poder ejecutar registrarCierreRotacion');
+}
+const resCierre = dispatch('registrarCierreRotacion', {
+  token: adminToken,
+  id_rotacion: idRotIntl,
+  calificacion_final: 9.6,
+  conformidad_responsable: 'conforme',
+  nota_conformidad: 'Excelente desempeño y entrega documentada para continuidad',
+  estatus_proyecto: 'continuidad_pendiente',
+  pendientes_proyecto: 'Aplicar segunda medición en trimestre siguiente',
+  rubrica_nombre: 'rubrica_firmada_barcelona.pdf',
+  rubrica_mime: 'application/pdf',
+  rubrica_base64: Buffer.from('PDF_RUBRICA_FIRMADA').toString('base64')
+});
+if (!resCierre.ok || resCierre.data.calificacion_final !== 9.6 || !resCierre.data.rubrica_url) {
+  throw new Error('Falló registrarCierreRotacion: ' + JSON.stringify(resCierre));
+}
+const tabPostCierre = dispatch('obtenerTablero', { token: anaToken }).data;
+const rotCerrada = tabPostCierre.rotaciones.find(r => r.id_rotacion === idRotIntl);
+const proyCerrado = tabPostCierre.proyectos_rotacion.find(p => p.id_proyecto === idProy1);
+if (!rotCerrada || Number(rotCerrada.calificacion_final) !== 9.6 || rotCerrada.conformidad_responsable !== 'conforme' || !rotCerrada.rubrica_url) {
+  throw new Error('obtenerTablero no reflejó cierre/calificación/conformidad/rúbrica: ' + JSON.stringify(rotCerrada));
+}
+if (!proyCerrado || proyCerrado.estatus_proyecto !== 'continuidad_pendiente') {
+  throw new Error('Proyecto no actualizó estatus_proyecto a continuidad_pendiente: ' + JSON.stringify(proyCerrado));
+}
+if (!tabPostCierre.avisos.some(a => a.modulo === 'rotaciones' && a.titulo.includes('Cierre y evaluación'))) {
+  throw new Error('Residente no recibió aviso automático del cierre de rotación');
+}
+console.log('✓ 44. Cierre de rotación (calificación, conformidad, rúbrica a Drive, continuidad y aviso) verificado');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (44/44) ---');
