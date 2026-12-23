@@ -74,6 +74,10 @@ const sheetsData = {
   Calificaciones: [
     ['id_calif', 'id_usuario', 'periodo', 'actividad', 'id_referencia', 'puntaje', 'peso'],
     ['EJ-K1', 'EJ-U2', '2026-nov', 'clase', 'EJ-C1', 8.5, 1]
+  ],
+  Config: [
+    ['parametro', 'valor', 'descripcion', 'estado'],
+    ['escala_calificacion', '1 a 10', 'Escala de calificaciones', 'definido']
   ]
 };
 
@@ -1857,4 +1861,48 @@ if (!calEnHoja || Number(calEnHoja[5]) !== 9.5) {
 }
 console.log('✓ 45. Directorio hospitalario dinámico, cédulas oficiales interactivas y sincronización con Expediente y Calificaciones verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (45/45) ---');
+// 46. fecha_oficio editable en guardarRotacion + actualización y restauración de hoja membretada (solo Titular/Adjunto)
+const resFechaOf = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_rotacion: idRotIntl,
+  id_usuario: idAna,
+  tipo: 'internacional',
+  hospital: 'Hospital Clínic de Barcelona',
+  servicio: 'Calidad y Seguridad',
+  estatus_gestion: 'aceptada',
+  fecha_inicio: '2027-07-01',
+  fecha_fin: '2027-08-31',
+  fecha_oficio: '2027-06-25',
+  forzar_conflicto: true
+});
+if (!resFechaOf.ok) throw new Error('Falló actualizar fecha_oficio: ' + resFechaOf.error);
+const rotFechaCheck = dispatch('obtenerTablero', { token: adminToken }).data.rotaciones.find(r => r.id_rotacion === idRotIntl);
+if (!rotFechaCheck || rotFechaCheck.fecha_oficio !== '2027-06-25') {
+  throw new Error('fecha_oficio no se persistió correctamente: ' + JSON.stringify(rotFechaCheck));
+}
+// Residente NO puede cambiar hoja membretada
+if (dispatch('subirMembreteOficio', { token: anaToken, anio_etiqueta: '2027', archivo_base64: Buffer.from('PNG').toString('base64'), archivo_mime: 'image/png', archivo_nombre: 'm2027.png' }).ok) {
+  throw new Error('Residente no debe poder actualizar la hoja membretada');
+}
+// Adjunto/Titular SÍ puede actualizar y restaurar la hoja membretada
+const resMem = dispatch('subirMembreteOficio', {
+  token: adjToken,
+  anio_etiqueta: '2027',
+  archivo_base64: Buffer.from('FAKE_PNG_2027').toString('base64'),
+  archivo_mime: 'image/png',
+  archivo_nombre: 'hoja_membretada_2027.png'
+});
+if (!resMem.ok || !resMem.data.url || !resMem.data.url.includes('lh3.googleusercontent.com/d/') || resMem.data.anio !== '2027') {
+  throw new Error('Falló subirMembreteOficio: ' + JSON.stringify(resMem));
+}
+const tabConMem = dispatch('obtenerTablero', { token: adminToken }).data;
+if (!tabConMem.membrete_oficio || tabConMem.membrete_oficio.url !== resMem.data.url || tabConMem.membrete_oficio.anio !== '2027') {
+  throw new Error('obtenerTablero no expuso membrete_oficio actualizado: ' + JSON.stringify(tabConMem.membrete_oficio));
+}
+const resMemReset = dispatch('subirMembreteOficio', { token: adminToken, restaurar_default: true });
+if (!resMemReset.ok || resMemReset.data.url !== '') {
+  throw new Error('Falló restaurar hoja membretada por defecto: ' + JSON.stringify(resMemReset));
+}
+console.log('✓ 46. fecha_oficio editable y actualización/restauración de hoja membretada (Titular/Adjunto) verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (46/46) ---');

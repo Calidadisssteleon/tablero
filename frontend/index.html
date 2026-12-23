@@ -5174,7 +5174,8 @@ function obtenerRotacionesFront(){
       adscrito_puesto:String(r.adscrito_puesto||'').trim(),
       evaluacion_json:String(r.evaluacion_json||'').trim(),
       calif_cedula1:(r.calif_cedula1!==undefined&&r.calif_cedula1!==null&&r.calif_cedula1!=='')?r.calif_cedula1:'',
-      calif_cedula2:(r.calif_cedula2!==undefined&&r.calif_cedula2!==null&&r.calif_cedula2!=='')?r.calif_cedula2:''
+      calif_cedula2:(r.calif_cedula2!==undefined&&r.calif_cedula2!==null&&r.calif_cedula2!=='')?r.calif_cedula2:'',
+      fecha_oficio:String(r.fecha_oficio||'').slice(0,10)
     };
   }).filter(r=>r.estatus!=='cancelada')
     .sort((a,b)=>(a.fecha_inicio<b.fecha_inicio?-1:a.fecha_inicio>b.fecha_inicio?1:a.id_rotacion.localeCompare(b.id_rotacion)));
@@ -5408,11 +5409,55 @@ function fFechaLargaOficio(iso){
   return `${d} de ${mesesL[Number(m)-1]} del ${y}`;
 }
 
+function obtenerMembreteUrlFront(){
+  const m=D&&D.membrete_oficio;
+  if(m&&m.url) return{url:m.url,anio:m.anio||'2026',custom:true};
+  const baseUrl=new URL('./',window.location.href).href;
+  return{url:baseUrl+'assets/hoja-membretada-issste-2026.png',anio:'2026',custom:false};
+}
+
+function openMembreteMd(){
+  if(!isAdmin()){toast('Solo Titular y Adjuntos pueden actualizar la hoja membretada.',false);return}
+  const cur=obtenerMembreteUrlFront();
+  openMd(`<div class="md-top"><h3>Hoja Membretada de Oficios</h3><button class="md-close" id="closeMd">✕</button></div>
+    <p class="md-sub">Actualiza la imagen de fondo de los oficios institucionales cada año (o cuando cambie la identidad gráfica). Se guarda en Google Drive y aplica de inmediato a todos los oficios.</p>
+    <div class="card" style="padding:10px;background:var(--chip);margin-bottom:12px;text-align:center">
+      <div style="font-size:11.5px;font-weight:700;color:var(--mut);margin-bottom:6px">Membrete activo actual: <b>${esc(cur.anio)}</b> ${cur.custom?'(Personalizado en Drive)':'(Plantilla base 2026)'}</div>
+      <img src="${esc(cur.url)}" alt="Vista previa hoja membretada" style="max-height:240px;max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff">
+    </div>
+    <form id="formMembrete">
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px">
+        <div class="fld"><label>Año / Etiqueta <span class="req-star">*</span></label>
+          <input id="memAnio" value="${esc(String(new Date().getFullYear()))}" placeholder="Ej. 2027" required>
+        </div>
+        <div class="fld"><label>Nueva hoja membretada (PNG o JPG tamaño carta) <span class="req-star">*</span></label>
+          <input id="memFile" type="file" accept="image/png,image/jpeg,image/webp" required>
+        </div>
+      </div>
+      <small style="display:block;color:var(--mut);font-size:11.5px;margin-top:6px">Sugerencia: si tienes el membrete en PDF, expórtalo o guarda una captura limpia de la página completa en PNG/JPG antes de subirlo.</small>
+      <div class="md-actions" style="margin-top:14px">
+        <button type="submit" class="btn btn-nv" id="btnSaveMem">Guardar nueva hoja membretada</button>
+        ${cur.custom?`<button type="button" class="btn btn-gh" id="btnResetMem">Restaurar plantilla 2026</button>`:''}
+        <button type="button" class="btn btn-gh" id="closeMd">Cerrar</button>
+      </div>
+    </form>`);
+  const btnRes=$('btnResetMem');
+  if(btnRes) btnRes.onclick=async()=>{
+    if(!confirm('¿Restaurar la hoja membretada oficial ISSSTE 2026 por defecto?')) return;
+    btnRes.disabled=true;
+    try{
+      const r=await api('subirMembreteOficio',{restaurar_default:true});
+      toast((r&&r.mensaje)||'Plantilla restaurada.',true);
+      closeMd();
+      await loadDash(true);
+    }catch(err){toast(err.message,false)}finally{btnRes.disabled=false}
+  };
+}
+
 function imprimirOficioMembretado(titulo,htmlBody){
   const w=window.open('','_blank','width=880,height=780');
   if(!w){toast('Permite ventanas emergentes para imprimir el oficio.',false);return}
-  const baseUrl=new URL('./',window.location.href).href;
-  const imgUrl=baseUrl+'assets/hoja-membretada-issste-2026.png';
+  const mem=obtenerMembreteUrlFront();
   w.document.open();
   w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
   <style>
@@ -5422,30 +5467,33 @@ function imprimirOficioMembretado(titulo,htmlBody){
     .no-print{position:sticky;top:0;z-index:10;background:#1B396A;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
     .no-print button{padding:7px 14px;background:#E8C060;color:#111827;border:0;border-radius:6px;cursor:pointer;font-weight:800}
     .sheet{
-      width:21.59cm;min-height:27.94cm;margin:16px auto;background:#fff url('${imgUrl}') no-repeat center top;
+      width:21.59cm;min-height:27.94cm;margin:16px auto;background:#fff url('${mem.url}') no-repeat center top;
       background-size:21.59cm 27.94cm;-webkit-print-color-adjust:exact;print-color-adjust:exact;
-      padding:3.55cm 2.35cm 3.1cm 2.35cm;box-shadow:0 8px 28px rgba(0,0,0,.18);position:relative;
+      padding:3.95cm 2.35cm 3.1cm 2.35cm;box-shadow:0 8px 28px rgba(0,0,0,.18);position:relative;
       display:flex;flex-direction:column;justify-content:space-between;
     }
-    .of-hdr{text-align:right;font-size:12.5px;line-height:1.42;margin-bottom:22px}
+    .of-hdr{text-align:right;font-size:12px;line-height:1.4;margin-bottom:18px}
     .of-hdr .up{font-weight:700;letter-spacing:.02em}
-    .of-dest{font-size:13px;line-height:1.4;margin-bottom:18px}
-    .of-dest .pres{margin-top:8px;letter-spacing:.04em}
-    .of-body{font-size:13px;line-height:1.58;text-align:justify}
-    .of-body p{margin:0 0 12px}
-    .of-box{border:1px solid #CBD5E1;border-left:3.5px solid #9F2241;background:rgba(248,250,252,.92);padding:9px 13px;margin:12px 0;font-size:12px;line-height:1.48}
-    .of-box ol{margin:5px 0 0;padding-left:18px}
-    .of-firma{margin-top:26px}
-    .of-firma .at{font-size:12.5px;letter-spacing:.04em;margin-bottom:46px}
-    .of-firma .nom{text-align:center;font-size:13px;line-height:1.48}
-    .of-ccp{margin-top:26px;font-size:10.5px;color:#374151}
+    .of-dest{font-size:12.5px;line-height:1.38;margin-bottom:14px}
+    .of-dest .pres{margin-top:6px;letter-spacing:.04em}
+    .of-body{font-size:12.5px;line-height:1.5;text-align:justify}
+    .of-body p{margin:0 0 10px}
+    table.of-table{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:12px;background:rgba(255,255,255,.94)}
+    table.of-table th,table.of-table td{border:1px solid #CBD5E1;padding:5px 9px;text-align:left;vertical-align:top}
+    table.of-table th{background:#F1F5F9;color:#1B396A;width:30%;font-weight:700}
+    .of-box{border:1px solid #CBD5E1;border-left:3.5px solid #9F2241;background:rgba(248,250,252,.94);padding:8px 12px;margin:10px 0;font-size:12px;line-height:1.45}
+    .of-box ol{margin:4px 0 0;padding-left:18px}
+    .of-firma{margin-top:18px}
+    .of-firma .at{font-size:12px;letter-spacing:.04em;margin-bottom:40px}
+    .of-firma .nom{text-align:center;font-size:12.5px;line-height:1.42}
+    .of-ccp{margin-top:18px;font-size:10.5px;color:#374151}
     @media print{
       body{background:#fff}
       .no-print{display:none!important}
       .sheet{margin:0;box-shadow:none;width:21.59cm;height:27.94cm}
     }
   </style></head><body>
-  <div class="no-print"><span>Hoja Membretada Oficial ISSSTE 2026 (Año de Margarita Maza)</span><button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
+  <div class="no-print"><span>Hoja Membretada Oficial ISSSTE ${esc(mem.anio)}</span><button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
   <div class="sheet">${htmlBody}</div>
   </body></html>`);
   w.document.close();
@@ -5501,16 +5549,32 @@ function generarHtmlOficioRotacion(rot){
   const dirHit=buscarResponsableDirectorio(rot);
   const destNombre=rot.adscrito||(dirHit&&dirHit.nombre_completo)||'Jefe / Responsable del Servicio';
   const destPuesto=rot.adscrito_puesto||(dirHit&&dirHit.puesto)||('Responsable del Servicio de '+rot.servicio);
-  const anio=(rot.fecha_inicio||hoyISO()).slice(0,4);
+  const fechaOf=rot.fecha_oficio||hoyISO();
+  const anio=(fechaOf||rot.fecha_inicio||hoyISO()).slice(0,4);
   const folioOf=(rot.folio_oficio&&rot.folio_oficio.includes('/'))?rot.folio_oficio:`HRL/D/DC/${String(rot.folio_oficio||rot.id_rotacion).replace(/[^0-9]/g,'').slice(-3)||'001'}/${anio}`;
   const ccp=obtenerCoordEnsenanzaDir();
+
+  // Detectar periodos vacacionales oficiales o permisos aprobados del residente dentro de las fechas de la rotación
+  const vacsSolap=obtenerVacacionesFront().filter(v=>v._uid===rot._uid&&v.fecha_inicio<=rot.fecha_fin&&v.fecha_fin>=rot.fecha_inicio);
+  const ausSolap=(D.ausencias_programadas||[]).filter(s=>s.id_usuario===rot._uid&&s.estatus==='aprobada'&&s.fecha_inicio<=rot.fecha_fin&&s.fecha_fin>=rot.fecha_inicio);
+  const obsPartes=[];
+  if(vacsSolap.length){
+    obsPartes.push('El residente cuenta con periodo vacacional oficial programado durante esta rotación ('+vacsSolap.map(v=>`Periodo ${v.periodo}: del ${fFechaLargaOficio(v.fecha_inicio)} al ${fFechaLargaOficio(v.fecha_fin)}`).join('; ')+'), para su amable consideración y planeación de actividades.');
+  }
+  if(ausSolap.length){
+    obsPartes.push('Permiso / ausencia autorizada: '+ausSolap.map(s=>`${s.tipo} (del ${fFechaLargaOficio(s.fecha_inicio)} al ${fFechaLargaOficio(s.fecha_fin)})`).join('; ')+'.');
+  }
+  const obsCustom=String(rot.observaciones||'').trim();
+  if(obsCustom&&!/^Programa Operativo Oficial/i.test(obsCustom)){
+    obsPartes.push(obsCustom);
+  }
 
   return `<div>
     <div class="of-hdr">
       <div class="up">HOSPITAL REGIONAL LEÓN</div>
       <div class="up">COORDINACIÓN DE CALIDAD</div>
       <div class="up">OFICIO No. ${esc(folioOf)}</div>
-      <div>León, Guanajuato., a ${esc(fFechaLargaOficio(hoyISO()))}</div>
+      <div>León, Guanajuato., a ${esc(fFechaLargaOficio(fechaOf))}</div>
       <div class="up">ASUNTO: Presentación Residentes</div>
     </div>
     <div class="of-dest">
@@ -5519,16 +5583,22 @@ function generarHtmlOficioRotacion(rot){
       <div class="pres">PRESENTE</div>
     </div>
     <div class="of-body">
-      <p>Por este medio me permito informar a usted que el(la) <b>${esc(rot.residente)}</b> (${esc(rot.grado)}), médico de la <b>Residencia en Calidad de la Atención Clínica</b>, ha sido asignado(a) al servicio de <b>${esc(rot.servicio)}</b>, a partir del <b>${esc(fFechaLargaOficio(rot.fecha_inicio))}</b> al <b>${esc(fFechaLargaOficio(rot.fecha_fin))}</b>. Por lo que le solicito le sean designadas las actividades correspondientes a las necesidades del servicio que está a su digno cargo.</p>
+      <p>Por este medio me permito informar a usted que el(la) médico residente que se indica a continuación ha sido asignado(a) para realizar su rotación de la <b>Especialidad en Calidad de la Atención Clínica</b> en el servicio a su digno cargo, conforme al Programa Operativo del ciclo <b>${esc(rot.ciclo)}</b>, por lo que le solicito le sean designadas las actividades correspondientes a las necesidades del área:</p>
+      <table class="of-table">
+        <tr><th>Residente</th><td><b>${esc(rot.residente)}</b> (${esc(rot.grado)})</td></tr>
+        <tr><th>Servicio / Área</th><td>${esc(rot.servicio)}</td></tr>
+        <tr><th>Sede</th><td>${esc(rot.hospital)}</td></tr>
+        <tr><th>Periodicidad</th><td>Del <b>${esc(fFechaLargaOficio(rot.fecha_inicio))}</b> al <b>${esc(fFechaLargaOficio(rot.fecha_fin))}</b></td></tr>
+        <tr><th>Responsable del servicio</th><td>${esc(destNombre)}</td></tr>
+      </table>
       <div class="of-box">
-        <b>Compromisos troncales durante la rotación (Ciclo ${esc(rot.ciclo)}):</b>
+        <b>Compromisos durante la rotación:</b>
         <ol>
           <li>Definir durante la <b>primera semana</b> el proyecto de mejora o seguimiento del servicio (nuevo o de continuidad).</li>
-          <li>Integrar avances y evidencias en la carpeta institucional de Google Drive asignada al proyecto.</li>
           <li>Al concluir la rotación, recabar la <b>Cédula de Supervisión y Evaluación</b> firmada y la conformidad del estado del proyecto para continuidad.</li>
         </ol>
       </div>
-      ${rot.observaciones?`<p><b>Observaciones:</b> ${esc(rot.observaciones)}</p>`:''}
+      ${obsPartes.length?`<p><b>Observaciones:</b> ${esc(obsPartes.join(' '))}</p>`:''}
       <p>Sin otro particular y en espera de contar con su valioso apoyo quedo de Ud.</p>
     </div>
     <div class="of-firma">
@@ -5547,7 +5617,8 @@ function generarHtmlSolicitudSede(rot){
   const esIntl=rot.tipo==='internacional';
   const prof=(D.usuarios||[]).find(u=>u.rol==='titular');
   const nomProf=prof?prof.nombre:'Dra. María de la Luz Lozano Sánchez';
-  const anio=(rot.fecha_inicio||hoyISO()).slice(0,4);
+  const fechaOf=rot.fecha_oficio||hoyISO();
+  const anio=(fechaOf||rot.fecha_inicio||hoyISO()).slice(0,4);
   const folioOf=(rot.folio_oficio&&rot.folio_oficio.includes('/'))?rot.folio_oficio:`HRL/D/DC/${String(rot.folio_oficio||rot.id_rotacion).replace(/[^0-9]/g,'').slice(-3)||'001'}/${anio}`;
   const ccp=obtenerCoordEnsenanzaDir();
 
@@ -5556,7 +5627,7 @@ function generarHtmlSolicitudSede(rot){
       <div class="up">HOSPITAL REGIONAL LEÓN</div>
       <div class="up">COORDINACIÓN DE CALIDAD</div>
       <div class="up">OFICIO No. ${esc(folioOf)}</div>
-      <div>León, Guanajuato., a ${esc(fFechaLargaOficio(hoyISO()))}</div>
+      <div>León, Guanajuato., a ${esc(fFechaLargaOficio(fechaOf))}</div>
       <div class="up">ASUNTO: Solicitud de Rotación ${esIntl?'Internacional':'Externa'}</div>
     </div>
     <div class="of-dest">
@@ -6157,8 +6228,13 @@ function openRotacionMd(rot=null,prefill={}){
           <input id="rAdscritoPuesto" value="${esc(e?e.adscrito_puesto:'')}" placeholder="Ej. Coordinador de Mantenimiento">
         </div>
       </div>
-      <div class="fld"><label>Folio de oficio (opcional, ej. HRL/D/DC/058/2026)</label>
-        <input id="rFolio" value="${esc(e?e.folio_oficio:'')}" placeholder="Ej. HRL/D/DC/058/2026">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld"><label>Folio de oficio (opcional, ej. HRL/D/DC/058/2026)</label>
+          <input id="rFolio" value="${esc(e?e.folio_oficio:'')}" placeholder="Ej. HRL/D/DC/058/2026">
+        </div>
+        <div class="fld"><label>Fecha del oficio (opcional; vacío = hoy)</label>
+          <input id="rFechaOficio" type="date" value="${esc(e?e.fecha_oficio:'')}">
+        </div>
       </div>
       <div id="rFueraSedeWrap" style="${(tipoCur==='externa'||tipoCur==='internacional')?'':'display:none'}">
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
@@ -6363,7 +6439,8 @@ function vRotaciones(){
       <span class="pill ok">${totalIntraCiclo} en sede</span>
       <span class="pill g">${totalExtCiclo} ext.${totalIntlCiclo?' · '+totalIntlCiclo+' intl.':''}</span>
       <span class="pill b">${totalConProy}/${rotsCiclo.length} proyectos</span>
-      ${admin?`<button type="button" class="btn btn-gh btn-sm" id="btnSyncRotPO" title="Sincronizar catálogo y 38 rotaciones oficiales 2026–2027">${IC.refresh} Sincronizar Oficial</button>
+      ${admin?`<button type="button" class="btn btn-gh btn-sm" data-act="openMembrete" title="Actualizar hoja membretada institucional para oficios">🖼️ Membrete Oficio</button>
+      <button type="button" class="btn btn-gh btn-sm" id="btnSyncRotPO" title="Sincronizar catálogo y 38 rotaciones oficiales 2026–2027">${IC.refresh} Sincronizar Oficial</button>
       <button type="button" class="btn btn-nv btn-sm" id="btnAddRot">+ Nueva rotación</button>`:''}
     </div>
   </div>`;
@@ -7949,6 +8026,9 @@ document.addEventListener('click',async e=>{
   if(act==='openSegRot'){
     openSeguimientoRotacionMd(id,ab.dataset.tab||'resumen');
   }
+  if(act==='openMembrete'){
+    openMembreteMd();
+  }
   if(act==='printOficioRot'){
     const rObj=obtenerRotacionesFront().find(x=>x.id_rotacion===id);
     if(rObj) imprimirOficioMembretado('Oficio de Rotación · '+rObj.residente,generarHtmlOficioRotacion(rObj));
@@ -8240,6 +8320,7 @@ document.addEventListener('submit',async e=>{
         adscrito:$('rAdscrito').value.trim(),
         adscrito_puesto:$('rAdscritoPuesto')?$('rAdscritoPuesto').value.trim():'',
         folio_oficio:$('rFolio')?$('rFolio').value.trim():'',
+        fecha_oficio:$('rFechaOficio')?$('rFechaOficio').value:'',
         estatus_gestion:fuera?($('rEstGestion')?$('rEstGestion').value:'solicitada'):'no_aplica',
         fecha_solicitud_sede:fuera&&$('rFechaSol')?$('rFechaSol').value:'',
         pais_ciudad:fuera&&$('rPaisCiudad')?$('rPaisCiudad').value.trim():'',
@@ -8251,6 +8332,24 @@ document.addEventListener('submit',async e=>{
         enviar_correo:Boolean($('rEnviarCorreo')&&$('rEnviarCorreo').checked)
       });
       toast((r&&r.mensaje)||'Rotación guardada.',true);
+      closeMd();
+      await loadDash(true);
+    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+  }
+  if(e.target.id==='formMembrete'){
+    e.preventDefault();const btn=$('btnSaveMem');btn.disabled=true;
+    try{
+      const fi=$('memFile');
+      const file=fi&&fi.files&&fi.files[0]?fi.files[0]:null;
+      if(!file) throw new Error('Selecciona una imagen (PNG o JPG) de la hoja membretada');
+      const fData=await leerArchivoBase64(file);
+      const r=await api('subirMembreteOficio',{
+        anio_etiqueta:$('memAnio')?$('memAnio').value.trim():String(new Date().getFullYear()),
+        archivo_base64:fData.base64,
+        archivo_mime:fData.mime,
+        archivo_nombre:fData.nombre
+      });
+      toast((r&&r.mensaje)||'Hoja membretada actualizada.',true);
       closeMd();
       await loadDash(true);
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}

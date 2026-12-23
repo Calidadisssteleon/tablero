@@ -138,6 +138,7 @@ function doPost(e) {
       subirEvidenciaRotacion,
       eliminarEvidenciaRotacion,
       registrarCierreRotacion,
+      subirMembreteOficio,
       actualizarGuardia,
       subirPresentacion,
       agregarDocumentoExpediente,
@@ -1720,6 +1721,7 @@ function obtenerTablero(d) {
     proyectos_rotacion: obtenerProyectosRotacionEfectivos(mapaUsuarios),
     evidencias_rotacion: obtenerEvidenciasRotacionEfectivas(mapaUsuarios),
     directorio_hospital: obtenerDirectorioHospital(),
+    membrete_oficio: obtenerMembreteOficio(),
     vacaciones_oficiales: vacacionesEfectivas,
     ausencias_programadas: ausenciasProgramadas,
     pendientes: pendientes,
@@ -2301,7 +2303,7 @@ const COLUMNAS_EXTRA_ROTACIONES = [
   'pais_ciudad', 'estatus_gestion', 'fecha_solicitud_sede', 'folio_oficio',
   'requisitos_sede', 'drive_folder_id', 'drive_folder_url',
   'conformidad_responsable', 'nota_conformidad', 'rubrica_url', 'rubrica_drive_id', 'fecha_cierre',
-  'adscrito_puesto', 'evaluacion_json', 'calif_cedula1', 'calif_cedula2'
+  'adscrito_puesto', 'evaluacion_json', 'calif_cedula1', 'calif_cedula2', 'fecha_oficio'
 ];
 const COLUMNAS_EXTRA_ROTACIONES_CAT = ['id_servicio', 'servicio', 'tipo', 'sede', 'duracion_meses', 'adscrito', 'formato_url', 'requisitos'];
 const COLUMNAS_EXTRA_PROYECTOS = [
@@ -2570,7 +2572,8 @@ function obtenerRotacionesEfectivas(usuarios) {
       adscrito_puesto: String(r.adscrito_puesto || '').trim(),
       evaluacion_json: String(r.evaluacion_json || '').trim(),
       calif_cedula1: (r.calif_cedula1 !== undefined && r.calif_cedula1 !== '') ? r.calif_cedula1 : '',
-      calif_cedula2: (r.calif_cedula2 !== undefined && r.calif_cedula2 !== '') ? r.calif_cedula2 : ''
+      calif_cedula2: (r.calif_cedula2 !== undefined && r.calif_cedula2 !== '') ? r.calif_cedula2 : '',
+      fecha_oficio: normalizarFechaISO(r.fecha_oficio)
     };
   }).filter(r => r.estatus !== 'cancelada')
     .sort((a, b) => {
@@ -2891,6 +2894,7 @@ function guardarRotacion(d) {
     const confRespVal = String(d.conformidad_responsable !== undefined ? d.conformidad_responsable : (existing ? (existing.conformidad_responsable || 'pendiente') : 'pendiente')).trim().toLowerCase();
     const notaConfVal = String(d.nota_conformidad !== undefined ? d.nota_conformidad : (existing ? (existing.nota_conformidad || '') : '')).trim();
     const adscritoPuestoVal = String(d.adscrito_puesto !== undefined ? d.adscrito_puesto : (existing ? (existing.adscrito_puesto || '') : '')).trim();
+    const fechaOficioVal = normalizarFechaISO(d.fecha_oficio !== undefined ? d.fecha_oficio : (existing ? existing.fecha_oficio : ''));
     const estGestAnterior = existing ? normalizarEstatusGestion(existing.estatus_gestion, existing.tipo) : '';
 
     let idRot;
@@ -2917,6 +2921,7 @@ function guardarRotacion(d) {
         estatus_gestion: estGest,
         fecha_solicitud_sede: fechaSolSedeVal,
         folio_oficio: folioVal,
+        fecha_oficio: fechaOficioVal,
         requisitos_sede: reqSedeVal,
         conformidad_responsable: confRespVal,
         nota_conformidad: notaConfVal
@@ -2945,6 +2950,7 @@ function guardarRotacion(d) {
         estatus_gestion: estGest,
         fecha_solicitud_sede: fechaSolSedeVal,
         folio_oficio: folioVal,
+        fecha_oficio: fechaOficioVal,
         requisitos_sede: reqSedeVal,
         drive_folder_id: '',
         drive_folder_url: '',
@@ -3736,6 +3742,97 @@ function registrarCierreRotacion(d) {
       rubrica_url: rubUrl,
       fecha_cierre: hoy,
       mensaje: 'Cierre, evaluación oficial y sincronización con Expediente y Calificaciones guardados correctamente.'
+    };
+  });
+}
+
+function guardarConfigParametro(param, valor, descripcion) {
+  const hCfg = hoja('Config');
+  if (!hCfg) return;
+  const rows = filas('Config');
+  const ex = rows.find(r => String(r.parametro || '').trim() === param);
+  if (ex) {
+    actualizar('Config', ex._fila, {
+      valor: valor,
+      descripcion: descripcion || ex.descripcion || '',
+      estado: 'definido'
+    });
+  } else {
+    agregarFilaPorEncabezado('Config', ['parametro', 'valor', 'descripcion', 'estado'], {
+      parametro: param,
+      valor: valor,
+      descripcion: descripcion || '',
+      estado: 'definido'
+    });
+  }
+}
+
+function obtenerMembreteOficio() {
+  try {
+    const hCfg = hoja('Config');
+    if (!hCfg) return { url: '', drive_id: '', anio: '2026' };
+    const rows = filas('Config');
+    const getP = p => {
+      const r = rows.find(x => String(x.parametro || '').trim() === p);
+      return r ? String(r.valor || '').trim() : '';
+    };
+    const driveId = getP('membrete_oficio_drive_id');
+    const url = getP('membrete_oficio_url') || (driveId ? 'https://lh3.googleusercontent.com/d/' + driveId + '=w1600' : '');
+    const anio = getP('membrete_oficio_anio') || '2026';
+    return { url: url, drive_id: driveId, anio: anio };
+  } catch (e) {
+    return { url: '', drive_id: '', anio: '2026' };
+  }
+}
+
+function subirMembreteOficio(d) {
+  const a = admin(d.token);
+  return conBloqueo(() => {
+    if (d.restaurar_default === true) {
+      guardarConfigParametro('membrete_oficio_drive_id', '', 'ID de Drive de la hoja membretada institucional de oficios');
+      guardarConfigParametro('membrete_oficio_url', '', 'URL directa de la hoja membretada institucional de oficios');
+      guardarConfigParametro('membrete_oficio_anio', '2026', 'Etiqueta/año de la hoja membretada vigente');
+      return {
+        url: '',
+        drive_id: '',
+        anio: '2026',
+        mensaje: 'Hoja membretada restaurada al formato oficial ISSSTE 2026 por defecto.'
+      };
+    }
+    if (!d.archivo_base64) throw new Error('Selecciona una imagen (PNG o JPG) de la nueva hoja membretada');
+    if (typeof DriveApp === 'undefined') {
+      throw new Error('DriveApp no está disponible en este entorno.');
+    }
+    const partes = String(d.archivo_base64).split(',');
+    const b64 = partes.length > 1 ? partes[1] : partes[0];
+    const mimeMatch = partes.length > 1 ? partes[0].match(/data:([^;]+);/) : null;
+    const mime = d.archivo_mime || (mimeMatch ? mimeMatch[1] : 'image/png');
+    if (!/^image\//i.test(mime)) {
+      throw new Error('Sube la hoja membretada en formato de imagen (PNG, JPG o WebP) para usarla como fondo de impresión.');
+    }
+    const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ROTACIONES);
+    const carpetaTpl = obtenerOCrearCarpetaDrive(raiz, 'Plantillas Institucionales');
+    const anioLbl = String(d.anio_etiqueta || new Date().getFullYear()).trim().slice(0, 40);
+    const nombreLimpio = ('Hoja_Membretada_' + anioLbl + '_' + String(d.archivo_nombre || 'membrete.png')).replace(/[\\/:*?"<>|]/g, '_');
+    const bytes = Utilities.base64Decode(b64);
+    const blob = Utilities.newBlob(bytes, mime, nombreLimpio);
+    const archivo = carpetaTpl.createFile(blob);
+    try {
+      if (typeof archivo.setSharing === 'function') {
+        archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      }
+    } catch (e) {}
+    const fileId = archivo.getId();
+    const imgUrl = 'https://lh3.googleusercontent.com/d/' + fileId + '=w1600';
+    guardarConfigParametro('membrete_oficio_drive_id', fileId, 'ID de Drive de la hoja membretada institucional de oficios');
+    guardarConfigParametro('membrete_oficio_url', imgUrl, 'URL directa de la hoja membretada institucional de oficios');
+    guardarConfigParametro('membrete_oficio_anio', anioLbl, 'Etiqueta/año de la hoja membretada vigente');
+    return {
+      url: imgUrl,
+      drive_id: fileId,
+      anio: anioLbl,
+      actualizado_por: a.nombre,
+      mensaje: 'Hoja membretada (' + anioLbl + ') actualizada correctamente para todos los oficios.'
     };
   });
 }
