@@ -1937,4 +1937,33 @@ if (!tabEvRes.avisos.some(a => a.modulo === 'rotaciones' && a.prioridad === 'urg
 }
 console.log('✓ 47. Evaluación 360° de la rotación por el residente, permisos y alerta de sede a coordinación verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (47/47) ---');
+// 48. Cierre de rotación sin proyecto previo: debe guardar pendientes_proyecto creando registro vinculado en Proyectos
+const resRotSinProy = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_usuario: idAna,
+  tipo: 'intrahospitalaria',
+  hospital: 'HR/HAE León',
+  servicio: 'Farmacia',
+  fecha_inicio: '2027-11-01',
+  fecha_fin: '2027-12-31'
+});
+if (!resRotSinProy.ok) throw new Error('Falló crear rotación sin proyecto: ' + resRotSinProy.error);
+const idRotSinP = resRotSinProy.data.id_rotacion;
+const resCierreSinP = dispatch('registrarCierreRotacion', {
+  token: adminToken,
+  id_rotacion: idRotSinP,
+  calificacion_final: 9.8,
+  conformidad_responsable: 'conforme',
+  estatus_proyecto: 'continuidad_pendiente',
+  nota_conformidad: 'Buen trabajo',
+  pendientes_proyecto: 'Completar indicador de abasto en siguiente bimestre'
+});
+if (!resCierreSinP.ok) throw new Error('Falló cerrar rotación sin proyecto previo: ' + resCierreSinP.error);
+const tabSinP = dispatch('obtenerTablero', { token: adminToken }).data;
+const proyAuto = tabSinP.proyectos_rotacion.find(p => p.id_rotacion === idRotSinP);
+if (!proyAuto || proyAuto.pendientes !== 'Completar indicador de abasto en siguiente bimestre' || proyAuto.estatus_proyecto !== 'continuidad_pendiente') {
+  throw new Error('Debió persistir pendientes_proyecto creando registro automático en Proyectos: ' + JSON.stringify(proyAuto));
+}
+console.log('✓ 48. Guardado automático de pendientes_proyecto al cerrar rotación sin proyecto previo verificado');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (48/48) ---');

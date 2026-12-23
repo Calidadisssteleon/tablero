@@ -3715,17 +3715,19 @@ function registrarCierreRotacion(d) {
       }
     }
 
+    const estProyValidos = ['por definir', 'en desarrollo', 'entregado', 'continuidad_pendiente'];
+    const estP = estProyValidos.includes(String(d.estatus_proyecto || '').trim().toLowerCase())
+      ? String(d.estatus_proyecto).trim().toLowerCase()
+      : (proy ? (proy.estatus_proyecto || 'entregado') : 'entregado');
+    const pendTxt = d.pendientes_proyecto !== undefined ? String(d.pendientes_proyecto || '').trim() : '';
+
     if (proy) {
       asegurarColumnasHoja('Proyectos', COLUMNAS_EXTRA_PROYECTOS);
-      const estProyValidos = ['por definir', 'en desarrollo', 'entregado', 'continuidad_pendiente'];
-      const estP = estProyValidos.includes(String(d.estatus_proyecto || '').trim().toLowerCase())
-        ? String(d.estatus_proyecto).trim().toLowerCase()
-        : proy.estatus_proyecto || 'entregado';
       const updProy = {
         estatus_proyecto: estP,
         actualizado_en: hoy
       };
-      if (d.pendientes_proyecto !== undefined) updProy.pendientes = String(d.pendientes_proyecto || '').trim();
+      if (d.pendientes_proyecto !== undefined) updProy.pendientes = pendTxt;
       if (d.avance_pct !== undefined && d.avance_pct !== '' && !isNaN(Number(d.avance_pct))) {
         updProy.avance_pct = Math.max(0, Math.min(100, Math.round(Number(d.avance_pct))));
       } else if (estP === 'entregado') {
@@ -3736,6 +3738,30 @@ function registrarCierreRotacion(d) {
         updProy.drive_folder_url = folderUrl;
       }
       actualizar('Proyectos', proy._fila, updProy);
+    } else if (pendTxt !== '' || d.estatus_proyecto) {
+      asegurarHojaConEncabezados('Proyectos', [
+        'id_proyecto', 'id_usuario', 'id_rotacion', 'tipo', 'titulo',
+        'avance_pct', 'pendientes', 'entregables', 'observaciones'
+      ].concat(COLUMNAS_EXTRA_PROYECTOS));
+      agregarFilaPorEncabezado('Proyectos', {
+        id_proyecto: 'PROY' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+        id_usuario: rot.id_usuario,
+        id_rotacion: rot.id_rotacion,
+        tipo: 'nuevo',
+        titulo: 'Proyecto de rotación · ' + (rot.servicio || rot.id_rotacion),
+        avance_pct: estP === 'entregado' ? 100 : (estP === 'continuidad_pendiente' ? 75 : 50),
+        pendientes: pendTxt,
+        entregables: '',
+        observaciones: notaConf,
+        servicio: String(rot.servicio || '').trim(),
+        hospital: String(rot.hospital || '').trim(),
+        estatus_proyecto: estP,
+        proyecto_padre_id: '',
+        drive_folder_id: folderId,
+        drive_folder_url: folderUrl,
+        fecha_definicion: hoy,
+        actualizado_en: hoy
+      });
     }
 
     if (rot.id_usuario) {
