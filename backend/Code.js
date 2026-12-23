@@ -3626,7 +3626,7 @@ function registrarCierreRotacion(d) {
       });
     }
 
-    const estatusRot = d.marcar_completada === false ? (rot.estatus || 'en curso') : 'completada';
+    const estatusRot = d.marcar_completada === false ? (rot.estatus || 'en curso') : 'concluida';
     actualizar('Rotaciones', rot._fila, {
       calificacion_final: calVal,
       conformidad_responsable: conformidad,
@@ -3643,19 +3643,31 @@ function registrarCierreRotacion(d) {
     });
 
     // Sincronización automática con Expediente (Evaluaciones_trimestrales) y Calificaciones Generales
+    // Respetando las listas de validación estricta de Google Sheets:
+    //  - Evaluaciones_trimestrales.periodo: junio | septiembre | noviembre | febrero
+    //  - Evaluaciones_trimestrales.grado: R1 | R2 | R3
+    //  - Calificaciones.actividad: clase | tarea | evaluación | rotación | guardia | tesis
     if (calVal !== '' && rot.id_usuario) {
+      const refFecha = normalizarFechaISO(rot.fecha_fin) || hoy;
+      const mesNum = Number(refFecha.slice(5, 7)) || 11;
+      const periodoTrimValido = (mesNum >= 3 && mesNum <= 6) ? 'junio'
+        : (mesNum >= 7 && mesNum <= 9) ? 'septiembre'
+        : (mesNum >= 10 && mesNum <= 11) ? 'noviembre'
+        : 'febrero';
+      const uRot = filas('Usuarios').find(x => x.id_usuario === rot.id_usuario);
+      const gradoValido = [rot.grado, uRot && uRot.grado, uRot && uRot.rol].find(g => ['R1', 'R2', 'R3'].includes(String(g || '').trim())) || '';
+
       const idEvalRot = 'EVROT-' + rot.id_rotacion;
-      const periodoRot = 'Rotación · ' + (rot.servicio || rot.id_rotacion) + (rot.ciclo ? ' (' + rot.ciclo + ')' : '');
-      const temasRot = 'Cédula oficial de rotación (' + (rot.hospital || 'Sede') + ')' +
+      const temasRot = 'Rotación: ' + (rot.servicio || rot.id_rotacion) + ' (' + (rot.hospital || 'Sede') + ')' +
         (calC1 !== '' ? ' · Supervisión: ' + calC1 : '') +
         (calC2 !== '' ? ' · Desempeño: ' + calC2 : '');
       const hEvTrim = hoja('Evaluaciones_trimestrales');
-      if (hEvTrim) {
+      if (hEvTrim && gradoValido) {
         const evExist = filas('Evaluaciones_trimestrales').find(x => x.id_eval === idEvalRot);
         if (evExist) {
           actualizar('Evaluaciones_trimestrales', evExist._fila, {
-            periodo: periodoRot,
-            grado: rot.grado || '',
+            periodo: periodoTrimValido,
+            grado: gradoValido,
             temas: temasRot,
             fecha_aplicacion: hoy,
             id_usuario: rot.id_usuario,
@@ -3664,8 +3676,8 @@ function registrarCierreRotacion(d) {
         } else {
           agregarFilaPorEncabezado('Evaluaciones_trimestrales', ['id_eval', 'periodo', 'grado', 'temas', 'fecha_aplicacion', 'id_usuario', 'resultado'], {
             id_eval: idEvalRot,
-            periodo: periodoRot,
-            grado: rot.grado || '',
+            periodo: periodoTrimValido,
+            grado: gradoValido,
             temas: temasRot,
             fecha_aplicacion: hoy,
             id_usuario: rot.id_usuario,
@@ -3676,12 +3688,15 @@ function registrarCierreRotacion(d) {
 
       const hCalif = hoja('Calificaciones');
       if (hCalif) {
-        const calExist = filas('Calificaciones').find(x => String(x.actividad || '').toLowerCase() === 'rotacion' && x.id_referencia === rot.id_rotacion);
+        const calExist = filas('Calificaciones').find(x =>
+          ['rotación', 'rotacion'].includes(String(x.actividad || '').trim().toLowerCase()) &&
+          x.id_referencia === rot.id_rotacion
+        );
         if (calExist) {
           actualizar('Calificaciones', calExist._fila, {
             id_usuario: rot.id_usuario,
             periodo: rot.ciclo || calcularCicloResidencia(normalizarFechaISO(rot.fecha_inicio)),
-            actividad: 'rotacion',
+            actividad: 'rotación',
             id_referencia: rot.id_rotacion,
             puntaje: calVal,
             peso: 1
@@ -3691,7 +3706,7 @@ function registrarCierreRotacion(d) {
             id_calif: 'KROT-' + rot.id_rotacion,
             id_usuario: rot.id_usuario,
             periodo: rot.ciclo || calcularCicloResidencia(normalizarFechaISO(rot.fecha_inicio)),
-            actividad: 'rotacion',
+            actividad: 'rotación',
             id_referencia: rot.id_rotacion,
             puntaje: calVal,
             peso: 1

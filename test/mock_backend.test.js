@@ -1852,12 +1852,12 @@ if (!resEvalOfic.ok || resEvalOfic.data.calif_cedula1 !== 9.7 || resEvalOfic.dat
 }
 const tabPostEv = dispatch('obtenerTablero', { token: anaToken }).data;
 const evEnExp = (tabPostEv.evaluaciones_trimestrales || []).find(e => e.id === 'EVROT-' + idRotIntl);
-if (!evEnExp || Number(evEnExp.resultado) !== 9.5) {
-  throw new Error('La evaluación de rotación debió sincronizarse en Evaluaciones_trimestrales (Expediente): ' + JSON.stringify(tabPostEv.evaluaciones_trimestrales));
+if (!evEnExp || Number(evEnExp.resultado) !== 9.5 || !['junio', 'septiembre', 'noviembre', 'febrero'].includes(evEnExp.periodo)) {
+  throw new Error('La evaluación de rotación debió sincronizarse en Evaluaciones_trimestrales con periodo válido: ' + JSON.stringify(tabPostEv.evaluaciones_trimestrales));
 }
-const calEnHoja = sheetsData.Calificaciones.slice(1).find(r => r[3] === 'rotacion' && r[4] === idRotIntl);
+const calEnHoja = sheetsData.Calificaciones.slice(1).find(r => r[3] === 'rotación' && r[4] === idRotIntl);
 if (!calEnHoja || Number(calEnHoja[5]) !== 9.5) {
-  throw new Error('La evaluación de rotación debió sincronizarse en la hoja Calificaciones: ' + JSON.stringify(sheetsData.Calificaciones));
+  throw new Error('La evaluación de rotación debió sincronizarse en la hoja Calificaciones con actividad "rotación": ' + JSON.stringify(sheetsData.Calificaciones));
 }
 console.log('✓ 45. Directorio hospitalario dinámico, cédulas oficiales interactivas y sincronización con Expediente y Calificaciones verificados');
 
