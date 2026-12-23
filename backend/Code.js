@@ -23,6 +23,7 @@ const MAX_FALLOS_LOGIN = 5;
 const BLOQUEO_MIN = 15;
 const CARPETA_DRIVE_EXPEDIENTES = 'Expedientes Residencia Calidad ISSSTE';
 const CARPETA_DRIVE_ROTACIONES = 'Rotaciones y Proyectos Calidad ISSSTE';
+const DIRECTORIO_SHEET_ID = '10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc';
 // Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
 // Al pasar a producción, dejar vacío ('') y configurar los destinatarios definitivos.
 const CORREO_PRUEBAS = 'dave90ia@gmail.com';
@@ -1718,6 +1719,7 @@ function obtenerTablero(d) {
     rotaciones_catalogo: obtenerCatalogoRotacionesEfectivo(),
     proyectos_rotacion: obtenerProyectosRotacionEfectivos(mapaUsuarios),
     evidencias_rotacion: obtenerEvidenciasRotacionEfectivas(mapaUsuarios),
+    directorio_hospital: obtenerDirectorioHospital(),
     vacaciones_oficiales: vacacionesEfectivas,
     ausencias_programadas: ausenciasProgramadas,
     pendientes: pendientes,
@@ -2298,7 +2300,8 @@ const COLUMNAS_EXTRA_ROTACIONES = [
   'meses', 'estatus', 'calificacion_final', 'observaciones',
   'pais_ciudad', 'estatus_gestion', 'fecha_solicitud_sede', 'folio_oficio',
   'requisitos_sede', 'drive_folder_id', 'drive_folder_url',
-  'conformidad_responsable', 'nota_conformidad', 'rubrica_url', 'rubrica_drive_id', 'fecha_cierre'
+  'conformidad_responsable', 'nota_conformidad', 'rubrica_url', 'rubrica_drive_id', 'fecha_cierre',
+  'adscrito_puesto', 'evaluacion_json', 'calif_cedula1', 'calif_cedula2'
 ];
 const COLUMNAS_EXTRA_ROTACIONES_CAT = ['id_servicio', 'servicio', 'tipo', 'sede', 'duracion_meses', 'adscrito', 'formato_url', 'requisitos'];
 const COLUMNAS_EXTRA_PROYECTOS = [
@@ -2311,6 +2314,73 @@ const COLUMNAS_EXTRA_ROT_EVID = [
   'id_evidencia', 'id_rotacion', 'id_proyecto', 'id_usuario', 'rubro', 'categoria',
   'titulo', 'descripcion', 'url', 'drive_file_id', 'subido_por', 'fecha', 'estatus_rev', 'comentario_rev'
 ];
+
+function obtenerDirectorioHospital() {
+  const cacheKey = 'dir_hosp_v1';
+  try {
+    const cached = CacheService.getScriptCache().get(cacheKey);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  try {
+    if (typeof SpreadsheetApp === 'undefined' || typeof SpreadsheetApp.openById !== 'function') return [];
+    const ssDir = SpreadsheetApp.openById(DIRECTORIO_SHEET_ID);
+    if (!ssDir) return [];
+    const hHosp = ssDir.getSheetByName('Hospital');
+    if (!hHosp) return [];
+    const vals = hHosp.getDataRange().getValues();
+    if (!vals || vals.length < 2) return [];
+    const out = [];
+    for (let i = 1; i < vals.length; i++) {
+      const r = vals[i];
+      const nombre = String(r[5] || '').trim();
+      const puesto = String(r[3] || '').trim();
+      if (!nombre && !puesto) continue;
+      const titulo = String(r[4] || '').trim();
+      const nombreCompleto = (titulo ? titulo + ' ' : '') + nombre;
+      out.push({
+        area: String(r[0] || '').trim(),
+        sgc: String(r[1] || '').trim(),
+        cargo: String(r[2] || '').trim(),
+        puesto: puesto,
+        titulo: titulo,
+        nombre: nombre,
+        nombre_completo: nombreCompleto.trim(),
+        ext: String(r[6] || '').trim(),
+        correo: String(r[7] || '').trim(),
+        correo_alterno: String(r[8] || '').trim(),
+        telefono: String(r[9] || '').trim(),
+        iniciales: String(r[10] || '').trim()
+      });
+    }
+    try {
+      CacheService.getScriptCache().put(cacheKey, JSON.stringify(out), 900);
+    } catch (e) {}
+    return out;
+  } catch (e) {
+    return [];
+  }
+}
+
+function calcularPromediosEvaluacionRotacion(evObj) {
+  if (!evObj || typeof evObj !== 'object') return { c1: '', c2: '', final: '' };
+  const mapC1 = { A: 10, B: 9, C: 8, D: 7, E: 6 };
+  const mapC2 = { Excl: 10, Bien: 8, Reg: 6, Mal: 5, Susp: 5 };
+  const c1Obj = evObj.cedula1 && typeof evObj.cedula1 === 'object' ? evObj.cedula1 : {};
+  const c2Obj = evObj.cedula2 && typeof evObj.cedula2 === 'object' ? evObj.cedula2 : {};
+  const v1 = Object.keys(c1Obj).map(k => mapC1[c1Obj[k]]).filter(v => typeof v === 'number');
+  const v2 = Object.keys(c2Obj).map(k => mapC2[c2Obj[k]]).filter(v => typeof v === 'number');
+  const avg = arr => arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : '';
+  const p1 = avg(v1);
+  const p2 = avg(v2);
+  let fin = '';
+  if (p1 !== '' && p2 !== '') fin = Math.round(((p1 + p2) / 2) * 10) / 10;
+  else if (p1 !== '') fin = p1;
+  else if (p2 !== '') fin = p2;
+  return { c1: p1, c2: p2, final: fin };
+}
 
 function asegurarHojaConEncabezados(nombreHoja, columnas) {
   let hSheet = hoja(nombreHoja);
@@ -2496,7 +2566,11 @@ function obtenerRotacionesEfectivas(usuarios) {
       nota_conformidad: String(r.nota_conformidad || '').trim(),
       rubrica_url: String(r.rubrica_url || '').trim(),
       rubrica_drive_id: String(r.rubrica_drive_id || '').trim(),
-      fecha_cierre: normalizarFechaISO(r.fecha_cierre)
+      fecha_cierre: normalizarFechaISO(r.fecha_cierre),
+      adscrito_puesto: String(r.adscrito_puesto || '').trim(),
+      evaluacion_json: String(r.evaluacion_json || '').trim(),
+      calif_cedula1: (r.calif_cedula1 !== undefined && r.calif_cedula1 !== '') ? r.calif_cedula1 : '',
+      calif_cedula2: (r.calif_cedula2 !== undefined && r.calif_cedula2 !== '') ? r.calif_cedula2 : ''
     };
   }).filter(r => r.estatus !== 'cancelada')
     .sort((a, b) => {
@@ -2816,6 +2890,7 @@ function guardarRotacion(d) {
     const folioVal = String(d.folio_oficio !== undefined && String(d.folio_oficio).trim() ? d.folio_oficio : (existing && existing.folio_oficio ? existing.folio_oficio : ('OF-ROT-' + fi.slice(0, 4) + '-' + String(todasRotRows.length + 1).padStart(3, '0')))).trim();
     const confRespVal = String(d.conformidad_responsable !== undefined ? d.conformidad_responsable : (existing ? (existing.conformidad_responsable || 'pendiente') : 'pendiente')).trim().toLowerCase();
     const notaConfVal = String(d.nota_conformidad !== undefined ? d.nota_conformidad : (existing ? (existing.nota_conformidad || '') : '')).trim();
+    const adscritoPuestoVal = String(d.adscrito_puesto !== undefined ? d.adscrito_puesto : (existing ? (existing.adscrito_puesto || '') : '')).trim();
     const estGestAnterior = existing ? normalizarEstatusGestion(existing.estatus_gestion, existing.tipo) : '';
 
     let idRot;
@@ -2831,6 +2906,7 @@ function guardarRotacion(d) {
         hospital: hospital,
         servicio: servicio,
         adscrito: adscritoVal,
+        adscrito_puesto: adscritoPuestoVal,
         fecha_inicio: fi,
         fecha_fin: ff,
         meses: mesesArr.join(','),
@@ -2858,6 +2934,7 @@ function guardarRotacion(d) {
         hospital: hospital,
         servicio: servicio,
         adscrito: adscritoVal,
+        adscrito_puesto: adscritoPuestoVal,
         fecha_inicio: fi,
         fecha_fin: ff,
         meses: mesesArr.join(','),
@@ -3465,11 +3542,34 @@ function registrarCierreRotacion(d) {
     const rot = filas('Rotaciones').find(r => r.id_rotacion === d.id_rotacion && !esEjemplo(r.id_rotacion));
     if (!rot) throw new Error('Rotación no encontrada');
 
+    let evJsonStr = String(rot.evaluacion_json || '').trim();
+    let calC1 = (rot.calif_cedula1 !== undefined && rot.calif_cedula1 !== '') ? rot.calif_cedula1 : '';
+    let calC2 = (rot.calif_cedula2 !== undefined && rot.calif_cedula2 !== '') ? rot.calif_cedula2 : '';
+    let evObj = null;
+    if (d.evaluacion_json !== undefined && d.evaluacion_json !== null && d.evaluacion_json !== '') {
+      if (typeof d.evaluacion_json === 'string') {
+        try { evObj = JSON.parse(d.evaluacion_json); } catch (e) { evObj = null; }
+      } else if (typeof d.evaluacion_json === 'object') {
+        evObj = d.evaluacion_json;
+      }
+      if (evObj) {
+        const proms = calcularPromediosEvaluacionRotacion(evObj);
+        if (proms.c1 !== '') calC1 = proms.c1;
+        if (proms.c2 !== '') calC2 = proms.c2;
+        evJsonStr = JSON.stringify(evObj);
+      }
+    }
+    if (d.calif_cedula1 !== undefined && d.calif_cedula1 !== '') calC1 = Math.round(Number(d.calif_cedula1) * 10) / 10;
+    if (d.calif_cedula2 !== undefined && d.calif_cedula2 !== '') calC2 = Math.round(Number(d.calif_cedula2) * 10) / 10;
+
     let calVal = '';
     if (d.calificacion_final !== undefined && d.calificacion_final !== null && String(d.calificacion_final).trim() !== '') {
       const n = Number(d.calificacion_final);
       if (isNaN(n) || n < 0 || n > 10) throw new Error('La calificación final debe estar entre 0 y 10');
       calVal = Math.round(n * 10) / 10;
+    } else if (evObj) {
+      const proms = calcularPromediosEvaluacionRotacion(evObj);
+      if (proms.final !== '') calVal = proms.final;
     }
 
     const confValidas = ['pendiente', 'conforme', 'con_observaciones'];
@@ -3525,8 +3625,69 @@ function registrarCierreRotacion(d) {
       drive_folder_id: folderId,
       drive_folder_url: folderUrl,
       fecha_cierre: hoy,
-      estatus: estatusRot
+      estatus: estatusRot,
+      evaluacion_json: evJsonStr,
+      calif_cedula1: calC1,
+      calif_cedula2: calC2
     });
+
+    // Sincronización automática con Expediente (Evaluaciones_trimestrales) y Calificaciones Generales
+    if (calVal !== '' && rot.id_usuario) {
+      const idEvalRot = 'EVROT-' + rot.id_rotacion;
+      const periodoRot = 'Rotación · ' + (rot.servicio || rot.id_rotacion) + (rot.ciclo ? ' (' + rot.ciclo + ')' : '');
+      const temasRot = 'Cédula oficial de rotación (' + (rot.hospital || 'Sede') + ')' +
+        (calC1 !== '' ? ' · Supervisión: ' + calC1 : '') +
+        (calC2 !== '' ? ' · Desempeño: ' + calC2 : '');
+      const hEvTrim = hoja('Evaluaciones_trimestrales');
+      if (hEvTrim) {
+        const evExist = filas('Evaluaciones_trimestrales').find(x => x.id_eval === idEvalRot);
+        if (evExist) {
+          actualizar('Evaluaciones_trimestrales', evExist._fila, {
+            periodo: periodoRot,
+            grado: rot.grado || '',
+            temas: temasRot,
+            fecha_aplicacion: hoy,
+            id_usuario: rot.id_usuario,
+            resultado: calVal
+          });
+        } else {
+          agregarFilaPorEncabezado('Evaluaciones_trimestrales', ['id_eval', 'periodo', 'grado', 'temas', 'fecha_aplicacion', 'id_usuario', 'resultado'], {
+            id_eval: idEvalRot,
+            periodo: periodoRot,
+            grado: rot.grado || '',
+            temas: temasRot,
+            fecha_aplicacion: hoy,
+            id_usuario: rot.id_usuario,
+            resultado: calVal
+          });
+        }
+      }
+
+      const hCalif = hoja('Calificaciones');
+      if (hCalif) {
+        const calExist = filas('Calificaciones').find(x => String(x.actividad || '').toLowerCase() === 'rotacion' && x.id_referencia === rot.id_rotacion);
+        if (calExist) {
+          actualizar('Calificaciones', calExist._fila, {
+            id_usuario: rot.id_usuario,
+            periodo: rot.ciclo || calcularCicloResidencia(normalizarFechaISO(rot.fecha_inicio)),
+            actividad: 'rotacion',
+            id_referencia: rot.id_rotacion,
+            puntaje: calVal,
+            peso: 1
+          });
+        } else {
+          agregarFilaPorEncabezado('Calificaciones', ['id_calif', 'id_usuario', 'periodo', 'actividad', 'id_referencia', 'puntaje', 'peso'], {
+            id_calif: 'KROT-' + rot.id_rotacion,
+            id_usuario: rot.id_usuario,
+            periodo: rot.ciclo || calcularCicloResidencia(normalizarFechaISO(rot.fecha_inicio)),
+            actividad: 'rotacion',
+            id_referencia: rot.id_rotacion,
+            puntaje: calVal,
+            peso: 1
+          });
+        }
+      }
+    }
 
     if (proy) {
       asegurarColumnasHoja('Proyectos', COLUMNAS_EXTRA_PROYECTOS);
@@ -3569,10 +3730,12 @@ function registrarCierreRotacion(d) {
     return {
       id_rotacion: rot.id_rotacion,
       calificacion_final: calVal,
+      calif_cedula1: calC1,
+      calif_cedula2: calC2,
       conformidad_responsable: conformidad,
       rubrica_url: rubUrl,
       fecha_cierre: hoy,
-      mensaje: 'Cierre, calificación y conformidad de la rotación registrados correctamente.'
+      mensaje: 'Cierre, evaluación oficial y sincronización con Expediente y Calificaciones guardados correctamente.'
     };
   });
 }

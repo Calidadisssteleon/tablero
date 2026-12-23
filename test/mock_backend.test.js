@@ -70,6 +70,10 @@ const sheetsData = {
   ],
   Rotaciones_evidencias: [
     ['id_evidencia', 'id_rotacion', 'id_proyecto', 'id_usuario', 'rubro', 'categoria', 'titulo', 'descripcion', 'url', 'drive_file_id', 'subido_por', 'fecha', 'estatus_rev', 'comentario_rev']
+  ],
+  Calificaciones: [
+    ['id_calif', 'id_usuario', 'periodo', 'actividad', 'id_referencia', 'puntaje', 'peso'],
+    ['EJ-K1', 'EJ-U2', '2026-nov', 'clase', 'EJ-C1', 8.5, 1]
   ]
 };
 
@@ -139,6 +143,29 @@ const mockSpreadsheetApp = {
         return this.getSheetByName(name);
       }
     };
+  },
+  openById(id) {
+    if (id === '10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc') {
+      return {
+        getSheetByName(name) {
+          if (name !== 'Hospital') return null;
+          return {
+            getDataRange() {
+              return {
+                getValues() {
+                  return [
+                    [' ', 'SGC', 'Cargo', 'Puesto', '', 'Nombre', 'Ext', 'Correo', 'Correo Alterno ', 'Telefono', 'Iniciales ', 'COCASEP'],
+                    ['MED', 'SAME', 'Coordinación ', 'Coordinador de Enseñanza', 'Dr.', 'Osvaldo Rafael Ramírez Ibarra', '', '2646.ensenanzahrl@issste.gob.mx', '', '', 'ORRI', ''],
+                    ['ADM', 'SAME', 'Coordinación ', 'Coordinador de Mantenimiento', 'Ing.', 'Arnol Heriberto Gutiérrez González', '', '', '', '', 'AHGG', '']
+                  ];
+                }
+              };
+            }
+          };
+        }
+      };
+    }
+    return null;
   }
 };
 
@@ -1796,4 +1823,38 @@ if (!tabPostCierre.avisos.some(a => a.modulo === 'rotaciones' && a.titulo.includ
 }
 console.log('✓ 44. Cierre de rotación (calificación, conformidad, rúbrica a Drive, continuidad y aviso) verificado');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (44/44) ---');
+// 45. Directorio hospitalario dinámico + evaluación oficial (Cédula 1 y 2) + sincronización a Expediente y Calificaciones
+const tabDir = dispatch('obtenerTablero', { token: adminToken }).data;
+if (!Array.isArray(tabDir.directorio_hospital) || tabDir.directorio_hospital.length < 2) {
+  throw new Error('obtenerTablero debió exponer directorio_hospital dinámico: ' + JSON.stringify(tabDir.directorio_hospital));
+}
+if (!tabDir.directorio_hospital.some(d => d.nombre_completo.includes('Osvaldo Rafael Ramírez Ibarra') && d.puesto.includes('Enseñanza'))) {
+  throw new Error('directorio_hospital no parseó correctamente título, nombre y puesto');
+}
+const resEvalOfic = dispatch('registrarCierreRotacion', {
+  token: adminToken,
+  id_rotacion: idRotIntl,
+  conformidad_responsable: 'conforme',
+  nota_conformidad: 'Cédula oficial completa',
+  evaluacion_json: {
+    profesor_evalua: 'Dr. Osvaldo Rafael Ramírez Ibarra',
+    fecha_evaluacion: '2027-08-31',
+    cedula1: { d1: 'A', d2: 'A', d3: 'B' }, // (10+10+9)/3 = 9.7
+    cedula2: { v1: 'Excl', v2: 'Bien', h1: 'Excl' } // (10+8+10)/3 = 9.3
+  }
+});
+if (!resEvalOfic.ok || resEvalOfic.data.calif_cedula1 !== 9.7 || resEvalOfic.data.calif_cedula2 !== 9.3 || resEvalOfic.data.calificacion_final !== 9.5) {
+  throw new Error('Cálculo automático de Cédula 1/2 y promedio final incorrecto: ' + JSON.stringify(resEvalOfic));
+}
+const tabPostEv = dispatch('obtenerTablero', { token: anaToken }).data;
+const evEnExp = (tabPostEv.evaluaciones_trimestrales || []).find(e => e.id === 'EVROT-' + idRotIntl);
+if (!evEnExp || Number(evEnExp.resultado) !== 9.5) {
+  throw new Error('La evaluación de rotación debió sincronizarse en Evaluaciones_trimestrales (Expediente): ' + JSON.stringify(tabPostEv.evaluaciones_trimestrales));
+}
+const calEnHoja = sheetsData.Calificaciones.slice(1).find(r => r[3] === 'rotacion' && r[4] === idRotIntl);
+if (!calEnHoja || Number(calEnHoja[5]) !== 9.5) {
+  throw new Error('La evaluación de rotación debió sincronizarse en la hoja Calificaciones: ' + JSON.stringify(sheetsData.Calificaciones));
+}
+console.log('✓ 45. Directorio hospitalario dinámico, cédulas oficiales interactivas y sincronización con Expediente y Calificaciones verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (45/45) ---');

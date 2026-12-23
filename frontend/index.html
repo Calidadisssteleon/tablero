@@ -961,6 +961,28 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .rot-step-chip.done b,.rot-step-chip.done span{color:var(--ok)}
 .rot-step-chip.warn{border-color:var(--warn);background:var(--warn-bg)}
 .rot-step-chip.warn b,.rot-step-chip.warn span{color:var(--warn)}
+.rot-step-chip.bad{border-color:var(--bad);background:var(--bad-bg)}
+.rot-step-chip.bad b,.rot-step-chip.bad span{color:var(--bad)}
+.rot-step-due{display:block;font-size:10px;margin-top:3px;opacity:.92;font-weight:700}
+.rot-eval-sec{border:1.5px solid var(--line);border-radius:11px;margin-bottom:10px;overflow:hidden;background:var(--card)}
+.rot-eval-sec-hd{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:8px 11px;background:var(--chip);border-bottom:1px solid var(--line);
+}
+.rot-eval-sec-hd b{font-size:12px;color:var(--title);text-transform:uppercase;letter-spacing:.03em}
+.rot-eval-row{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:7px 11px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink);
+}
+.rot-eval-row:last-child{border-bottom:0}
+.rot-eval-txt{flex:1;min-width:210px;line-height:1.3}
+.rot-eval-txt small{display:block;font-size:10.5px;color:var(--mut);font-weight:700}
+.rot-eval-btns{display:flex;gap:4px;flex-wrap:nowrap}
+.rot-eval-btn{
+  padding:4px 7px;border-radius:7px;border:1.5px solid var(--line);background:var(--chip);
+  color:var(--ink);font-size:11px;font-weight:800;cursor:pointer;min-width:30px;text-align:center;
+}
+.rot-eval-btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .rot-seg-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1.5px solid var(--line);padding-bottom:8px;margin-bottom:14px}
 .rot-seg-tabs button{
   padding:7px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--chip);
@@ -5148,7 +5170,11 @@ function obtenerRotacionesFront(){
       nota_conformidad:String(r.nota_conformidad||'').trim(),
       rubrica_url:String(r.rubrica_url||'').trim(),
       rubrica_drive_id:String(r.rubrica_drive_id||'').trim(),
-      fecha_cierre:String(r.fecha_cierre||'').slice(0,10)
+      fecha_cierre:String(r.fecha_cierre||'').slice(0,10),
+      adscrito_puesto:String(r.adscrito_puesto||'').trim(),
+      evaluacion_json:String(r.evaluacion_json||'').trim(),
+      calif_cedula1:(r.calif_cedula1!==undefined&&r.calif_cedula1!==null&&r.calif_cedula1!=='')?r.calif_cedula1:'',
+      calif_cedula2:(r.calif_cedula2!==undefined&&r.calif_cedula2!==null&&r.calif_cedula2!=='')?r.calif_cedula2:''
     };
   }).filter(r=>r.estatus!=='cancelada')
     .sort((a,b)=>(a.fecha_inicio<b.fecha_inicio?-1:a.fecha_inicio>b.fecha_inicio?1:a.id_rotacion.localeCompare(b.id_rotacion)));
@@ -5245,138 +5271,411 @@ function renderRotEstadoPill(est){
   return '<span class="pill b">Programada</span>';
 }
 
+function obtenerDirectorioFront(){
+  return (D&&Array.isArray(D.directorio_hospital))?D.directorio_hospital:[];
+}
+function buscarResponsableDirectorio(rot){
+  const dir=obtenerDirectorioFront();
+  if(!dir.length||!rot) return null;
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const ads=norm(rot.adscrito);
+  const srv=norm(rot.servicio);
+  if(ads){
+    const hit=dir.find(d=>{
+      const nc=norm(d.nombre_completo),nm=norm(d.nombre);
+      return (nc&&ads.includes(nc))||(nm&&ads.includes(nm))||(nc&&nc.includes(ads));
+    });
+    if(hit) return hit;
+  }
+  if(srv){
+    const hitS=dir.find(d=>norm(d.puesto).includes(srv));
+    if(hitS) return hitS;
+  }
+  return null;
+}
+function obtenerCoordEnsenanzaDir(){
+  const dir=obtenerDirectorioFront();
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const hit=dir.find(d=>norm(d.puesto).includes('ensenanza'));
+  if(hit) return `${hit.nombre_completo} – ${hit.puesto}`;
+  return 'Dr. Osvaldo Rafael Ramírez Ibarra – Coordinador de Enseñanza e Investigación';
+}
+function sumarDiasISO(iso,dias){
+  if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const dt=parseLocal(iso);
+  if(!dt) return '';
+  dt.setDate(dt.getDate()+dias);
+  const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,'0'),d=String(dt.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function calcularFechasLimiteRot(rot){
+  const fi=rot&&rot.fecha_inicio?rot.fecha_inicio:'';
+  const ff=rot&&rot.fecha_fin?rot.fecha_fin:'';
+  const tipo=rotTipoNorm(rot&&rot.tipo);
+  // 1. Oficio/Solicitud: intra = mismo día de inicio; externa = 30 días antes; internacional = 1 año antes
+  const lim1=tipo==='internacional'?sumarDiasISO(fi,-365):(tipo==='externa'?sumarDiasISO(fi,-30):fi);
+  // 2. Proyecto: 1ª semana (+7 días desde inicio)
+  const lim2=sumarDiasISO(fi,7);
+  // 3. Drive y Evidencias: a más tardar el último día de la rotación
+  const lim3=ff;
+  // 4. Rúbrica y Cierre: 5 días posteriores al fin de la rotación
+  const lim4=sumarDiasISO(ff,5);
+  return{lim1,lim2,lim3,lim4};
+}
+
+const EVAL_ROT_CEDULA1=[
+  {sec:'DISCIPLINA',items:[
+    {id:'d1',n:1,txt:'Se presentó e incorporó al equipo de salud de manera puntual'},
+    {id:'d2',n:2,txt:'Se presentó aseado y debidamente uniformado'},
+    {id:'d3',n:3,txt:'Cumple normas e indicaciones del servicio rotante'}
+  ]},
+  {sec:'ACTIVIDADES ACADÉMICAS',items:[
+    {id:'a1',n:1,txt:'Recolectó información relevante del servicio a través de entrevistas con el personal a cargo de su rotación'},
+    {id:'a2',n:2,txt:'Dio revisión a los registros históricos relacionados con la operación del servicio / problemática detectada'},
+    {id:'a3',n:3,txt:'Asiste a las reuniones y comités relevantes para el servicio en el que rota'},
+    {id:'a4',n:4,txt:'Cumple con los horarios de clase establecidos por su especialidad'},
+    {id:'a5',n:5,txt:'Asiste a las sesiones generales de manera puntual'},
+    {id:'a6',n:6,txt:'Estudió todos los temas indicados durante su rotación'},
+    {id:'a7',n:7,txt:'Analizó los componentes aplicables del modelo de gestión de calidad más relevantes para las problemáticas del servicio o para mejorar su operación'},
+    {id:'a8',n:8,txt:'Aplicó los conocimientos adquiridos en el ejercicio diario de las actividades'},
+    {id:'a9',n:9,txt:'Elaboró presentaciones/reportes y las discutió con el personal a cargo de la rotación, el personal operativo del servicio, su profesor titular y sus compañeros de residencia'}
+  ]},
+  {sec:'RELACIONES INTERPERSONALES',items:[
+    {id:'r1',n:1,txt:'El residente es capaz de establecer relaciones interpersonales y de manera respetuosa y empatía con jefes, compañeros, adscritos, el paciente y sus familiares'},
+    {id:'r2',n:2,txt:'Mostró actitud de participación en el desarrollo de su programa académico bajo supervisión de profesores o médicos del servicio'}
+  ]},
+  {sec:'RESPONSABILIDAD Y COMPROMISO',items:[
+    {id:'c1',n:1,txt:'El residente toma responsabilidad sobre los resultados de sus actividades, planes y propuestas'},
+    {id:'c2',n:2,txt:'El residente se compromete a tener actitud para realizar las actividades correspondientes a lo que implica la residencia médica'},
+    {id:'c3',n:3,txt:'El residente es capaz de solicitar y aceptar racionalmente las críticas y actuar en consecuencia'}
+  ]}
+];
+const EVAL_ROT_CEDULA2_DESEMP=[
+  {id:'v1',grp:'Empatía',txt:'Actitudes y valores, logró empatizar, presentación, manejo de comunicación verbal y no verbal'},
+  {id:'v2',grp:'Habilidades Interpersonales',txt:'Respeta a sus pares, superiores y subalternos, manejo discreto de la información'},
+  {id:'v3',grp:'Análisis de datos',txt:'Recolectó datos en orden lógico y de forma completa'},
+  {id:'v4',grp:'Análisis de datos',txt:'Utilizó técnicas para el filtrado y ordenamiento de datos de cualquier tipo'},
+  {id:'v5',grp:'Gestión del conocimiento',txt:'Ejecutó el ciclo del análisis de datos'},
+  {id:'v6',grp:'Gestión del conocimiento',txt:'Abordó de manera respetuosa las problemáticas detectadas o potenciales'},
+  {id:'v7',grp:'Gestión del conocimiento',txt:'Maneja las herramientas básicas de calidad'},
+  {id:'v8',grp:'Investigación',txt:'Es capaz de realizar ejercicios de benchmark con base en bibliografía vigente, identificando el grado de evidencia y logrando su tropicalización'},
+  {id:'v9',grp:'Diagnóstico situacional',txt:'Analiza la causa raíz del (o los) problema(s) detectado(s)'},
+  {id:'v10',grp:'Diagnóstico situacional',txt:'Dimensiona el problema utilizando información institucional o información relevante para la institución'},
+  {id:'v11',grp:'Diagnóstico situacional',txt:'Analiza utilizando un enfoque basado en riesgos'},
+  {id:'v12',grp:'Diagnóstico situacional',txt:'Determina roles, responsabilidades y autoridades al plantear una propuesta'},
+  {id:'v13',grp:'Diagnóstico situacional',txt:'Propone soluciones viables y alcanzables a problemas relevantes'},
+  {id:'v14',grp:'Implementación de proyectos',txt:'Realizó un reporte escrito en el formato indicado durante la rotación'},
+  {id:'v15',grp:'Implementación de proyectos',txt:'Realiza una propuesta de pilotaje y seguimiento del proyecto/mejora en cuestión'},
+  {id:'v16',grp:'Implementación de proyectos',txt:'Propone el canal de difusión adecuado para la oficialización del proyecto'}
+];
+const EVAL_ROT_CEDULA2_COMP=[
+  {id:'h1',txt:'Reconoce y fomenta las 6 dimensiones de la calidad a través de todos sus proyectos'},
+  {id:'h2',txt:'Reconoce y fomenta las MISP/AESP aplicables a través de todos sus proyectos'},
+  {id:'h3',txt:'Es capaz de redactar, analizar y compartir información estadística de forma comprensible'},
+  {id:'h4',txt:'Identifica factores de riesgo en relación a los indicadores estandarizados existentes en el servicio, sean institucionales, nacionales o internacionales'},
+  {id:'h5',txt:'Actúa con altruismo, humanidad, integridad, calidez, honestidad y confiabilidad'},
+  {id:'h6',txt:'Capaz de proponer soluciones a problemas relacionados con las 6 M'},
+  {id:'h7',txt:'Capaz de conseguir información institucional legítimamente y a través de medios oficiales'},
+  {id:'h8',txt:'Manejo avanzado de herramientas digitales para analizar datos/automatización de procesos'},
+  {id:'h9',txt:'Elaboración de materiales de apoyo atractivos, útiles y accesibles'},
+  {id:'h10',txt:'Capaz de hacer flujogramas y mapas de procesos existentes'},
+  {id:'h11',txt:'Capaz de diseñar procesos innovadores, viables, factibles y útiles'}
+];
+function parseEvalRot(rot){
+  const def={cedula1:{},cedula2:{},profesor_evalua:(rot&&rot.adscrito)||'',fecha_evaluacion:(rot&&rot.fecha_cierre)||hoyISO()};
+  if(!rot||!rot.evaluacion_json) return def;
+  try{
+    const p=typeof rot.evaluacion_json==='string'?JSON.parse(rot.evaluacion_json):rot.evaluacion_json;
+    return Object.assign(def,p||{});
+  }catch(_){return def}
+}
+function calcPromsEvalRot(evObj){
+  const m1={A:10,B:9,C:8,D:7,E:6},m2={Excl:10,Bien:8,Reg:6,Mal:5,Susp:5};
+  const v1=Object.values((evObj&&evObj.cedula1)||{}).map(x=>m1[x]).filter(v=>typeof v==='number');
+  const v2=Object.values((evObj&&evObj.cedula2)||{}).map(x=>m2[x]).filter(v=>typeof v==='number');
+  const avg=a=>a.length?Math.round((a.reduce((s,x)=>s+x,0)/a.length)*10)/10:'';
+  const c1=avg(v1),c2=avg(v2);
+  let fin='';
+  if(c1!==''&&c2!=='') fin=Math.round(((c1+c2)/2)*10)/10;
+  else if(c1!=='') fin=c1;
+  else if(c2!=='') fin=c2;
+  return{c1,c2,final:fin,n1:v1.length,n2:v2.length};
+}
+function fFechaLargaOficio(iso){
+  if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return fDate(hoyISO());
+  const [y,m,d]=iso.split('-');
+  const mesesL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return `${d} de ${mesesL[Number(m)-1]} del ${y}`;
+}
+
+function imprimirOficioMembretado(titulo,htmlBody){
+  const w=window.open('','_blank','width=880,height=780');
+  if(!w){toast('Permite ventanas emergentes para imprimir el oficio.',false);return}
+  const baseUrl=new URL('./',window.location.href).href;
+  const imgUrl=baseUrl+'assets/hoja-membretada-issste-2026.png';
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
+  <style>
+    @page{size:letter;margin:0}
+    *{box-sizing:border-box}
+    body{margin:0;padding:0;background:#E5E7EB;font-family:"Calibri","Segoe UI",Arial,sans-serif;color:#111827}
+    .no-print{position:sticky;top:0;z-index:10;background:#1B396A;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+    .no-print button{padding:7px 14px;background:#E8C060;color:#111827;border:0;border-radius:6px;cursor:pointer;font-weight:800}
+    .sheet{
+      width:21.59cm;min-height:27.94cm;margin:16px auto;background:#fff url('${imgUrl}') no-repeat center top;
+      background-size:21.59cm 27.94cm;-webkit-print-color-adjust:exact;print-color-adjust:exact;
+      padding:3.55cm 2.35cm 3.1cm 2.35cm;box-shadow:0 8px 28px rgba(0,0,0,.18);position:relative;
+      display:flex;flex-direction:column;justify-content:space-between;
+    }
+    .of-hdr{text-align:right;font-size:12.5px;line-height:1.42;margin-bottom:22px}
+    .of-hdr .up{font-weight:700;letter-spacing:.02em}
+    .of-dest{font-size:13px;line-height:1.4;margin-bottom:18px}
+    .of-dest .pres{margin-top:8px;letter-spacing:.04em}
+    .of-body{font-size:13px;line-height:1.58;text-align:justify}
+    .of-body p{margin:0 0 12px}
+    .of-box{border:1px solid #CBD5E1;border-left:3.5px solid #9F2241;background:rgba(248,250,252,.92);padding:9px 13px;margin:12px 0;font-size:12px;line-height:1.48}
+    .of-box ol{margin:5px 0 0;padding-left:18px}
+    .of-firma{margin-top:26px}
+    .of-firma .at{font-size:12.5px;letter-spacing:.04em;margin-bottom:46px}
+    .of-firma .nom{text-align:center;font-size:13px;line-height:1.48}
+    .of-ccp{margin-top:26px;font-size:10.5px;color:#374151}
+    @media print{
+      body{background:#fff}
+      .no-print{display:none!important}
+      .sheet{margin:0;box-shadow:none;width:21.59cm;height:27.94cm}
+    }
+  </style></head><body>
+  <div class="no-print"><span>Hoja Membretada Oficial ISSSTE 2026 (Año de Margarita Maza)</span><button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
+  <div class="sheet">${htmlBody}</div>
+  </body></html>`);
+  w.document.close();
+}
+
 function imprimirDocumentoInstitucional(titulo,htmlBody){
-  const w=window.open('','_blank','width=880,height=740');
+  const w=window.open('','_blank','width=920,height=780');
   if(!w){toast('Permite ventanas emergentes para imprimir el formato.',false);return}
   w.document.open();
   w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
   <style>
-    body{font-family:Georgia,"Times New Roman",serif;color:#111827;margin:28px 36px;line-height:1.48;font-size:13px}
-    .hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #1B396A;padding-bottom:10px;margin-bottom:16px}
-    .hdr h1{font-size:15px;margin:0;color:#1B396A;text-transform:uppercase;letter-spacing:.03em}
-    .hdr p{margin:2px 0 0;font-size:11.5px;color:#4B5563}
-    .folio{text-align:right;font-size:11.5px;color:#374151}
-    .folio b{color:#1B396A}
-    .doc-title{text-align:center;font-size:15px;font-weight:700;color:#1B396A;text-transform:uppercase;margin:14px 0 12px;letter-spacing:.04em}
-    table.meta{width:100%;border-collapse:collapse;margin:12px 0 16px;font-size:12.5px}
-    table.meta th,table.meta td{border:1px solid #CBD5E1;padding:6px 9px;text-align:left;vertical-align:top}
-    table.meta th{background:#F1F5F9;color:#1B396A;width:28%;font-weight:700}
-    table.rub{width:100%;border-collapse:collapse;margin:12px 0 16px;font-size:12px}
-    table.rub th,table.rub td{border:1px solid #CBD5E1;padding:6px 8px;text-align:left}
-    table.rub th{background:#1B396A;color:#fff}
-    .box{border:1px solid #CBD5E1;border-radius:6px;padding:10px 12px;margin:10px 0;background:#F8FAFC}
-    .firmas{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:44px;text-align:center}
-    .firma-line{border-top:1px solid #111827;padding-top:6px;font-size:11.5px}
-    .note{font-size:11px;color:#6B7280;margin-top:18px;border-top:1px dashed #CBD5E1;padding-top:8px}
-    .no-print{text-align:right;margin-bottom:12px}
-    .no-print button{padding:7px 14px;background:#1B396A;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:700}
-    @media print{.no-print{display:none}body{margin:16px 22px}}
+    @page{size:letter;margin:1.1cm 1.2cm}
+    *{box-sizing:border-box}
+    body{font-family:"Calibri","Segoe UI",Arial,sans-serif;color:#111827;margin:0;padding:14px;background:#E5E7EB;font-size:11px;line-height:1.32}
+    .no-print{position:sticky;top:0;z-index:10;background:#1B396A;color:#fff;padding:9px 16px;margin:-14px -14px 14px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+    .no-print button{padding:7px 14px;background:#E8C060;color:#111827;border:0;border-radius:6px;cursor:pointer;font-weight:800}
+    .page{width:21.59cm;min-height:26cm;margin:0 auto 16px;background:#fff;padding:1.1cm 1.3cm;box-shadow:0 6px 22px rgba(0,0,0,.14);page-break-after:always}
+    .page:last-child{page-break-after:auto}
+    .ced-hdr{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+    .ced-hdr img{height:48px;object-fit:contain}
+    .ced-hdr-mid{text-align:center;flex:1}
+    .ced-hdr-mid h1{margin:0;font-size:13px;color:#111827;font-weight:800}
+    .ced-hdr-mid p{margin:2px 0 0;font-size:10.5px;font-style:italic;color:#374151}
+    .ced-meta{margin:8px 0 10px;font-size:11px;line-height:1.65}
+    .ced-meta .line{display:flex;gap:12px;flex-wrap:wrap}
+    .ced-meta .fld-u{flex:1;border-bottom:1px solid #111827;padding:0 4px;font-weight:700}
+    table.ced{width:100%;border-collapse:collapse;font-size:10px;margin-bottom:8px}
+    table.ced th,table.ced td{border:1px solid #111827;padding:3px 5px;vertical-align:middle}
+    table.ced th{background:#F3F4F6;font-weight:800;text-align:center}
+    table.ced td.num{width:22px;text-align:center;font-weight:700}
+    table.ced td.mk{width:28px;text-align:center;font-weight:900;font-size:11px;color:#1B396A}
+    table.ced td.grp{width:95px;font-weight:700;text-align:center;background:#FAFAFA}
+    .ced-scale{text-align:center;font-size:10.5px;font-weight:700;margin:8px 0 6px}
+    .ced-resumen{display:flex;justify-content:space-between;gap:10px;border:1px solid #9F2241;background:#FDF2F4;padding:6px 10px;border-radius:4px;font-size:11px;margin:8px 0}
+    .ced-firmas{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:26px;text-align:center;font-size:10.5px}
+    .ced-firmas div{border-top:1px solid #111827;padding-top:4px;font-weight:700}
+    .ced-foot{text-align:center;font-size:9.5px;color:#374151;margin-top:10px;line-height:1.35}
+    @media print{
+      body{background:#fff;padding:0}
+      .no-print{display:none!important}
+      .page{margin:0;box-shadow:none;width:100%;min-height:auto;padding:0}
+    }
   </style></head><body>
-  <div class="no-print"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
+  <div class="no-print"><span>Cédula Oficial de Evaluación de Rotación · Hospital Regional ISSSTE León</span><button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
   ${htmlBody}
   </body></html>`);
   w.document.close();
 }
 
 function generarHtmlOficioRotacion(rot){
-  const hoy=fDate(hoyISO());
   const prof=(D.usuarios||[]).find(u=>u.rol==='titular');
-  const nomProf=prof?prof.nombre:'Profesor Titular de la Especialidad';
-  return `<div class="hdr">
-    <div><h1>Hospital Regional ISSSTE León</h1><p>Especialidad Médica en Calidad de la Atención Clínica · Coordinación Académica</p></div>
-    <div class="folio"><div>Folio: <b>${esc(rot.folio_oficio||rot.id_rotacion)}</b></div><div>León, Gto., a ${esc(hoy)}</div></div>
+  const nomProf=prof?prof.nombre:'Dra. María de la Luz Lozano Sánchez';
+  const dirHit=buscarResponsableDirectorio(rot);
+  const destNombre=rot.adscrito||(dirHit&&dirHit.nombre_completo)||'Jefe / Responsable del Servicio';
+  const destPuesto=rot.adscrito_puesto||(dirHit&&dirHit.puesto)||('Responsable del Servicio de '+rot.servicio);
+  const anio=(rot.fecha_inicio||hoyISO()).slice(0,4);
+  const folioOf=(rot.folio_oficio&&rot.folio_oficio.includes('/'))?rot.folio_oficio:`HRL/D/DC/${String(rot.folio_oficio||rot.id_rotacion).replace(/[^0-9]/g,'').slice(-3)||'001'}/${anio}`;
+  const ccp=obtenerCoordEnsenanzaDir();
+
+  return `<div>
+    <div class="of-hdr">
+      <div class="up">HOSPITAL REGIONAL LEÓN</div>
+      <div class="up">COORDINACIÓN DE CALIDAD</div>
+      <div class="up">OFICIO No. ${esc(folioOf)}</div>
+      <div>León, Guanajuato., a ${esc(fFechaLargaOficio(hoyISO()))}</div>
+      <div class="up">ASUNTO: Presentación Residentes</div>
+    </div>
+    <div class="of-dest">
+      <div><b>${esc(destNombre)}</b></div>
+      <div>${esc(destPuesto)}</div>
+      <div class="pres">PRESENTE</div>
+    </div>
+    <div class="of-body">
+      <p>Por este medio me permito informar a usted que el(la) <b>${esc(rot.residente)}</b> (${esc(rot.grado)}), médico de la <b>Residencia en Calidad de la Atención Clínica</b>, ha sido asignado(a) al servicio de <b>${esc(rot.servicio)}</b>, a partir del <b>${esc(fFechaLargaOficio(rot.fecha_inicio))}</b> al <b>${esc(fFechaLargaOficio(rot.fecha_fin))}</b>. Por lo que le solicito le sean designadas las actividades correspondientes a las necesidades del servicio que está a su digno cargo.</p>
+      <div class="of-box">
+        <b>Compromisos troncales durante la rotación (Ciclo ${esc(rot.ciclo)}):</b>
+        <ol>
+          <li>Definir durante la <b>primera semana</b> el proyecto de mejora o seguimiento del servicio (nuevo o de continuidad).</li>
+          <li>Integrar avances y evidencias en la carpeta institucional de Google Drive asignada al proyecto.</li>
+          <li>Al concluir la rotación, recabar la <b>Cédula de Supervisión y Evaluación</b> firmada y la conformidad del estado del proyecto para continuidad.</li>
+        </ol>
+      </div>
+      ${rot.observaciones?`<p><b>Observaciones:</b> ${esc(rot.observaciones)}</p>`:''}
+      <p>Sin otro particular y en espera de contar con su valioso apoyo quedo de Ud.</p>
+    </div>
+    <div class="of-firma">
+      <div class="at">ATENTAMENTE</div>
+      <div class="nom">
+        <div><b>${esc(nomProf)}</b></div>
+        <div>PROFESORA TITULAR DEL CURSO</div>
+        <div>DE ESPECIALIDAD EN CALIDAD DE LA ATENCIÓN CLÍNICA.</div>
+      </div>
+    </div>
   </div>
-  <div class="doc-title">Oficio de Asignación de Rotación Intrahospitalaria</div>
-  <p><b>${esc(rot.adscrito||'Jefe / Responsable del Servicio')}</b><br>Servicio de ${esc(rot.servicio)} · ${esc(rot.hospital)}<br>Presente.</p>
-  <p>Por medio de la presente hago de su conocimiento que el(la) médico residente que se indica a continuación ha sido asignado(a) para realizar su rotación clínica de especialidad en el servicio a su digno cargo, conforme al Programa Operativo del ciclo <b>${esc(rot.ciclo)}</b>:</p>
-  <table class="meta">
-    <tr><th>Residente</th><td><b>${esc(rot.residente)}</b> (${esc(rot.grado)})</td></tr>
-    <tr><th>Servicio / Área</th><td>${esc(rot.servicio)}</td></tr>
-    <tr><th>Sede</th><td>${esc(rot.hospital)}</td></tr>
-    <tr><th>Periodicidad</th><td>Del <b>${esc(fDate(rot.fecha_inicio))}</b> al <b>${esc(fDate(rot.fecha_fin))}</b></td></tr>
-    <tr><th>Responsable del servicio</th><td>${esc(rot.adscrito||'Por confirmar en servicio')}</td></tr>
-  </table>
-  <div class="box">
-    <b>Compromisos troncales de la rotación:</b>
-    <ol style="margin:6px 0 0;padding-left:18px">
-      <li>Definir durante la <b>primera semana</b> el proyecto de mejora o seguimiento del servicio (nuevo o de continuidad).</li>
-      <li>Integrar evidencias y avances en la carpeta institucional de Google Drive del proyecto.</li>
-      <li>Al término de la rotación, entregar la evaluación/rúbrica final firmada y la conformidad del estado del proyecto para continuidad.</li>
-    </ol>
-  </div>
-  ${rot.observaciones?`<p><b>Observaciones:</b> ${esc(rot.observaciones)}</p>`:''}
-  <p>Agradeciendo de antemano las facilidades otorgadas para su formación académica, quedo a sus órdenes.</p>
-  <div class="firmas">
-    <div class="firma-line"><b>${esc(nomProf)}</b><br>Profesor Titular · Calidad de la Atención Clínica</div>
-    <div class="firma-line"><b>${esc(rot.adscrito||'Recibido · Responsable del Servicio')}</b><br>${esc(rot.servicio)}</div>
-  </div>
-  <div class="note">Plantilla institucional base generada desde el Tablero de Residencia · ${esc(rot.id_rotacion)}.</div>`;
+  <div class="of-ccp">C.c.p. ${esc(ccp)}</div>`;
 }
 
 function generarHtmlSolicitudSede(rot){
-  const hoy=fDate(hoyISO());
   const esIntl=rot.tipo==='internacional';
   const prof=(D.usuarios||[]).find(u=>u.rol==='titular');
-  const nomProf=prof?prof.nombre:'Profesor Titular de la Especialidad';
-  return `<div class="hdr">
-    <div><h1>Hospital Regional ISSSTE León</h1><p>Especialidad Médica en Calidad de la Atención Clínica · Coordinación Académica</p></div>
-    <div class="folio"><div>Folio: <b>${esc(rot.folio_oficio||rot.id_rotacion)}</b></div><div>León, Gto., a ${esc(hoy)}</div></div>
+  const nomProf=prof?prof.nombre:'Dra. María de la Luz Lozano Sánchez';
+  const anio=(rot.fecha_inicio||hoyISO()).slice(0,4);
+  const folioOf=(rot.folio_oficio&&rot.folio_oficio.includes('/'))?rot.folio_oficio:`HRL/D/DC/${String(rot.folio_oficio||rot.id_rotacion).replace(/[^0-9]/g,'').slice(-3)||'001'}/${anio}`;
+  const ccp=obtenerCoordEnsenanzaDir();
+
+  return `<div>
+    <div class="of-hdr">
+      <div class="up">HOSPITAL REGIONAL LEÓN</div>
+      <div class="up">COORDINACIÓN DE CALIDAD</div>
+      <div class="up">OFICIO No. ${esc(folioOf)}</div>
+      <div>León, Guanajuato., a ${esc(fFechaLargaOficio(hoyISO()))}</div>
+      <div class="up">ASUNTO: Solicitud de Rotación ${esIntl?'Internacional':'Externa'}</div>
+    </div>
+    <div class="of-dest">
+      <div><b>${esc(rot.adscrito||'Jefatura de Enseñanza / Coordinación de Calidad')}</b></div>
+      <div>${esc(rot.hospital)}${rot.pais_ciudad?' · '+esc(rot.pais_ciudad):''}</div>
+      <div class="pres">PRESENTE</div>
+    </div>
+    <div class="of-body">
+      <p>Por este conducto, solicitamos atentamente su autorización y aceptación para que el(la) <b>${esc(rot.residente)}</b> (${esc(rot.grado)}), médico residente de la <b>Especialidad en Calidad de la Atención Clínica</b> del Hospital Regional ISSSTE León, realice una rotación ${esIntl?'internacional':'externa'} en el servicio de <b>${esc(rot.servicio)}</b> de su distinguida institución, durante el periodo comprendido del <b>${esc(fFechaLargaOficio(rot.fecha_inicio))}</b> al <b>${esc(fFechaLargaOficio(rot.fecha_fin))}</b>.</p>
+      ${rot.requisitos_sede?`<div class="of-box"><b>Requisitos identificados por la unidad receptora:</b><br>${esc(rot.requisitos_sede)}</div>`:''}
+      <p>Agradecemos nos puedan confirmar la aceptación, fechas definitivas y requisitos administrativos necesarios para la incorporación del residente. Al concluir la estancia, solicitaremos amablemente el llenado de la Cédula de Evaluación y conformidad del desempeño.</p>
+      <p>Sin otro particular y agradeciendo de antemano las facilidades otorgadas, quedo de usted.</p>
+    </div>
+    <div class="of-firma">
+      <div class="at">ATENTAMENTE</div>
+      <div class="nom">
+        <div><b>${esc(nomProf)}</b></div>
+        <div>PROFESORA TITULAR DEL CURSO</div>
+        <div>DE ESPECIALIDAD EN CALIDAD DE LA ATENCIÓN CLÍNICA.</div>
+      </div>
+    </div>
   </div>
-  <div class="doc-title">Solicitud de Rotación ${esIntl?'Internacional':'Externa'} de Especialidad</div>
-  <p><b>Jefatura de Enseñanza / Coordinación de Calidad</b><br>${esc(rot.hospital)}${rot.pais_ciudad?' · '+esc(rot.pais_ciudad):''}<br>Presente.</p>
-  <p>Por este conducto, solicitamos atentamente su autorización y aceptación para que el(la) médico residente de la Especialidad en Calidad de la Atención Clínica realice una rotación ${esIntl?'internacional':'externa'} en su distinguida institución${esIntl?' (planificada con antelación para gestión de requisitos internacionales)':''}:</p>
-  <table class="meta">
-    <tr><th>Residente</th><td><b>${esc(rot.residente)}</b> (${esc(rot.grado)})</td></tr>
-    <tr><th>Institución receptora</th><td>${esc(rot.hospital)}${rot.pais_ciudad?' ('+esc(rot.pais_ciudad)+')':''}</td></tr>
-    <tr><th>Servicio / Área solicitada</th><td>${esc(rot.servicio)}</td></tr>
-    <tr><th>Periodo propuesto</th><td>Del <b>${esc(fDate(rot.fecha_inicio))}</b> al <b>${esc(fDate(rot.fecha_fin))}</b></td></tr>
-    <tr><th>Contacto / Adscrito sede</th><td>${esc(rot.adscrito||'Por asignar por la sede receptora')}</td></tr>
-    <tr><th>Estatus de gestión</th><td>${esc(String(rot.estatus_gestion||'solicitada').toUpperCase())}</td></tr>
-  </table>
-  ${rot.requisitos_sede?`<div class="box"><b>Requisitos solicitados por la unidad receptora:</b><br>${esc(rot.requisitos_sede)}</div>`:''}
-  <p>Agradecemos nos puedan confirmar la aceptación, fechas definitivas y requisitos administrativos correspondientes. Al concluir la rotación, solicitaremos el llenado de la rúbrica de evaluación y conformidad del desempeño del residente.</p>
-  <div class="firmas">
-    <div class="firma-line"><b>${esc(nomProf)}</b><br>Profesor Titular · Hospital Regional ISSSTE León</div>
-    <div class="firma-line"><b>${esc(rot.residente)}</b><br>Médico Residente (${esc(rot.grado)})</div>
-  </div>
-  <div class="note">Plantilla institucional base de oficio/correo de solicitud · ${esc(rot.id_rotacion)}.</div>`;
+  <div class="of-ccp">C.c.p. ${esc(ccp)}</div>`;
 }
 
 function generarHtmlRubricaEvaluacion(rot,proy){
-  const hoy=fDate(hoyISO());
-  return `<div class="hdr">
-    <div><h1>Hospital Regional ISSSTE León</h1><p>Especialidad Médica en Calidad de la Atención Clínica · Evaluación de Rotación</p></div>
-    <div class="folio"><div>Folio: <b>${esc(rot.folio_oficio||rot.id_rotacion)}</b></div><div>Fecha: ${esc(hoy)}</div></div>
-  </div>
-  <div class="doc-title">Evaluación Final, Rúbrica y Conformidad de Proyecto de Rotación</div>
-  <table class="meta">
-    <tr><th>Residente</th><td><b>${esc(rot.residente)}</b> (${esc(rot.grado)})</td><th>Tipo</th><td>${esc(rotTipoShort(rot.tipo))}</td></tr>
-    <tr><th>Sede / Hospital</th><td>${esc(rot.hospital)}${rot.pais_ciudad?' · '+esc(rot.pais_ciudad):''}</td><th>Servicio</th><td>${esc(rot.servicio)}</td></tr>
-    <tr><th>Periodo</th><td>${esc(fDate(rot.fecha_inicio))} al ${esc(fDate(rot.fecha_fin))}</td><th>Responsable</th><td>${esc(rot.adscrito||'______________________')}</td></tr>
-    <tr><th>Proyecto asignado</th><td colspan="3">${proy?`<b>${esc(proy.titulo)}</b> (${proy.tipo==='continuidad'?'Continuidad':'Nuevo'} · Avance reportado: ${Number(proy.avance_pct)||0}%)`:'_____________________________________________'}</td></tr>
-  </table>
-  <table class="rub">
-    <thead><tr><th>Criterio de Evaluación (Escala 0 a 10)</th><th style="width:18%">Calificación</th><th style="width:32%">Observaciones</th></tr></thead>
-    <tbody>
-      <tr><td>1. Puntualidad, asistencia y profesionalismo en el servicio</td><td></td><td></td></tr>
-      <tr><td>2. Diagnóstico y definición oportuna del proyecto (1ª semana)</td><td></td><td></td></tr>
-      <tr><td>3. Aplicación metodológica de herramientas de Calidad y Seguridad</td><td></td><td></td></tr>
-      <tr><td>4. Integración de evidencias, entregables y trabajo en equipo</td><td></td><td></td></tr>
-      <tr><td>5. Presentación de resultados y entrega para continuidad</td><td></td><td></td></tr>
-      <tr><td><b>CALIFICACIÓN FINAL DE LA ROTACIÓN (0–10)</b></td><td><b>${rot.calificacion_final!==''?esc(rot.calificacion_final):''}</b></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="box">
-    <b>Estado del proyecto y conformidad del responsable del servicio:</b><br>
-    <div style="margin-top:6px">☐ <b>Conforme</b> (proyecto entregado / documentado) &nbsp;&nbsp; ☐ <b>Conforme con continuidad pendiente</b> (pasa al siguiente residente) &nbsp;&nbsp; ☐ <b>Con observaciones</b></div>
-    <div style="margin-top:8px"><b>Avance dejado / Pendientes para continuidad:</b> ${proy&&proy.pendientes?esc(proy.pendientes):'___________________________________________________________________________'}</div>
-    <div style="margin-top:6px"><b>Comentarios del responsable:</b> ${rot.nota_conformidad?esc(rot.nota_conformidad):'___________________________________________________________________________'}</div>
-  </div>
-  <div class="firmas">
-    <div class="firma-line"><b>${esc(rot.adscrito||'Nombre y Firma del Responsable del Servicio')}</b><br>Sello y Firma de Conformidad</div>
-    <div class="firma-line"><b>${esc(rot.residente)}</b><br>Firma de Enterado · Médico Residente</div>
-  </div>
-  <div class="note">Plantilla base imprimible para firma autógrafa y carga escaneada en la pestaña "Evaluación y Cierre" · ${esc(rot.id_rotacion)}.</div>`;
+  const baseUrl=new URL('./',window.location.href).href;
+  const logoIssste=baseUrl+'assets/logo-issste-icon.png';
+  const logoEsp=baseUrl+'assets/logo-especialidad.png';
+  const prof=(D.usuarios||[]).find(u=>u.rol==='titular');
+  const nomTit=prof?prof.nombre:'Dra. María de la Luz Lozano Sánchez';
+  const ev=parseEvalRot(rot);
+  const proms=calcPromsEvalRot(ev);
+  const c1Map=ev.cedula1||{};
+  const c2Map=ev.cedula2||{};
+  const cols1=['A','B','C','D','E'];
+  const cols2=['Excl','Bien','Reg','Mal','Susp'];
+  const mk=(val,col)=>val===col?'X':'';
+  const fechaEval=ev.fecha_evaluacion?fDate(ev.fecha_evaluacion):fDate(hoyISO());
+  const profEval=ev.profesor_evalua||rot.adscrito||'';
+
+  const hdrCed=`<div class="ced-hdr">
+    <img src="${logoIssste}" alt="ISSSTE">
+    <div class="ced-hdr-mid">
+      <h1>HOSPITAL REGIONAL ISSSTE LEÓN</h1>
+      <p>Cédula de supervisión de Médico residente y responsabilidades hospitalarias.<br>Esta cédula evalúa estancia, comportamiento, apego al trabajo diario y orientación recibida.</p>
+    </div>
+    <img src="${logoEsp}" alt="Calidad">
+  </div>`;
+
+  const footCed=`<div class="ced-foot">Calle Pradera No. 1101 Colonia Azteca León, Guanajuato C.P. 37520<br>Tel: 477 7 11 53 76 Ext. 1104 · Email: c.ensenanzahrleon@gmail.com</div>`;
+
+  const pag1=`<div class="page">
+    ${hdrCed}
+    <div class="ced-meta">
+      <div class="line"><span>Nombre del profesor que evalúa:</span><span class="fld-u">${esc(profEval)}</span></div>
+      <div class="line"><span>Servicio:</span><span class="fld-u">${esc(rot.servicio)}${rot.hospital?' · '+esc(rot.hospital):''}</span></div>
+      <div class="line"><span>Nombre del alumno:</span><span class="fld-u">${esc(rot.residente)}</span><span>Grado:</span><span class="fld-u" style="max-width:75px;text-align:center">${esc(rot.grado)}</span></div>
+      <div class="line"><span>Nombre del profesor titular o evaluador:</span><span class="fld-u">${esc(nomTit)}</span><span>Fecha:</span><span class="fld-u" style="max-width:130px;text-align:center">${esc(fechaEval)}</span></div>
+    </div>
+    <table class="ced">
+      ${EVAL_ROT_CEDULA1.map(sec=>`
+        <tr><th colspan="2">${esc(sec.sec)}</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+        ${sec.items.map(it=>`<tr>
+          <td class="num">${it.n}</td>
+          <td>${esc(it.txt)}</td>
+          ${cols1.map(c=>`<td class="mk">${mk(c1Map[it.id],c)}</td>`).join('')}
+        </tr>`).join('')}
+      `).join('')}
+    </table>
+    <div class="ced-scale">A) Siempre (10) &nbsp;&nbsp; B) Casi siempre (9) &nbsp;&nbsp; C) Pocas veces (8) &nbsp;&nbsp; D) Casi Nunca (7*) &nbsp;&nbsp; E) Nunca (6*)</div>
+    ${proms.c1!==''?`<div class="ced-resumen"><span><b>Promedio Cédula 1 (Supervisión):</b> ${proms.c1} / 10</span><span><b>Reactivos evaluados:</b> ${proms.n1}/17</span></div>`:''}
+    ${footCed}
+  </div>`;
+
+  // Agrupar filas de desempeño diario con rowspan por grupo
+  const grupos=[];
+  EVAL_ROT_CEDULA2_DESEMP.forEach(it=>{
+    const prev=grupos[grupos.length-1];
+    if(prev&&prev.grp===it.grp) prev.items.push(it);
+    else grupos.push({grp:it.grp,items:[it]});
+  });
+
+  const pag2=`<div class="page">
+    ${hdrCed}
+    <table class="ced">
+      <tr><th colspan="2" rowspan="2">VARIABLES A EVALUAR DEL DESEMPEÑO DIARIO EN EL SERVICIO</th><th colspan="5">DESEMPEÑO DEL ALUMNO</th></tr>
+      <tr><th>Excl.</th><th>Bien</th><th>Reg.</th><th>Mal</th><th>Susp.</th></tr>
+      ${grupos.map(g=>g.items.map((it,idx)=>`<tr>
+        ${idx===0?`<td class="grp" rowspan="${g.items.length}">${esc(g.grp)}</td>`:''}
+        <td>${esc(it.txt)}</td>
+        ${cols2.map(c=>`<td class="mk">${mk(c2Map[it.id],c)}</td>`).join('')}
+      </tr>`).join('')).join('')}
+    </table>
+    <table class="ced">
+      <tr><th rowspan="2">HABILIDADES, DESTREZAS Y COMPETENCIAS</th><th colspan="5">DESEMPEÑO DEL ALUMNO</th></tr>
+      <tr><th>Excl.</th><th>Bien</th><th>Reg.</th><th>Mal</th><th>Susp</th></tr>
+      ${EVAL_ROT_CEDULA2_COMP.map(it=>`<tr>
+        <td>${esc(it.txt)}</td>
+        ${cols2.map(c=>`<td class="mk">${mk(c2Map[it.id],c)}</td>`).join('')}
+      </tr>`).join('')}
+    </table>
+    <div class="ced-scale">Excl. = 10, Bien = 8, Reg. = 6, Mal y Susp. = 5</div>
+    <div class="ced-resumen">
+      <span><b>Cédula 1:</b> ${proms.c1!==''?proms.c1:'—'}</span>
+      <span><b>Cédula 2:</b> ${proms.c2!==''?proms.c2:'—'}</span>
+      <span><b>Calificación Final:</b> ${rot.calificacion_final!==''?esc(rot.calificacion_final):(proms.final!==''?proms.final:'—')} / 10</span>
+      <span><b>Conformidad:</b> ${rot.conformidad_responsable==='conforme'?'Conforme':(rot.conformidad_responsable==='con_observaciones'?'Con observaciones':'Pendiente')}</span>
+    </div>
+    ${proy?`<div style="font-size:10px;border:1px solid #CBD5E1;padding:5px 8px;margin-bottom:6px"><b>Proyecto:</b> ${esc(proy.titulo)} (${proy.tipo==='continuidad'?'Continuidad':'Nuevo'} · Avance ${Number(proy.avance_pct)||0}% · ${esc(proy.estatus_proyecto||'')})${proy.pendientes?' · <b>Pendientes continuidad:</b> '+esc(proy.pendientes):''}</div>`:''}
+    ${rot.nota_conformidad?`<div style="font-size:10px;border:1px solid #CBD5E1;padding:5px 8px;margin-bottom:6px"><b>Comentarios del responsable:</b> ${esc(rot.nota_conformidad)}</div>`:''}
+    <div class="ced-firmas">
+      <div>${esc(profEval||'Profesor')}<br><small style="font-weight:400">Profesor / Responsable del Servicio</small></div>
+      <div>${esc(rot.residente)}<br><small style="font-weight:400">Residente / Enterado</small></div>
+    </div>
+    ${footCed}
+  </div>`;
+
+  return pag1+pag2;
 }
 
 function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
@@ -5393,6 +5692,7 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
   const vacsRot=obtenerVacacionesFront().filter(v=>v._uid===rot._uid&&v.fecha_inicio<=rot.fecha_fin&&v.fecha_fin>=rot.fecha_inicio);
 
   const hoy=hoyISO();
+  const lims=calcularFechasLimiteRot(rot);
   const diasDesdeInicio=(rot.fecha_inicio&&hoy>=rot.fecha_inicio)?Math.floor((parseLocal(hoy)-parseLocal(rot.fecha_inicio))/86400000):0;
   const alertaSem1=(!proy&&rot.estatus==='en curso'&&diasDesdeInicio>=0);
 
@@ -5400,10 +5700,16 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
   const s2Ok=Boolean(proy&&proy.titulo);
   const s3Ok=Boolean(rot.drive_folder_url||evids.length>0);
   const s4Ok=Boolean(rot.calificacion_final!==''&&rot.conformidad_responsable==='conforme');
+  const stepCls=(ok,lim,warnCond)=>ok?'done':((lim&&hoy>lim)?'bad':(warnCond?'warn':''));
+  const dueTxt=(ok,lim)=>lim?`<span class="rot-step-due">${(!ok&&hoy>lim)?'⚠ Venció ':'Lím: '}${fShort(lim)}</span>`:'';
 
   const chipsRubro=rotEsFueraSede(rot)
     ?['Correo / Oficio de solicitud','Carta de aceptación sede','Seguro médico / Vacunas','Credencial / Requisitos sede','Avance de proyecto','Presentación final','Rúbrica firmada']
     :['Oficio de rotación firmado','Protocolo / Diagnóstico inicial','Avance de proyecto','Minuta / Lista de cotejo','Entregable final','Rúbrica firmada'];
+
+  const dirHit=buscarResponsableDirectorio(rot);
+  const evData=parseEvalRot(rot);
+  const promsEv=calcPromsEvalRot(evData);
 
   let tabBody='';
   if(activeTab==='resumen'){
@@ -5411,7 +5717,7 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;font-size:12.5px">
         <div><small style="color:var(--mut);display:block;font-weight:700">Residente</small><b>${esc(rot.residente)} (${esc(rot.grado)})</b></div>
         <div><small style="color:var(--mut);display:block;font-weight:700">Hospital / Sede</small><b>${esc(rot.hospital)}${rot.pais_ciudad?' · '+esc(rot.pais_ciudad):''}</b></div>
-        <div><small style="color:var(--mut);display:block;font-weight:700">Responsable del servicio</small><b>${esc(rot.adscrito||'Por asignar')}</b></div>
+        <div><small style="color:var(--mut);display:block;font-weight:700">Responsable del servicio</small><b>${esc(rot.adscrito||(dirHit&&dirHit.nombre_completo)||'Por asignar')}</b>${(rot.adscrito_puesto||(dirHit&&dirHit.puesto))?`<small style="display:block;color:var(--mut)">${esc(rot.adscrito_puesto||(dirHit&&dirHit.puesto))}</small>`:''}</div>
         <div><small style="color:var(--mut);display:block;font-weight:700">Periodicidad</small><b>${fDate(rot.fecha_inicio)} al ${fDate(rot.fecha_fin)}</b></div>
         <div><small style="color:var(--mut);display:block;font-weight:700">Folio de oficio</small><b>${esc(rot.folio_oficio||'Pendiente')}</b></div>
         ${rotEsFueraSede(rot)?`<div><small style="color:var(--mut);display:block;font-weight:700">Gestión con sede</small>${renderRotGestionPill(rot)}${rot.fecha_solicitud_sede?`<small style="display:block;color:var(--mut);margin-top:2px">Solicitada: ${fShort(rot.fecha_solicitud_sede)}</small>`:''}</div>`:''}
@@ -5421,9 +5727,9 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       ${rotEsFueraSede(rot)
-        ?`<button type="button" class="btn btn-nv btn-sm" data-act="printSolSedeRot" data-id="${esc(rot.id_rotacion)}">🖨️ Generar Solicitud / Correo a Sede</button>`
-        :`<button type="button" class="btn btn-nv btn-sm" data-act="printOficioRot" data-id="${esc(rot.id_rotacion)}">🖨️ Generar Oficio de Rotación</button>`}
-      <button type="button" class="btn btn-gh btn-sm" data-act="printRubricaRot" data-id="${esc(rot.id_rotacion)}">🖨️ Plantilla Evaluación / Rúbrica</button>
+        ?`<button type="button" class="btn btn-nv btn-sm" data-act="printSolSedeRot" data-id="${esc(rot.id_rotacion)}">🖨️ Oficio de Solicitud (Membrete 2026)</button>`
+        :`<button type="button" class="btn btn-nv btn-sm" data-act="printOficioRot" data-id="${esc(rot.id_rotacion)}">🖨️ Oficio de Rotación (Membrete 2026)</button>`}
+      <button type="button" class="btn btn-gh btn-sm" data-act="printRubricaRot" data-id="${esc(rot.id_rotacion)}">🖨️ Cédula Oficial de Evaluación (2 págs.)</button>
       ${admin?`<button type="button" class="btn btn-gh btn-sm" data-act="editRot" data-id="${esc(rot.id_rotacion)}">${IC.edit} Editar datos base</button>`:''}
     </div>
     ${admin&&rotEsFueraSede(rot)?`<div class="disp-box ${rot.estatus_gestion==='aceptada'?'ok':(rot.estatus_gestion==='rechazada'?'lock':'warn')}" style="margin-bottom:12px">
@@ -5448,7 +5754,7 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
       </div>
     </div>`;
   } else if(activeTab==='proyecto'){
-    tabBody=`${alertaSem1?`<div class="disp-box warn" style="margin-bottom:12px"><b>⏰ Definición de proyecto (1ª semana):</b> Aún no se ha registrado el proyecto de esta rotación. Define si es un proyecto nuevo o continuidad de uno anterior del servicio.</div>`:''}
+    tabBody=`${alertaSem1?`<div class="disp-box warn" style="margin-bottom:12px"><b>⏰ Definición de proyecto (1ª semana · Límite ${fShort(lims.lim2)}):</b> Aún no se ha registrado el proyecto de esta rotación. Define si es un proyecto nuevo o continuidad de uno anterior del servicio.</div>`:''}
     <div class="rot-drive-card">
       <div>
         <b style="color:var(--title);font-size:13.5px">📁 Carpeta de Google Drive del Proyecto</b>
@@ -5561,15 +5867,57 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
       </div>
     </div>`).join(''):`<p style="color:var(--mut);font-size:13px">Aún no se han subido evidencias ni requisitos para esta rotación.</p>`}`;
   } else {
-    tabBody=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <div style="font-size:12.5px;color:var(--mut)">Imprime la plantilla para recabar la calificación y firma de conformidad del responsable del servicio, y registra el cierre aquí.</div>
-      <button type="button" class="btn btn-gh btn-sm" data-act="printRubricaRot" data-id="${esc(rot.id_rotacion)}">🖨️ Imprimir Plantilla de Evaluación / Rúbrica</button>
+    const c1Vals=evData.cedula1||{};
+    const c2Vals=evData.cedula2||{};
+    tabBody=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div style="font-size:12.5px;color:var(--mut)">Califica directamente la <b>Cédula Oficial ISSSTE León</b> (2 páginas). Al guardar, se vincula automáticamente al <b>Expediente</b> del residente y a <b>Calificaciones</b>, y puedes imprimir el formato ya contestado con las X.</div>
+      <button type="button" class="btn btn-nv btn-sm" data-act="printRubricaRot" data-id="${esc(rot.id_rotacion)}">🖨️ Imprimir Cédula Oficial (2 págs.)</button>
     </div>
-    ${rot.rubrica_url?`<div class="disp-box ok" style="margin-bottom:12px"><b>✓ Rúbrica / Evaluación firmada adjunta</b> · <a href="${esc(rot.rubrica_url)}" target="_blank" rel="noopener" style="color:var(--ok);font-weight:800">Abrir documento ↗</a></div>`:''}
+    ${rot.rubrica_url?`<div class="disp-box ok" style="margin-bottom:10px"><b>✓ Rúbrica / Evaluación firmada adjunta</b> · <a href="${esc(rot.rubrica_url)}" target="_blank" rel="noopener" style="color:var(--ok);font-weight:800">Abrir documento ↗</a></div>`:''}
     ${admin?`<form id="formCierreRot" data-rot-id="${esc(rot.id_rotacion)}">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="fld"><label>Calificación final del responsable (0–10)</label>
-          <input id="crCalif" type="number" step="0.1" min="0" max="10" value="${rot.calificacion_final!==''?esc(rot.calificacion_final):''}" placeholder="Ej. 9.5">
+      <div class="card" style="padding:10px 12px;background:var(--chip);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px">
+          <span>Cédula 1 (Supervisión): <b id="evPromC1" style="color:var(--title)">${promsEv.c1!==''?promsEv.c1:'—'}</b></span>
+          <span>Cédula 2 (Desempeño): <b id="evPromC2" style="color:var(--title)">${promsEv.c2!==''?promsEv.c2:'—'}</b></span>
+          <span>Global sugerido: <b id="evPromFin" style="color:var(--ok)">${promsEv.final!==''?promsEv.final:'—'}</b></span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn-gh btn-sm" id="btnFillC1A">Cédula 1 → Todo A (10)</button>
+          <button type="button" class="btn btn-gh btn-sm" id="btnFillC2E">Cédula 2 → Todo Excl (10)</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="fld"><label>Profesor / Responsable que evalúa</label>
+          <input id="crProfEval" value="${esc(evData.profesor_evalua||rot.adscrito||(dirHit&&dirHit.nombre_completo)||'')}" placeholder="Nombre del profesor evaluador">
+        </div>
+        <div class="fld"><label>Fecha de evaluación</label>
+          <input id="crFechaEval" type="date" value="${esc(evData.fecha_evaluacion||hoy)}">
+        </div>
+      </div>
+      <details class="rot-eval-sec" open>
+        <summary class="rot-eval-sec-hd" style="cursor:pointer"><b>Página 1 · Cédula de Supervisión (A=10, B=9, C=8, D=7, E=6)</b><span class="pill b" style="font-size:10.5px">17 reactivos</span></summary>
+        ${EVAL_ROT_CEDULA1.map(sec=>`<div style="padding:5px 11px;background:var(--chip);font-size:11px;font-weight:800;color:var(--mut);border-bottom:1px solid var(--line)">${esc(sec.sec)}</div>
+          ${sec.items.map(it=>`<div class="rot-eval-row">
+            <div class="rot-eval-txt">${it.n}. ${esc(it.txt)}</div>
+            <div class="rot-eval-btns">${['A','B','C','D','E'].map(op=>`<button type="button" class="rot-eval-btn ${c1Vals[it.id]===op?'on':''}" data-ev-c="1" data-ev-k="${it.id}" data-ev-v="${op}">${op}</button>`).join('')}</div>
+          </div>`).join('')}`).join('')}
+      </details>
+      <details class="rot-eval-sec">
+        <summary class="rot-eval-sec-hd" style="cursor:pointer"><b>Página 2 · Desempeño Diario y Competencias (Excl=10, Bien=8, Reg=6, Mal/Susp=5)</b><span class="pill b" style="font-size:10.5px">27 reactivos</span></summary>
+        <div style="padding:5px 11px;background:var(--chip);font-size:11px;font-weight:800;color:var(--mut);border-bottom:1px solid var(--line)">VARIABLES DEL DESEMPEÑO DIARIO (16)</div>
+        ${EVAL_ROT_CEDULA2_DESEMP.map(it=>`<div class="rot-eval-row">
+          <div class="rot-eval-txt"><small>${esc(it.grp)}</small>${esc(it.txt)}</div>
+          <div class="rot-eval-btns">${['Excl','Bien','Reg','Mal','Susp'].map(op=>`<button type="button" class="rot-eval-btn ${c2Vals[it.id]===op?'on':''}" data-ev-c="2" data-ev-k="${it.id}" data-ev-v="${op}">${op}</button>`).join('')}</div>
+        </div>`).join('')}
+        <div style="padding:5px 11px;background:var(--chip);font-size:11px;font-weight:800;color:var(--mut);border-bottom:1px solid var(--line)">HABILIDADES, DESTREZAS Y COMPETENCIAS (11)</div>
+        ${EVAL_ROT_CEDULA2_COMP.map(it=>`<div class="rot-eval-row">
+          <div class="rot-eval-txt">${esc(it.txt)}</div>
+          <div class="rot-eval-btns">${['Excl','Bien','Reg','Mal','Susp'].map(op=>`<button type="button" class="rot-eval-btn ${c2Vals[it.id]===op?'on':''}" data-ev-c="2" data-ev-k="${it.id}" data-ev-v="${op}">${op}</button>`).join('')}</div>
+        </div>`).join('')}
+      </details>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <div class="fld"><label>Calificación final (0–10, auto-calculada o manual)</label>
+          <input id="crCalif" type="number" step="0.1" min="0" max="10" value="${rot.calificacion_final!==''?esc(rot.calificacion_final):(promsEv.final!==''?promsEv.final:'')}" placeholder="Ej. 9.5">
         </div>
         <div class="fld"><label>Conformidad del responsable del servicio</label>
           <select id="crConf">
@@ -5587,7 +5935,7 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
             <option value="en desarrollo" ${(proy&&proy.estatus_proyecto==='en desarrollo')?'selected':''}>En desarrollo</option>
           </select>
         </div>
-        <div class="fld"><label>Subir rúbrica / evaluación firmada (PDF/foto)</label>
+        <div class="fld"><label>Subir cédula firmada escaneada (opcional)</label>
           <input id="crRubFile" type="file">
         </div>
       </div>
@@ -5598,12 +5946,14 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
         <textarea id="crPend" rows="2" placeholder="Describe hasta dónde se quedó el proyecto para el siguiente residente…">${esc(proy?proy.pendientes:'')}</textarea>
       </div>
       <div class="md-actions" style="margin-top:10px">
-        <button type="submit" class="btn btn-nv" id="btnSaveCierreRot">Guardar cierre y evaluación</button>
+        <button type="submit" class="btn btn-nv" id="btnSaveCierreRot">Guardar evaluación y sincronizar a Expediente</button>
       </div>
     </form>`:`<div class="card" style="padding:12px;background:var(--chip)">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;font-size:13px">
         <div><small style="color:var(--mut);display:block;font-weight:700">Calificación final</small><b style="font-size:18px;color:var(--title)">${rot.calificacion_final!==''?esc(rot.calificacion_final)+' / 10':'Pendiente'}</b></div>
-        <div><small style="color:var(--mut);display:block;font-weight:700">Conformidad del responsable</small><b>${rot.conformidad_responsable==='conforme'?'✓ Conforme':rot.conformidad_responsable==='con_observaciones'?'Con observaciones':'Pendiente'}</b></div>
+        <div><small style="color:var(--mut);display:block;font-weight:700">Cédula 1 (Supervisión)</small><b>${rot.calif_cedula1!==''?esc(rot.calif_cedula1)+' / 10':'—'}</b></div>
+        <div><small style="color:var(--mut);display:block;font-weight:700">Cédula 2 (Desempeño)</small><b>${rot.calif_cedula2!==''?esc(rot.calif_cedula2)+' / 10':'—'}</b></div>
+        <div><small style="color:var(--mut);display:block;font-weight:700">Conformidad</small><b>${rot.conformidad_responsable==='conforme'?'✓ Conforme':rot.conformidad_responsable==='con_observaciones'?'Con observaciones':'Pendiente'}</b></div>
       </div>
       ${rot.nota_conformidad?`<div style="font-size:12.5px;margin-top:8px"><b>Comentarios:</b> ${esc(rot.nota_conformidad)}</div>`:''}
       ${rot.fecha_cierre?`<small style="display:block;color:var(--mut);margin-top:6px">Cerrada el ${fDate(rot.fecha_cierre)}</small>`:''}
@@ -5622,10 +5972,10 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
       <button class="md-close" id="closeMd">✕</button>
     </div>
     <div class="rot-steps-bar">
-      <div class="rot-step-chip ${s1Ok?'done':'warn'}"><b>1. ${rotEsFueraSede(rot)?'Solicitud Sede':'Oficio Rotación'}</b><span>${s1Ok?(rotEsFueraSede(rot)?'Aceptada':'Folio emitido'):(rotEsFueraSede(rot)?rot.estatus_gestion:'Pendiente')}</span></div>
-      <div class="rot-step-chip ${s2Ok?'done':(alertaSem1?'warn':'')}"><b>2. Proyecto (1ª sem.)</b><span>${s2Ok?((Number(proy.avance_pct)||0)+'% · '+(proy.tipo==='continuidad'?'Continuidad':'Nuevo')):'Sin definir'}</span></div>
-      <div class="rot-step-chip ${s3Ok?'done':''}"><b>3. Drive y Evidencias</b><span>${evids.length} archivo(s)${rot.drive_folder_url?' · Drive ✓':''}</span></div>
-      <div class="rot-step-chip ${s4Ok?'done':''}"><b>4. Rúbrica y Cierre</b><span>${rot.calificacion_final!==''?('Calif. '+rot.calificacion_final):'Pendiente'}</span></div>
+      <div class="rot-step-chip ${stepCls(s1Ok,lims.lim1,!s1Ok)}"><b>1. ${rotEsFueraSede(rot)?'Solicitud Sede':'Oficio Rotación'}</b><span>${s1Ok?(rotEsFueraSede(rot)?'Aceptada':'Folio emitido'):(rotEsFueraSede(rot)?rot.estatus_gestion:'Pendiente')}</span>${dueTxt(s1Ok,lims.lim1)}</div>
+      <div class="rot-step-chip ${stepCls(s2Ok,lims.lim2,alertaSem1)}"><b>2. Proyecto (1ª sem.)</b><span>${s2Ok?((Number(proy.avance_pct)||0)+'% · '+(proy.tipo==='continuidad'?'Continuidad':'Nuevo')):'Sin definir'}</span>${dueTxt(s2Ok,lims.lim2)}</div>
+      <div class="rot-step-chip ${stepCls(s3Ok,lims.lim3,false)}"><b>3. Drive y Evidencias</b><span>${evids.length} archivo(s)${rot.drive_folder_url?' · Drive ✓':''}</span>${dueTxt(s3Ok,lims.lim3)}</div>
+      <div class="rot-step-chip ${stepCls(s4Ok,lims.lim4,false)}"><b>4. Rúbrica y Cierre</b><span>${rot.calificacion_final!==''?('Calif. '+rot.calificacion_final):'Pendiente'}</span>${dueTxt(s4Ok,lims.lim4)}</div>
     </div>
     <div class="rot-seg-tabs">
       <button type="button" class="${activeTab==='resumen'?'on':''}" data-seg-tab="resumen">1. Resumen y Oficio</button>
@@ -5654,6 +6004,41 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
       if($('evTitulo')&&!$('evTitulo').value) $('evTitulo').value=(ch.dataset.evRubro||'')+' · '+rot.servicio;
     };
   });
+
+  // Wiring de la Cédula Oficial Interactiva
+  if(activeTab==='cierre'&&admin){
+    window._rotEvalDraft={
+      cedula1:Object.assign({},evData.cedula1||{}),
+      cedula2:Object.assign({},evData.cedula2||{})
+    };
+    const recalcEv=()=>{
+      const pr=calcPromsEvalRot(window._rotEvalDraft);
+      if($('evPromC1')) $('evPromC1').textContent=pr.c1!==''?pr.c1:'—';
+      if($('evPromC2')) $('evPromC2').textContent=pr.c2!==''?pr.c2:'—';
+      if($('evPromFin')) $('evPromFin').textContent=pr.final!==''?pr.final:'—';
+      if($('crCalif')&&pr.final!=='') $('crCalif').value=pr.final;
+    };
+    document.querySelectorAll('[data-ev-c]').forEach(btn=>{
+      btn.onclick=()=>{
+        const c=btn.dataset.evC,k=btn.dataset.evK,v=btn.dataset.evV;
+        if(c==='1') window._rotEvalDraft.cedula1[k]=v;
+        else window._rotEvalDraft.cedula2[k]=v;
+        btn.parentElement.querySelectorAll('.rot-eval-btn').forEach(x=>x.classList.toggle('on',x===btn));
+        recalcEv();
+      };
+    });
+    if($('btnFillC1A')) $('btnFillC1A').onclick=()=>{
+      EVAL_ROT_CEDULA1.forEach(s=>s.items.forEach(it=>{window._rotEvalDraft.cedula1[it.id]='A'}));
+      document.querySelectorAll('[data-ev-c="1"]').forEach(b=>b.classList.toggle('on',b.dataset.evV==='A'));
+      recalcEv();
+    };
+    if($('btnFillC2E')) $('btnFillC2E').onclick=()=>{
+      EVAL_ROT_CEDULA2_DESEMP.forEach(it=>{window._rotEvalDraft.cedula2[it.id]='Excl'});
+      EVAL_ROT_CEDULA2_COMP.forEach(it=>{window._rotEvalDraft.cedula2[it.id]='Excl'});
+      document.querySelectorAll('[data-ev-c="2"]').forEach(b=>b.classList.toggle('on',b.dataset.evV==='Excl'));
+      recalcEv();
+    };
+  }
 }
 
 function openDetalleMesRotMd(uid,ym){
@@ -5758,13 +6143,22 @@ function openRotacionMd(rot=null,prefill={}){
           <input id="rServicio" value="${esc(e?e.servicio:'')}" placeholder="Ej. Urgencias, Calidad" required>
         </div>
       </div>
+      <div class="fld"><label>Directorio hospitalario en vivo (selecciona para autocompletar nombre y puesto)</label>
+        <select id="rDirSelect">
+          <option value="">— Seleccionar del Directorio Hospitalario (${obtenerDirectorioFront().length} contactos) —</option>
+          ${obtenerDirectorioFront().map((d,idx)=>`<option value="${idx}">${esc(d.nombre_completo)} · ${esc(d.puesto)}</option>`).join('')}
+        </select>
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div class="fld"><label>Médico / Jefe adscrito responsable</label>
-          <input id="rAdscrito" value="${esc(e?e.adscrito:'')}" placeholder="Ej. Dr. Ordoñez / Dr. Luque">
+          <input id="rAdscrito" value="${esc(e?e.adscrito:'')}" placeholder="Ej. Dr. Carlos Antonio Ordoñez Serrato">
         </div>
-        <div class="fld"><label>Folio de oficio (opcional, se autogenera)</label>
-          <input id="rFolio" value="${esc(e?e.folio_oficio:'')}" placeholder="Ej. OF-ROT-2026-039">
+        <div class="fld"><label>Puesto / Cargo del responsable (para Oficio)</label>
+          <input id="rAdscritoPuesto" value="${esc(e?e.adscrito_puesto:'')}" placeholder="Ej. Coordinador de Mantenimiento">
         </div>
+      </div>
+      <div class="fld"><label>Folio de oficio (opcional, ej. HRL/D/DC/058/2026)</label>
+        <input id="rFolio" value="${esc(e?e.folio_oficio:'')}" placeholder="Ej. HRL/D/DC/058/2026">
       </div>
       <div id="rFueraSedeWrap" style="${(tipoCur==='externa'||tipoCur==='internacional')?'':'display:none'}">
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
@@ -5867,6 +6261,15 @@ function openRotacionMd(rot=null,prefill={}){
       refreshRotDisp();
     };
   });
+  const rDirSel=$('rDirSelect'),rAdsPuesto=$('rAdscritoPuesto');
+  if(rDirSel) rDirSel.onchange=()=>{
+    const dir=obtenerDirectorioFront();
+    const item=dir[Number(rDirSel.value)];
+    if(item){
+      if(rAds) rAds.value=item.nombre_completo;
+      if(rAdsPuesto) rAdsPuesto.value=item.puesto||item.cargo||'';
+    }
+  };
   [rUsu,rFi,rFf,rEstG].forEach(el=>{if(el) el.onchange=refreshRotDisp});
   refreshRotDisp();
 }
@@ -6556,7 +6959,19 @@ function vExpediente(){
           </div>
         </div>`;
     } else if(activeExpTab==='evaluaciones'){
-      tabBody=`<div class="ct">Evaluaciones trimestrales <span class="cts">Promedio: ${esc(prom)}</span></div>
+      const rotsEval=obtenerRotacionesFront().filter(r=>r._uid===u.id&&r.calificacion_final!=='');
+      tabBody=`<div class="ct">Evaluaciones trimestrales y de rotaciones <span class="cts">Promedio: ${esc(prom)}</span></div>
+        ${rotsEval.length?`<div style="margin-bottom:14px">
+          <div style="font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;margin-bottom:6px">Cédulas oficiales de rotaciones (${rotsEval.length})</div>
+          ${rotsEval.map(r=>`<div class="row" style="flex-wrap:wrap">
+            <div class="rm">
+              <b>${esc(r.servicio)} · ${esc(r.hospital)}</b>
+              <small>${fShort(r.fecha_inicio)}–${fShort(r.fecha_fin)}${r.calif_cedula1!==''?' · Cédula 1: '+r.calif_cedula1:''}${r.calif_cedula2!==''?' · Cédula 2: '+r.calif_cedula2:''}</small>
+            </div>
+            <span class="pill ${parseFloat(r.calificacion_final)>=8?'ok':'c'}" style="font-size:14px">${esc(r.calificacion_final)}</span>
+            <button type="button" class="btn btn-gh btn-sm" data-act="printRubricaRot" data-id="${esc(r.id_rotacion)}">🖨️ Cédula</button>
+          </div>`).join('')}
+        </div>`:''}
         ${evals.length?evals.map(ev=>`<div class="row" style="flex-wrap:wrap">
           <div class="rm">
             <b>Periodo ${esc(ev.periodo)} · Grado ${esc(ev.grado)}</b>
@@ -7536,11 +7951,11 @@ document.addEventListener('click',async e=>{
   }
   if(act==='printOficioRot'){
     const rObj=obtenerRotacionesFront().find(x=>x.id_rotacion===id);
-    if(rObj) imprimirDocumentoInstitucional('Oficio de Rotación · '+rObj.residente,generarHtmlOficioRotacion(rObj));
+    if(rObj) imprimirOficioMembretado('Oficio de Rotación · '+rObj.residente,generarHtmlOficioRotacion(rObj));
   }
   if(act==='printSolSedeRot'){
     const rObj=obtenerRotacionesFront().find(x=>x.id_rotacion===id);
-    if(rObj) imprimirDocumentoInstitucional('Solicitud de Rotación · '+rObj.residente,generarHtmlSolicitudSede(rObj));
+    if(rObj) imprimirOficioMembretado('Solicitud de Rotación · '+rObj.residente,generarHtmlSolicitudSede(rObj));
   }
   if(act==='printRubricaRot'){
     const rObj=obtenerRotacionesFront().find(x=>x.id_rotacion===id);
@@ -7823,6 +8238,7 @@ document.addEventListener('submit',async e=>{
         hospital:$('rHospital').value.trim(),
         servicio:$('rServicio').value.trim(),
         adscrito:$('rAdscrito').value.trim(),
+        adscrito_puesto:$('rAdscritoPuesto')?$('rAdscritoPuesto').value.trim():'',
         folio_oficio:$('rFolio')?$('rFolio').value.trim():'',
         estatus_gestion:fuera?($('rEstGestion')?$('rEstGestion').value:'solicitada'):'no_aplica',
         fecha_solicitud_sede:fuera&&$('rFechaSol')?$('rFechaSol').value:'',
@@ -7894,13 +8310,21 @@ document.addEventListener('submit',async e=>{
     try{
       const fileInput=$('crRubFile');
       const file=fileInput&&fileInput.files&&fileInput.files[0]?fileInput.files[0]:null;
+      const evDraft=window._rotEvalDraft||{cedula1:{},cedula2:{}};
+      const evPayload={
+        cedula1:evDraft.cedula1||{},
+        cedula2:evDraft.cedula2||{},
+        profesor_evalua:$('crProfEval')?$('crProfEval').value.trim():'',
+        fecha_evaluacion:$('crFechaEval')?$('crFechaEval').value:hoyISO()
+      };
       const payload={
         id_rotacion:rotId,
         calificacion_final:$('crCalif')?$('crCalif').value:'',
         conformidad_responsable:$('crConf')?$('crConf').value:'conforme',
         estatus_proyecto:$('crEstProy')?$('crEstProy').value:'entregado',
         nota_conformidad:$('crNota')?$('crNota').value.trim():'',
-        pendientes_proyecto:$('crPend')?$('crPend').value.trim():''
+        pendientes_proyecto:$('crPend')?$('crPend').value.trim():'',
+        evaluacion_json:evPayload
       };
       if(file){
         const fData=await leerArchivoBase64(file);
