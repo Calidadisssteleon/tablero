@@ -1966,4 +1966,32 @@ if (!proyAuto || proyAuto.pendientes !== 'Completar indicador de abasto en sigui
 }
 console.log('✓ 48. Guardado automático de pendientes_proyecto al cerrar rotación sin proyecto previo verificado');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (48/48) ---');
+// 49. Escritura en bloque (actualizar) y caché de lectura por petición en obtenerTablero sin datos obsoletos
+const tabAntesPerf = dispatch('obtenerTablero', { token: adminToken }).data;
+const rotPerf = tabAntesPerf.rotaciones.find(r => r.id_rotacion === idRotSinP);
+if (!rotPerf) throw new Error('No se encontró la rotación para probar escritura en bloque');
+const resEditPerf = dispatch('guardarRotacion', {
+  token: adminToken,
+  id_rotacion: idRotSinP,
+  id_usuario: idAna,
+  tipo: 'intrahospitalaria',
+  hospital: 'HR/HAE León',
+  servicio: 'Farmacia',
+  adscrito: 'Dra. Prueba Batch',
+  adscrito_puesto: 'Jefa de Farmacia',
+  observaciones: 'Actualización en bloque verificada',
+  fecha_inicio: '2027-11-01',
+  fecha_fin: '2027-12-31'
+});
+if (!resEditPerf.ok) throw new Error('Falló edición en bloque de rotación: ' + resEditPerf.error);
+const tabDespuesPerf = dispatch('obtenerTablero', { token: adminToken }).data;
+const rotPerfPost = tabDespuesPerf.rotaciones.find(r => r.id_rotacion === idRotSinP);
+if (!rotPerfPost || rotPerfPost.adscrito !== 'Dra. Prueba Batch' || rotPerfPost.adscrito_puesto !== 'Jefa de Farmacia' || rotPerfPost.observaciones !== 'Actualización en bloque verificada') {
+  throw new Error('Escritura en bloque o invalidación de caché falló: ' + JSON.stringify(rotPerfPost));
+}
+if (Number(rotPerfPost.calificacion_final) !== 9.8) {
+  throw new Error('Escritura en bloque sobrescribió columna no modificada (calificacion_final): ' + JSON.stringify(rotPerfPost));
+}
+console.log('✓ 49. Escritura en bloque (setValues) y caché por petición en obtenerTablero verificados sin datos obsoletos');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (49/49) ---');

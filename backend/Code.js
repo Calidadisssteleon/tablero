@@ -561,28 +561,55 @@ function restarDiasISO(isoStr, dias) {
   return y + '-' + mo + '-' + d;
 }
 
+let _CACHE_LECTURA_ACTIVO = false;
+let _MEM_FILAS = {};
+
+function limpiarCacheLectura() {
+  _MEM_FILAS = {};
+}
+
 function filas(n) {
+  if (_CACHE_LECTURA_ACTIVO && _MEM_FILAS[n]) {
+    return _MEM_FILAS[n].map(r => Object.assign({}, r));
+  }
   const hSheet = hoja(n);
   if (!hSheet) throw new Error('Hoja no encontrada: ' + n);
   const v = hSheet.getDataRange().getValues();
-  if (v.length <= 1) return [];
+  if (v.length <= 1) {
+    if (_CACHE_LECTURA_ACTIVO) _MEM_FILAS[n] = [];
+    return [];
+  }
   const h = v.shift();
-  return v.map((f, i) => Object.assign({ _fila: i + 2 }, ...h.map((c, j) => ({ [c]: f[j] }))));
+  const res = v.map((f, i) => Object.assign({ _fila: i + 2 }, ...h.map((c, j) => ({ [c]: f[j] }))));
+  if (_CACHE_LECTURA_ACTIVO) _MEM_FILAS[n] = res;
+  return _CACHE_LECTURA_ACTIVO ? res.map(r => Object.assign({}, r)) : res;
 }
 
 function actualizar(n, fila, campos) {
+  delete _MEM_FILAS[n];
+  const keys = Object.keys(campos || {});
+  if (!keys.length) return;
   const hSheet = hoja(n);
-  let h = hSheet.getRange(1, 1, 1, hSheet.getLastColumn()).getValues()[0];
-  Object.keys(campos).forEach(k => {
-    let idx = h.indexOf(k);
-    if (idx === -1) {
-      const newCol = hSheet.getLastColumn() + 1;
-      hSheet.getRange(1, newCol).setValue(k);
+  let lastCol = hSheet.getLastColumn();
+  let h = hSheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const nuevasCols = [];
+  keys.forEach(k => {
+    if (h.indexOf(k) === -1) {
       h.push(k);
-      idx = newCol - 1;
+      nuevasCols.push(k);
     }
-    hSheet.getRange(fila, idx + 1).setValue(campos[k]);
   });
+  if (nuevasCols.length) {
+    hSheet.getRange(1, lastCol + 1, 1, nuevasCols.length).setValues([nuevasCols]);
+    lastCol = h.length;
+  }
+  const filaVals = hSheet.getRange(fila, 1, 1, lastCol).getValues()[0];
+  while (filaVals.length < lastCol) filaVals.push('');
+  keys.forEach(k => {
+    const idx = h.indexOf(k);
+    if (idx !== -1) filaVals[idx] = campos[k];
+  });
+  hSheet.getRange(fila, 1, 1, lastCol).setValues([filaVals]);
 }
 
 function hash(p, sal) {
@@ -1223,6 +1250,9 @@ function obtenerInfoHojas(d) {
 
 /* ---------- TABLERO PRINCIPAL Y LÓGICA DE NEGOCIO ---------- */
 function obtenerTablero(d) {
+  _MEM_FILAS = {};
+  _CACHE_LECTURA_ACTIVO = true;
+  try {
   const u = sesion(d.token);
   const ahora = new Date();
   const hoyISO = fechaHoyISO();
@@ -1736,6 +1766,10 @@ function obtenerTablero(d) {
     categorias_retro: categoriasRetro,
     recursos: recursos
   };
+  } finally {
+    _CACHE_LECTURA_ACTIVO = false;
+    _MEM_FILAS = {};
+  }
 }
 
 function enviarPresentacion(d) {

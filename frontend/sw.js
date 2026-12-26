@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tablero-calidad-v15';
+const CACHE_NAME = 'tablero-calidad-v16';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -1015,8 +1015,21 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .rot-personal-grid{grid-template-columns:1fr}
 }
 
+.sync-pill{
+  position:fixed;right:14px;bottom:14px;z-index:260;display:none;align-items:center;gap:7px;
+  padding:7px 12px;border-radius:99px;background:var(--card);color:var(--title);
+  border:1.5px solid var(--line);box-shadow:var(--sh);font-size:12px;font-weight:700;
+  pointer-events:none;transition:opacity .18s;
+}
+.sync-pill.on{display:inline-flex}
+.sync-pill.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.sync-pill.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.sync-pill .sp-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:spPulse 1s infinite}
+.sync-pill.ok .sp-dot{background:var(--ok);animation:none}
+.sync-pill.bad .sp-dot{background:var(--bad);animation:none}
+@keyframes spPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
 @media print{
-  .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#pwaSplash{display:none!important}
+  .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#syncPill,#pwaSplash{display:none!important}
   .main-area,.content{padding:0!important}
 }
 </style>
@@ -1294,6 +1307,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 <div id="md"><div class="md-box" id="modalBox"></div></div>
 <div id="tt"></div>
+<div id="syncPill" class="sync-pill" aria-live="polite"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -1715,6 +1729,7 @@ $('btnLogout').onclick=async()=>{
   }catch(_){}
   try{await api('logout')}catch(_){}
   token=null;localStorage.removeItem('t_tok');
+  clearDashCache();
   localStorage.removeItem('t_fcm_reg_uid');
   sessionStorage.removeItem(NAV_STORAGE_KEY);
   historyDepth=0;
@@ -1724,56 +1739,155 @@ $('btnLogout').onclick=async()=>{
 };
 
 /* ══════════════════════════════
+   CACHÉ LOCAL (SWR) + UI OPTIMISTA
+══════════════════════════════ */
+const DASH_CACHE_KEY='t_dash_cache_v1';
+let _syncPending=0,_syncTimer=null,_dashFetchSeq=0;
+function saveDashCache(data){
+  if(!data||!token) return;
+  try{
+    localStorage.setItem(DASH_CACHE_KEY,JSON.stringify({tok:token.slice(0,24),ts:Date.now(),data}));
+  }catch(_){}
+}
+function loadDashCache(){
+  if(!token) return null;
+  try{
+    const raw=JSON.parse(localStorage.getItem(DASH_CACHE_KEY)||'null');
+    if(!raw||raw.tok!==token.slice(0,24)||!raw.data||!raw.data.usuario) return null;
+    if(Date.now()-(raw.ts||0)>8*3600*1000) return null;
+    return raw.data;
+  }catch(_){return null}
+}
+function clearDashCache(){
+  try{localStorage.removeItem(DASH_CACHE_KEY)}catch(_){}
+}
+function setSyncPill(state,txt){
+  const el=$('syncPill');if(!el) return;
+  clearTimeout(_syncTimer);
+  if(!state){el.className='sync-pill';return}
+  el.className='sync-pill on'+(state==='ok'?' ok':(state==='bad'?' bad':''));
+  el.innerHTML=`<span class="sp-dot"></span><span>${esc(txt||'Sincronizando…')}</span>`;
+  if(state==='ok'||state==='bad'){
+    _syncTimer=setTimeout(()=>{if(_syncPending<=0) el.className='sync-pill'},2200);
+  }
+}
+function aplicarDashEnPantalla(preserveState,isBg){
+  if(!D) return;
+  if(!clsCiclo) clsCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  if(!rotCiclo) rotCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  $('authSection').style.display='none';
+  $('appSection').style.display='flex';
+  syncAppBadgeAndNotifs(D,false);
+  if(!isBg) syncFcmPushToken(false);
+
+  if(isBg){
+    renderApp();
+    return;
+  }
+  const hMatch=String(location.hash||'').match(/^#avisos(?:\/([^/?#]+))?$/);
+  if(hMatch){
+    const targetAvId=hMatch[1]||null;
+    nav('avisos',{avSelId:targetAvId,avMobileOpen:Boolean(targetAvId)});
+    return;
+  }
+  if(!preserveState){
+    const hDt=parseLocal(hoyISO())||new Date();
+    calY=hDt.getFullYear();calM=hDt.getMonth();
+    mcY=calY;mcM=calM;
+    clsCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+    rotCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+    rotGrado='todos';rotTipo='todos';rotUser='todos';rotSubVista='mi_calendario';rotVerBajas=false;
+    view='inicio';viewState={};clsFilt='prox';guardFilter='mes';calSel=null;
+    avTab='todos';avMod='todos';avQuery='';avSelId=null;
+    const snap=getSnapshot();
+    saveNavSession(snap);
+    try{history.replaceState(snap,'',buildHash(snap))}catch(_){}
+    renderApp();
+    return;
+  }
+  let snap=history.state;
+  if(!snap||!snap.view){
+    try{snap=JSON.parse(sessionStorage.getItem(NAV_STORAGE_KEY)||'null')}catch(_){snap=null}
+  }
+  if(snap&&snap.view){
+    applySnapshot(snap);
+  } else {
+    const initSnap=getSnapshot();
+    try{history.replaceState(initSnap,'',buildHash(initSnap))}catch(_){}
+    renderApp();
+  }
+}
+
+function optimisticSync(cfg){
+  const prevJson=D?JSON.stringify(D):null;
+  if(D&&typeof cfg.applyLocal==='function'){
+    try{
+      cfg.applyLocal(D);
+      saveDashCache(D);
+      renderApp();
+    }catch(_){}
+  }
+  if(cfg.closeModal) closeMd();
+  if(typeof cfg.reopenModal==='function') cfg.reopenModal();
+  if(cfg.instantToast) toast(cfg.instantToast,true);
+  _syncPending++;
+  setSyncPill('busy',cfg.busyText||'Sincronizando con Google Sheets…');
+  (async()=>{
+    try{
+      const r=await cfg.runApi();
+      _syncPending=Math.max(0,_syncPending-1);
+      setSyncPill('ok',cfg.okText||'✓ Guardado en Google Sheets');
+      if(!cfg.instantToast&&r) toast((typeof r==='string'?r:(r.mensaje||'Guardado.')),true);
+      await loadDash(true,{background:true});
+      if(typeof cfg.afterSync==='function') cfg.afterSync(r);
+    }catch(err){
+      _syncPending=Math.max(0,_syncPending-1);
+      if(prevJson){
+        try{D=JSON.parse(prevJson);saveDashCache(D);renderApp()}catch(_){}
+      }
+      setSyncPill('bad','No se pudo guardar');
+      toast(err.message||'Error al guardar en Google Sheets',false);
+    }
+  })();
+}
+
+/* ══════════════════════════════
    DASHBOARD LOAD
 ══════════════════════════════ */
-async function loadDash(preserveState=true){
+async function loadDash(preserveState=true,opts={}){
+  const isBg=Boolean(opts&&opts.background);
+  const mySeq=++_dashFetchSeq;
+  // Arranque instantáneo desde caché local (Stale-While-Revalidate)
+  if(!D&&!isBg){
+    const cached=loadDashCache();
+    if(cached){
+      D=cached;
+      aplicarDashEnPantalla(preserveState,false);
+      setSyncPill('busy','Actualizando datos…');
+    }
+  }
   try{
-    D=await api('obtenerTablero');
-    if(!clsCiclo) clsCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
-    if(!rotCiclo) rotCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
-    $('authSection').style.display='none';
-    $('appSection').style.display='flex';
-    syncAppBadgeAndNotifs(D,false);
-    syncFcmPushToken(false);
-
-    // Si se abrió desde una notificación (#avisos/<id>), navegar directo al aviso
-    const hMatch=String(location.hash||'').match(/^#avisos(?:\/([^/?#]+))?$/);
-    if(hMatch){
-      const targetAvId=hMatch[1]||null;
-      nav('avisos',{avSelId:targetAvId,avMobileOpen:Boolean(targetAvId)});
-      return;
-    }
-
-    // Ajustar mes inicial del calendario al de hoy de servidor si aún no se movió
-    if(!preserveState){
-      const hDt=parseLocal(hoyISO())||new Date();
-      calY=hDt.getFullYear();calM=hDt.getMonth();
-      mcY=calY;mcM=calM;
-      clsCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
-      rotCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
-      rotGrado='todos';rotTipo='todos';rotUser='todos';rotSubVista='mi_calendario';rotVerBajas=false;
-      view='inicio';viewState={};clsFilt='prox';guardFilter='mes';calSel=null;
-      avTab='todos';avMod='todos';avQuery='';avSelId=null;
-      const snap=getSnapshot();
-      saveNavSession(snap);
-      try{history.replaceState(snap,'',buildHash(snap))}catch(_){}
-      renderApp();
-      return;
-    }
-
-    let snap=history.state;
-    if(!snap||!snap.view){
-      try{snap=JSON.parse(sessionStorage.getItem(NAV_STORAGE_KEY)||'null')}catch(_){snap=null}
-    }
-    if(snap&&snap.view){
-      applySnapshot(snap);
+    const fresh=await api('obtenerTablero');
+    if(mySeq!==_dashFetchSeq) return;
+    const hadD=Boolean(D);
+    D=fresh;
+    saveDashCache(D);
+    if(isBg||hadD){
+      aplicarDashEnPantalla(preserveState,true);
+      if(_syncPending<=0) setSyncPill(null);
     } else {
-      const initSnap=getSnapshot();
-      try{history.replaceState(initSnap,'',buildHash(initSnap))}catch(_){}
-      renderApp();
+      aplicarDashEnPantalla(preserveState,false);
     }
   }catch(err){
-    token=null;localStorage.removeItem('t_tok');
+    if(isBg){
+      setSyncPill('bad','Sin conexión con Sheets');
+      return;
+    }
+    if(D&&/failed to fetch|network|timeout/i.test(String(err.message||''))){
+      setSyncPill('bad','Modo caché (sin red)');
+      return;
+    }
+    token=null;localStorage.removeItem('t_tok');clearDashCache();
     updateAppBadge(0);
     $('appSection').style.display='none';$('authSection').style.display='grid';
     authMsg(err.message,false);
@@ -8142,9 +8256,15 @@ document.addEventListener('click',async e=>{
     const rObj=obtenerRotacionesFront().find(x=>x.id_rotacion===id);
     const nuevoVal=ab.dataset.val||'solicitada';
     if(!rObj) return;
-    ab.disabled=true;
-    try{
-      const r=await api('guardarRotacion',{
+    optimisticSync({
+      applyLocal:d=>{
+        const item=(d.rotaciones||[]).find(x=>x.id_rotacion===id);
+        if(item) item.estatus_gestion=nuevoVal;
+      },
+      reopenModal:()=>openSeguimientoRotacionMd(id,'resumen'),
+      instantToast:'Estatus con sede actualizado.',
+      busyText:'Guardando estatus en Google Sheets…',
+      runApi:()=>api('guardarRotacion',{
         id_rotacion:rObj.id_rotacion,
         id_usuario:rObj._uid,
         tipo:rObj.tipo,
@@ -8152,6 +8272,7 @@ document.addEventListener('click',async e=>{
         hospital:rObj.hospital,
         servicio:rObj.servicio,
         adscrito:rObj.adscrito,
+        adscrito_puesto:rObj.adscrito_puesto||'',
         fecha_inicio:rObj.fecha_inicio,
         fecha_fin:rObj.fecha_fin,
         observaciones:rObj.observaciones,
@@ -8159,13 +8280,11 @@ document.addEventListener('click',async e=>{
         estatus_gestion:nuevoVal,
         fecha_solicitud_sede:rObj.fecha_solicitud_sede,
         folio_oficio:rObj.folio_oficio,
+        fecha_oficio:rObj.fecha_oficio||'',
         requisitos_sede:rObj.requisitos_sede,
         forzar_conflicto:nuevoVal==='aceptada'
-      });
-      toast((r&&r.mensaje)||'Estatus con sede actualizado.',true);
-      await loadDash(true);
-      openSeguimientoRotacionMd(id,'resumen');
-    }catch(err){toast(err.message,false)}finally{ab.disabled=false}
+      })
+    });
   }
   if(act==='delEvidRot'){
     if(confirm('¿Eliminar esta evidencia de la rotación?')){
@@ -8180,11 +8299,16 @@ document.addEventListener('click',async e=>{
     }
   }
   if(act==='califG'){
-    ab.disabled=true;
-    try{
-      const r=await api('actualizarGuardia',{id_guardia:id,cumplida:ab.dataset.val});
-      toast(r,true);await loadDash(true);
-    }catch(err){toast(err.message,false)}finally{ab.disabled=false}
+    const val=String(ab.dataset.val||'pendiente').trim().toLowerCase();
+    optimisticSync({
+      applyLocal:d=>{
+        const g=(d.guardias||[]).find(x=>x.id===id);
+        if(g) g.cumplida=val;
+      },
+      instantToast:val==='sí'?'Guardia marcada como cumplida.':(val==='no'?'Guardia marcada como no cumplida.':'Guardia devuelta a pendiente.'),
+      busyText:'Guardando guardia en Google Sheets…',
+      runApi:()=>api('actualizarGuardia',{id_guardia:id,cumplida:ab.dataset.val})
+    });
   }
   if(act==='approveAcc'||act==='rejectAcc'){
     ab.disabled=true;
@@ -8369,55 +8493,119 @@ document.addEventListener('submit',async e=>{
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
   if(e.target.id==='formCls'){
-    e.preventDefault();const btn=$('btnSaveCls');btn.disabled=true;
-    try{
-      const modVal=$('cModalidad')?$('cModalidad').value:'vespertina';
-      const r=await api('guardarClase',{
-        id_clase:e.target.dataset.editId||'',
-        tema:$('cTema').value.trim(),
-        bloque:$('cBloque')?$('cBloque').value.trim():'',
-        grado:$('cGrado').value,
-        modalidad:modVal,
-        fecha:$('cFecha').value||'',
-        mes_proyectado:$('cMesProy')?$('cMesProy').value:'',
-        mes_limite_unidad:e.target.dataset.mesLim||'',
-        hora:$('cHora').value,
-        id_expone:$('cExpone').value,
-        id_revisor:modVal==='matutina'?'':$('cRevisor').value,
-        coordinador:($('cCoordinador')&&modVal!=='matutina')?$('cCoordinador').value.trim():'',
-        estatus:$('cEstatus')?$('cEstatus').value:'programada',
-        insertar_y_recorrer:Boolean($('cInsertarRecorrer')&&$('cInsertarRecorrer').checked),
-        forzar_conflicto:Boolean($('cForzarConflicto')&&$('cForzarConflicto').checked)
+    e.preventDefault();const btn=$('btnSaveCls');
+    const editId=e.target.dataset.editId||'';
+    const modVal=$('cModalidad')?$('cModalidad').value:'vespertina';
+    const insertarRec=Boolean($('cInsertarRecorrer')&&$('cInsertarRecorrer').checked);
+    const payload={
+      id_clase:editId,
+      tema:$('cTema').value.trim(),
+      bloque:$('cBloque')?$('cBloque').value.trim():'',
+      grado:$('cGrado').value,
+      modalidad:modVal,
+      fecha:$('cFecha').value||'',
+      mes_proyectado:$('cMesProy')?$('cMesProy').value:'',
+      mes_limite_unidad:e.target.dataset.mesLim||'',
+      hora:$('cHora').value,
+      id_expone:$('cExpone').value,
+      id_revisor:modVal==='matutina'?'':$('cRevisor').value,
+      coordinador:($('cCoordinador')&&modVal!=='matutina')?$('cCoordinador').value.trim():'',
+      estatus:$('cEstatus')?$('cEstatus').value:'programada',
+      insertar_y_recorrer:insertarRec,
+      forzar_conflicto:Boolean($('cForzarConflicto')&&$('cForzarConflicto').checked)
+    };
+    if(editId&&!insertarRec){
+      const findNom=uid=>{const uo=(D&&D.usuarios||[]).find(x=>x.id===uid);return uo?uo.nombre:''};
+      optimisticSync({
+        applyLocal:d=>{
+          const c=(d.clases||[]).find(x=>x.id===editId);
+          if(!c) return;
+          c.tema=payload.tema;
+          c.bloque=payload.bloque;
+          c.grado=payload.grado;
+          c.modalidad=payload.modalidad;
+          c.fecha=payload.fecha;
+          c.mes_proyectado=payload.mes_proyectado;
+          c.hora=payload.hora;
+          c.id_expone=payload.id_expone;
+          c.nombre_expone=findNom(payload.id_expone)||c.nombre_expone||'';
+          c.id_revisor=payload.id_revisor;
+          c.nombre_revisor=payload.id_revisor?(findNom(payload.id_revisor)||''):'';
+          c.coordinador=payload.coordinador;
+          c.estatus=payload.estatus;
+        },
+        closeModal:true,
+        instantToast:'Clase actualizada.',
+        busyText:'Guardando clase en Google Sheets…',
+        runApi:()=>api('guardarClase',payload)
       });
+      return;
+    }
+    btn.disabled=true;
+    try{
+      const r=await api('guardarClase',payload);
       toast(r,true);closeMd();await loadDash(true);
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
   if(e.target.id==='formRot'){
-    e.preventDefault();const btn=$('btnSaveRot');btn.disabled=true;
-    try{
-      const tipoVal=$('rTipo').value;
-      const fuera=(tipoVal==='externa'||tipoVal==='internacional');
-      const r=await api('guardarRotacion',{
-        id_rotacion:e.target.dataset.editId||'',
-        id_usuario:$('rUsuario').value,
-        tipo:tipoVal,
-        id_servicio:e.target.dataset.idServicio||'',
-        hospital:$('rHospital').value.trim(),
-        servicio:$('rServicio').value.trim(),
-        adscrito:$('rAdscrito').value.trim(),
-        adscrito_puesto:$('rAdscritoPuesto')?$('rAdscritoPuesto').value.trim():'',
-        folio_oficio:$('rFolio')?$('rFolio').value.trim():'',
-        fecha_oficio:$('rFechaOficio')?$('rFechaOficio').value:'',
-        estatus_gestion:fuera?($('rEstGestion')?$('rEstGestion').value:'solicitada'):'no_aplica',
-        fecha_solicitud_sede:fuera&&$('rFechaSol')?$('rFechaSol').value:'',
-        pais_ciudad:fuera&&$('rPaisCiudad')?$('rPaisCiudad').value.trim():'',
-        requisitos_sede:fuera&&$('rRequisitos')?$('rRequisitos').value.trim():'',
-        fecha_inicio:$('rFechaIni').value,
-        fecha_fin:$('rFechaFin').value,
-        observaciones:$('rObs').value.trim(),
-        forzar_conflicto:Boolean($('rForzarConflicto')&&$('rForzarConflicto').checked),
-        enviar_correo:Boolean($('rEnviarCorreo')&&$('rEnviarCorreo').checked)
+    e.preventDefault();const btn=$('btnSaveRot');
+    const editId=e.target.dataset.editId||'';
+    const tipoVal=$('rTipo').value;
+    const fuera=(tipoVal==='externa'||tipoVal==='internacional');
+    const payload={
+      id_rotacion:editId,
+      id_usuario:$('rUsuario').value,
+      tipo:tipoVal,
+      id_servicio:e.target.dataset.idServicio||'',
+      hospital:$('rHospital').value.trim(),
+      servicio:$('rServicio').value.trim(),
+      adscrito:$('rAdscrito').value.trim(),
+      adscrito_puesto:$('rAdscritoPuesto')?$('rAdscritoPuesto').value.trim():'',
+      folio_oficio:$('rFolio')?$('rFolio').value.trim():'',
+      fecha_oficio:$('rFechaOficio')?$('rFechaOficio').value:'',
+      estatus_gestion:fuera?($('rEstGestion')?$('rEstGestion').value:'solicitada'):'no_aplica',
+      fecha_solicitud_sede:fuera&&$('rFechaSol')?$('rFechaSol').value:'',
+      pais_ciudad:fuera&&$('rPaisCiudad')?$('rPaisCiudad').value.trim():'',
+      requisitos_sede:fuera&&$('rRequisitos')?$('rRequisitos').value.trim():'',
+      fecha_inicio:$('rFechaIni').value,
+      fecha_fin:$('rFechaFin').value,
+      observaciones:$('rObs').value.trim(),
+      forzar_conflicto:Boolean($('rForzarConflicto')&&$('rForzarConflicto').checked),
+      enviar_correo:Boolean($('rEnviarCorreo')&&$('rEnviarCorreo').checked)
+    };
+    if(editId){
+      optimisticSync({
+        applyLocal:d=>{
+          const item=(d.rotaciones||[]).find(x=>x.id_rotacion===editId);
+          if(!item) return;
+          const uo=(d.usuarios||[]).find(x=>x.id===payload.id_usuario);
+          item.id_usuario=payload.id_usuario;
+          if(uo){item.residente=uo.nombre;item.grado=uo.grado||uo.rol||item.grado}
+          item.tipo=payload.tipo;
+          item.hospital=payload.hospital;
+          item.servicio=payload.servicio;
+          item.adscrito=payload.adscrito;
+          item.adscrito_puesto=payload.adscrito_puesto;
+          item.folio_oficio=payload.folio_oficio||item.folio_oficio;
+          item.fecha_oficio=payload.fecha_oficio;
+          item.estatus_gestion=payload.estatus_gestion;
+          item.fecha_solicitud_sede=payload.fecha_solicitud_sede;
+          item.pais_ciudad=payload.pais_ciudad;
+          item.requisitos_sede=payload.requisitos_sede;
+          item.fecha_inicio=payload.fecha_inicio;
+          item.fecha_fin=payload.fecha_fin;
+          item.observaciones=payload.observaciones;
+        },
+        closeModal:true,
+        instantToast:'Rotación actualizada.',
+        busyText:'Guardando rotación en Google Sheets…',
+        runApi:()=>api('guardarRotacion',payload)
       });
+      return;
+    }
+    btn.disabled=true;
+    try{
+      const r=await api('guardarRotacion',payload);
       toast((r&&r.mensaje)||'Rotación guardada.',true);
       closeMd();
       await loadDash(true);
@@ -8442,26 +8630,59 @@ document.addEventListener('submit',async e=>{
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
   if(e.target.id==='formProyRot'){
-    e.preventDefault();const btn=$('btnSaveProyRot');btn.disabled=true;
+    e.preventDefault();
     const rotId=e.target.dataset.rotId||'';
-    try{
-      const r=await api('guardarProyectoRotacion',{
-        id_rotacion:rotId,
-        id_proyecto:e.target.dataset.proyId||'',
-        proyecto_padre_id:$('prPadreId')?$('prPadreId').value.trim():'',
-        tipo:$('prTipo')?$('prTipo').value:'nuevo',
-        titulo:$('prTitulo').value.trim(),
-        estatus_proyecto:$('prEstatus')?$('prEstatus').value:'en desarrollo',
-        avance_pct:$('prAvance')?Number($('prAvance').value):0,
-        entregables:$('prEntregables')?$('prEntregables').value.trim():'',
-        pendientes:$('prPendientes')?$('prPendientes').value.trim():'',
-        observaciones:$('prObs')?$('prObs').value.trim():'',
-        crear_carpeta_drive:true
-      });
-      toast((r&&r.mensaje)||'Proyecto guardado.',true);
-      await loadDash(true);
-      if(rotId) openSeguimientoRotacionMd(rotId,'proyecto');
-    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+    const proyId=e.target.dataset.proyId||'';
+    const payload={
+      id_rotacion:rotId,
+      id_proyecto:proyId,
+      proyecto_padre_id:$('prPadreId')?$('prPadreId').value.trim():'',
+      tipo:$('prTipo')?$('prTipo').value:'nuevo',
+      titulo:$('prTitulo').value.trim(),
+      estatus_proyecto:$('prEstatus')?$('prEstatus').value:'en desarrollo',
+      avance_pct:$('prAvance')?Number($('prAvance').value):0,
+      entregables:$('prEntregables')?$('prEntregables').value.trim():'',
+      pendientes:$('prPendientes')?$('prPendientes').value.trim():'',
+      observaciones:$('prObs')?$('prObs').value.trim():'',
+      crear_carpeta_drive:true
+    };
+    optimisticSync({
+      applyLocal:d=>{
+        if(!d.proyectos_rotacion) d.proyectos_rotacion=[];
+        const rot=(d.rotaciones||[]).find(x=>x.id_rotacion===rotId);
+        let p=d.proyectos_rotacion.find(x=>(proyId&&x.id_proyecto===proyId)||x.id_rotacion===rotId);
+        if(p){
+          p.proyecto_padre_id=payload.proyecto_padre_id;
+          p.tipo=payload.tipo;
+          p.titulo=payload.titulo;
+          p.estatus_proyecto=payload.estatus_proyecto;
+          p.avance_pct=payload.avance_pct;
+          p.entregables=payload.entregables;
+          p.pendientes=payload.pendientes;
+          p.observaciones=payload.observaciones;
+        } else {
+          d.proyectos_rotacion.push({
+            id_proyecto:proyId||('TMP_'+Date.now()),
+            id_usuario:rot?rot.id_usuario:'',
+            id_rotacion:rotId,
+            proyecto_padre_id:payload.proyecto_padre_id,
+            tipo:payload.tipo,
+            titulo:payload.titulo,
+            estatus_proyecto:payload.estatus_proyecto,
+            avance_pct:payload.avance_pct,
+            entregables:payload.entregables,
+            pendientes:payload.pendientes,
+            observaciones:payload.observaciones,
+            servicio:rot?rot.servicio:'',
+            hospital:rot?rot.hospital:''
+          });
+        }
+      },
+      reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'proyecto')},
+      instantToast:'Proyecto guardado.',
+      busyText:'Guardando proyecto en Google Sheets…',
+      runApi:()=>api('guardarProyectoRotacion',payload)
+    });
   }
   if(e.target.id==='formEvidRot'){
     e.preventDefault();const btn=$('btnSaveEvidRot');btn.disabled=true;
@@ -8491,33 +8712,73 @@ document.addEventListener('submit',async e=>{
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
   if(e.target.id==='formCierreRot'){
-    e.preventDefault();const btn=$('btnSaveCierreRot');btn.disabled=true;
+    e.preventDefault();const btn=$('btnSaveCierreRot');
     const rotId=e.target.dataset.rotId||'';
+    const fileInput=$('crRubFile');
+    const file=fileInput&&fileInput.files&&fileInput.files[0]?fileInput.files[0]:null;
+    const evDraft=window._rotEvalDraft||{cedula1:{},cedula2:{}};
+    const evPayload={
+      cedula1:evDraft.cedula1||{},
+      cedula2:evDraft.cedula2||{},
+      profesor_evalua:$('crProfEval')?$('crProfEval').value.trim():'',
+      fecha_evaluacion:$('crFechaEval')?$('crFechaEval').value:hoyISO()
+    };
+    const payload={
+      id_rotacion:rotId,
+      calificacion_final:$('crCalif')?$('crCalif').value:'',
+      conformidad_responsable:$('crConf')?$('crConf').value:'conforme',
+      estatus_proyecto:$('crEstProy')?$('crEstProy').value:'entregado',
+      nota_conformidad:$('crNota')?$('crNota').value.trim():'',
+      pendientes_proyecto:$('crPend')?$('crPend').value.trim():'',
+      evaluacion_json:evPayload
+    };
+    if(!file){
+      optimisticSync({
+        applyLocal:d=>{
+          const rot=(d.rotaciones||[]).find(x=>x.id_rotacion===rotId);
+          if(rot){
+            if(payload.calificacion_final!=='') rot.calificacion_final=payload.calificacion_final;
+            rot.conformidad_responsable=payload.conformidad_responsable;
+            rot.nota_conformidad=payload.nota_conformidad;
+            rot.evaluacion_json=JSON.stringify(evPayload);
+            rot.fecha_cierre=rot.fecha_cierre||hoyISO();
+            rot.estatus='completada';
+          }
+          if(!d.proyectos_rotacion) d.proyectos_rotacion=[];
+          let p=d.proyectos_rotacion.find(x=>x.id_rotacion===rotId);
+          if(p){
+            p.estatus_proyecto=payload.estatus_proyecto;
+            p.pendientes=payload.pendientes_proyecto;
+          } else if(payload.pendientes_proyecto||payload.estatus_proyecto){
+            d.proyectos_rotacion.push({
+              id_proyecto:'TMP_CIERRE_'+Date.now(),
+              id_usuario:rot?rot.id_usuario:'',
+              id_rotacion:rotId,
+              tipo:'nuevo',
+              titulo:'Proyecto de rotación — '+(rot?rot.servicio:rotId),
+              estatus_proyecto:payload.estatus_proyecto,
+              avance_pct:payload.estatus_proyecto==='entregado'?100:80,
+              pendientes:payload.pendientes_proyecto,
+              entregables:'',
+              observaciones:payload.nota_conformidad,
+              servicio:rot?rot.servicio:'',
+              hospital:rot?rot.hospital:''
+            });
+          }
+        },
+        reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'cierre')},
+        instantToast:'Evaluación y cierre guardados.',
+        busyText:'Guardando cierre en Google Sheets…',
+        runApi:()=>api('registrarCierreRotacion',payload)
+      });
+      return;
+    }
+    btn.disabled=true;
     try{
-      const fileInput=$('crRubFile');
-      const file=fileInput&&fileInput.files&&fileInput.files[0]?fileInput.files[0]:null;
-      const evDraft=window._rotEvalDraft||{cedula1:{},cedula2:{}};
-      const evPayload={
-        cedula1:evDraft.cedula1||{},
-        cedula2:evDraft.cedula2||{},
-        profesor_evalua:$('crProfEval')?$('crProfEval').value.trim():'',
-        fecha_evaluacion:$('crFechaEval')?$('crFechaEval').value:hoyISO()
-      };
-      const payload={
-        id_rotacion:rotId,
-        calificacion_final:$('crCalif')?$('crCalif').value:'',
-        conformidad_responsable:$('crConf')?$('crConf').value:'conforme',
-        estatus_proyecto:$('crEstProy')?$('crEstProy').value:'entregado',
-        nota_conformidad:$('crNota')?$('crNota').value.trim():'',
-        pendientes_proyecto:$('crPend')?$('crPend').value.trim():'',
-        evaluacion_json:evPayload
-      };
-      if(file){
-        const fData=await leerArchivoBase64(file);
-        payload.rubrica_base64=fData.base64;
-        payload.rubrica_mime=fData.mime;
-        payload.rubrica_nombre=fData.nombre;
-      }
+      const fData=await leerArchivoBase64(file);
+      payload.rubrica_base64=fData.base64;
+      payload.rubrica_mime=fData.mime;
+      payload.rubrica_nombre=fData.nombre;
       const r=await api('registrarCierreRotacion',payload);
       toast((r&&r.mensaje)||'Cierre de rotación guardado.',true);
       await loadDash(true);
@@ -8525,22 +8786,39 @@ document.addEventListener('submit',async e=>{
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
   if(e.target.id==='formEvalResRot'){
-    e.preventDefault();const btn=$('btnSaveEvRes');btn.disabled=true;
+    e.preventDefault();
     const rotId=e.target.dataset.rotId||'';
-    try{
-      const crits=window._rotEvalResDraft||{};
-      if(!Object.keys(crits).length) throw new Error('Selecciona al menos una calificación (1 a 5) en los criterios objetivos.');
-      const r=await api('guardarEvaluacionResidenteRotacion',{
-        id_rotacion:rotId,
-        criterios:crits,
-        recomienda:$('erRec')?$('erRec').value:'si_mantener',
-        lo_mejor:$('erMejor')?$('erMejor').value.trim():'',
-        por_mejorar:$('erMejora')?$('erMejora').value.trim():''
-      });
-      toast((r&&r.mensaje)||'Evaluación de la rotación guardada.',true);
-      await loadDash(true);
-      if(rotId) openSeguimientoRotacionMd(rotId,'cierre');
-    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+    const crits=Object.assign({},window._rotEvalResDraft||{});
+    const vals=Object.values(crits).map(Number).filter(n=>!isNaN(n)&&n>=1&&n<=5);
+    if(!vals.length){toast('Selecciona al menos una calificación (1 a 5) en los criterios objetivos.',false);return}
+    const prom=Math.round((vals.reduce((a,b)=>a+b,0)/vals.length)*10)/10;
+    const payload={
+      id_rotacion:rotId,
+      criterios:crits,
+      recomienda:$('erRec')?$('erRec').value:'si_mantener',
+      lo_mejor:$('erMejor')?$('erMejor').value.trim():'',
+      por_mejorar:$('erMejora')?$('erMejora').value.trim():''
+    };
+    optimisticSync({
+      applyLocal:d=>{
+        const rot=(d.rotaciones||[]).find(x=>x.id_rotacion===rotId);
+        if(!rot) return;
+        rot.eval_residente_calif=prom;
+        rot.eval_residente_recomienda=payload.recomienda;
+        rot.eval_residente_json=JSON.stringify({
+          criterios:crits,
+          promedio:prom,
+          recomienda:payload.recomienda,
+          lo_mejor:payload.lo_mejor,
+          por_mejorar:payload.por_mejorar,
+          fecha:hoyISO()
+        });
+      },
+      reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'cierre')},
+      instantToast:'Evaluación de la rotación guardada.',
+      busyText:'Guardando evaluación en Google Sheets…',
+      runApi:()=>api('guardarEvaluacionResidenteRotacion',payload)
+    });
   }
   if(e.target.id==='formEvalMatutina'){
     e.preventDefault();const btn=$('btnSaveEvalMat');btn.disabled=true;
