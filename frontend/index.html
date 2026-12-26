@@ -1517,17 +1517,80 @@ if($('btnGoMyProfile')) $('btnGoMyProfile').onclick=()=>{
   nav('expediente',{expUserId:D.usuario.id,expTab:D.usuario.rol==='rotante'?'actividad':'documentos',fromProfile:true});
 };
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeSidebar();closeUserPop()}
+  if(e.key==='Escape'){
+    if($('md').classList.contains('on')){closeMd();return}
+    closeSidebar();closeUserPop();
+  }
 });
 
-/* ── MODAL ── */
-function openMd(html,extraCls=''){
+/* ── MODAL + HISTORIAL PASO A PASO ── */
+let _mdHistDepth=0;
+let _mdSilentPop=false;
+let _curMdState=null;
+
+function _closeMdDom(){
+  $('md').classList.remove('on');
+  $('modalBox').className='md-box';
+}
+function openMd(html,extraCls='',mdOpts={}){
+  const opts=mdOpts||{};
+  const mdState=opts.mdState||{type:'generic'};
+  const isOpen=$('md').classList.contains('on');
+  if(!opts._fromPopstate){
+    if(opts.replace&&isOpen){
+      const snap=getSnapshot();
+      snap._md=true;snap._mdState=mdState;
+      try{history.replaceState(snap,'',buildHash(snap))}catch(_){}
+    } else if(!isOpen||JSON.stringify(mdState)!==JSON.stringify(_curMdState)){
+      if(!isOpen) syncCurrentState();
+      const snap=getSnapshot();
+      snap._md=true;snap._mdState=mdState;
+      historyDepth++;
+      _mdHistDepth++;
+      try{history.pushState(snap,'',buildHash(snap))}catch(_){}
+    }
+  }
+  _curMdState=mdState;
   const mb=$('modalBox');
   mb.className='md-box'+(extraCls?' '+extraCls:'');
   mb.innerHTML=html;
   $('md').classList.add('on');
 }
-function closeMd(){$('md').classList.remove('on');$('modalBox').className='md-box'}
+function closeMd(opts={}){
+  const isOpen=$('md').classList.contains('on');
+  if(!isOpen&&_mdHistDepth===0) return;
+  _closeMdDom();
+  _curMdState=null;
+  if(opts&&opts.keepHistory){
+    _mdHistDepth=0;
+    return;
+  }
+  if(_mdHistDepth>0){
+    const steps=_mdHistDepth;
+    _mdHistDepth=0;
+    _mdSilentPop=true;
+    historyDepth=Math.max(0,historyDepth-steps);
+    try{window.history.go(-steps)}catch(_){_mdSilentPop=false}
+  }
+}
+function _restaurarModalDesdeHistorial(mdState){
+  if(!mdState||!D){_closeMdDom();_curMdState=null;return}
+  if(mdState.type==='rotSeg'&&mdState.rotId){
+    openSeguimientoRotacionMd(mdState.rotId,mdState.tab||'resumen',{_fromPopstate:true});
+    return;
+  }
+  if(mdState.type==='rotCelda'&&mdState.uid&&mdState.ym){
+    openDetalleMesRotMd(mdState.uid,mdState.ym,{_fromPopstate:true});
+    return;
+  }
+  if(mdState.type==='rotEdit'){
+    const rot=mdState.rotId?obtenerRotacionesFront().find(x=>x.id_rotacion===mdState.rotId):null;
+    openRotacionMd(rot||null,mdState.prefill||{},{_fromPopstate:true});
+    return;
+  }
+  _closeMdDom();
+  _curMdState=null;
+}
 $('md').addEventListener('click',e=>{if(e.target===$('md')) closeMd()});
 
 /* ══════════════════════════════
@@ -1582,6 +1645,19 @@ function syncCurrentState(){
   saveNavSession(snap);
   try{history.replaceState(snap,'',buildHash(snap))}catch(_){}
 }
+function pushStep(mutateFn){
+  if($('md').classList.contains('on')){
+    _closeMdDom();_curMdState=null;_mdHistDepth=0;
+  } else {
+    syncCurrentState();
+  }
+  if(typeof mutateFn==='function') mutateFn();
+  const newSnap=getSnapshot();
+  saveNavSession(newSnap);
+  historyDepth++;
+  try{history.pushState(newSnap,'',buildHash(newSnap))}catch(_){}
+  renderApp();
+}
 function applySnapshot(snap){
   if(!snap||!D) return;
   view=snap.view||'inicio';
@@ -1631,8 +1707,14 @@ function applySnapshot(snap){
   requestAnimationFrame(()=>window.scrollTo(0,targetY));
 }
 function nav(nextView,opts={}){
-  // Guardar posición exacta de la vista actual antes de salir
-  syncCurrentState();
+  // Si había un modal abierto, cerrarlo visualmente y reemplazar su entrada en el historial
+  const hadModal=$('md').classList.contains('on')||_mdHistDepth>0;
+  if(hadModal){
+    _closeMdDom();_curMdState=null;_mdHistDepth=0;
+  } else {
+    // Guardar posición exacta de la vista actual antes de salir
+    syncCurrentState();
+  }
   view=nextView;
   if(opts.clsFilt!==undefined) clsFilt=opts.clsFilt;
   if(opts.clsCiclo!==undefined) clsCiclo=opts.clsCiclo;
@@ -1662,24 +1744,41 @@ function nav(nextView,opts={}){
   const newSnap=getSnapshot();
   newSnap.scrollY=0;
   saveNavSession(newSnap);
-  historyDepth++;
-  try{history.pushState(newSnap,'',buildHash(newSnap))}catch(_){}
+  if(hadModal){
+    try{history.replaceState(newSnap,'',buildHash(newSnap))}catch(_){}
+  } else {
+    historyDepth++;
+    try{history.pushState(newSnap,'',buildHash(newSnap))}catch(_){}
+  }
   renderApp();
   window.scrollTo(0,0);
 }
 function goBack(fallbackView){
   if(historyDepth>0){
-    historyDepth--;
     window.history.back();
   } else {
     nav(fallbackView||'inicio');
   }
 }
 window.addEventListener('popstate',e=>{
-  if(e.state&&D){
-    if(historyDepth>0) historyDepth--;
-    applySnapshot(e.state);
+  if(_mdSilentPop){
+    _mdSilentPop=false;
+    return;
   }
+  if(!D) return;
+  if(historyDepth>0) historyDepth--;
+  const st=e.state;
+  if(st&&st._md){
+    if(_mdHistDepth>0) _mdHistDepth--;
+    _restaurarModalDesdeHistorial(st._mdState);
+    return;
+  }
+  if($('md').classList.contains('on')){
+    _closeMdDom();
+    _curMdState=null;
+    _mdHistDepth=0;
+  }
+  if(st) applySnapshot(st);
 });
 
 /* ══════════════════════════════
@@ -5887,7 +5986,7 @@ function generarHtmlRubricaEvaluacion(rot,proy){
   return pag1+pag2;
 }
 
-function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
+function openSeguimientoRotacionMd(idRotacion,activeTab='resumen',mdOpts={}){
   const rot=obtenerRotacionesFront().find(r=>r.id_rotacion===idRotacion);
   if(!rot){toast('Rotación no encontrada.',false);return}
   const admin=isAdmin();
@@ -6242,7 +6341,7 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
       <button type="button" class="${activeTab==='cierre'?'on':''}" data-seg-tab="cierre">4. Evaluación y Cierre</button>
     </div>
     <div id="rotSegBody">${tabBody}</div>
-    <div class="md-actions"><button type="button" class="btn btn-gh" id="closeMd">Cerrar</button></div>`,'md-lg');
+    <div class="md-actions"><button type="button" class="btn btn-gh" id="closeMd">Cerrar</button></div>`,'md-lg',Object.assign({mdState:{type:'rotSeg',rotId:rot.id_rotacion,tab:activeTab}},mdOpts||{}));
 
   document.querySelectorAll('[data-seg-tab]').forEach(b=>{
     b.onclick=()=>openSeguimientoRotacionMd(rot.id_rotacion,b.dataset.segTab);
@@ -6312,7 +6411,7 @@ function openSeguimientoRotacionMd(idRotacion,activeTab='resumen'){
   }
 }
 
-function openDetalleMesRotMd(uid,ym){
+function openDetalleMesRotMd(uid,ym,mdOpts={}){
   const admin=isAdmin();
   const u=(D.usuarios||[]).find(x=>x.id===uid);
   const rots=obtenerRotacionesFront().filter(r=>r._uid===uid&&r.fecha_inicio<=ultimoDiaMesFront(ym)&&r.fecha_fin>=ym+'-01');
@@ -6360,10 +6459,10 @@ function openDetalleMesRotMd(uid,ym){
     <div class="md-actions">
       ${admin?`<button type="button" class="btn btn-nv" data-act="addRot" data-uid="${esc(uid)}" data-ym="${esc(ym)}">+ Agregar rotación en este mes</button>`:''}
       <button type="button" class="btn btn-gh" id="closeMd">Cerrar</button>
-    </div>`);
+    </div>`,'',Object.assign({mdState:{type:'rotCelda',uid,ym}},mdOpts||{}));
 }
 
-function openRotacionMd(rot=null,prefill={}){
+function openRotacionMd(rot=null,prefill={},mdOpts={}){
   if(!isAdmin()){toast('Solo Profesor Titular y Adjuntos pueden gestionar rotaciones.',false);return}
   const e=rot||null;
   const usuariosRes=(D.usuarios||[]).filter(u=>['R1','R2','R3','rotante'].includes(u.rol)&&(u.estado==='activo'||(e&&u.id===e._uid)));
@@ -6474,7 +6573,7 @@ function openRotacionMd(rot=null,prefill={}){
         ${e?`<button type="button" class="btn btn-bd" data-act="delRot" data-id="${esc(e.id_rotacion)}">${IC.trash} Eliminar</button>`:''}
         <button type="button" class="btn btn-gh" id="closeMd">Cancelar</button>
       </div>
-    </form>`,'md-lg');
+    </form>`,'md-lg',Object.assign({mdState:{type:'rotEdit',rotId:e?e.id_rotacion:'',prefill:prefill||{}}},mdOpts||{}));
 
   const form=$('formRot'),rUsu=$('rUsuario'),rTipo=$('rTipo'),rCat=$('rCatalogo'),rHosp=$('rHospital'),rServ=$('rServicio'),rAds=$('rAdscrito'),rFi=$('rFechaIni'),rFf=$('rFechaFin'),rChips=$('rHospChipsWrap'),rFuera=$('rFueraSedeWrap'),rIntl=$('rIntlHint'),rEstG=$('rEstGestion');
   const refreshRotDisp=()=>{
@@ -7498,11 +7597,11 @@ function attachEv(){
   const brav=$('btnRefreshAv');
   if(brav) brav.onclick=async()=>{brav.disabled=true;try{await loadDash(true);toast('Avisos actualizados.',true)}finally{brav.disabled=false}};
   vc.querySelectorAll('[data-av-tab]').forEach(el=>{
-    el.onclick=()=>{avTab=el.dataset.avTab;avMobileOpen=false;syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{avTab=el.dataset.avTab;avMobileOpen=false})};
   });
   const avModSel=$('avModSelFilter');
   if(avModSel){
-    avModSel.onchange=()=>{avMod=avModSel.value;avMobileOpen=false;syncCurrentState();renderApp()};
+    avModSel.onchange=()=>{pushStep(()=>{avMod=avModSel.value;avMobileOpen=false})};
   }
   const avs=$('avSearch');
   if(avs){
@@ -7518,19 +7617,15 @@ function attachEv(){
   }
   vc.querySelectorAll('[data-sel-av]').forEach(el=>{
     el.onclick=()=>{
-      avSelId=el.dataset.selAv;
-      avMobileOpen=true;
-      syncCurrentState();
-      renderApp();
+      pushStep(()=>{avSelId=el.dataset.selAv;avMobileOpen=true});
       if(window.innerWidth<=920) window.scrollTo(0,0);
     };
   });
   const btnAvBack=$('btnAvBack');
   if(btnAvBack){
     btnAvBack.onclick=()=>{
-      avMobileOpen=false;
-      syncCurrentState();
-      renderApp();
+      if(historyDepth>0){goBack('avisos');return}
+      pushStep(()=>{avMobileOpen=false});
       window.scrollTo(0,0);
     };
   }
@@ -7603,7 +7698,7 @@ function attachEv(){
 
   // Class filters & bloques
   vc.querySelectorAll('[data-cls-flt]').forEach(el=>{
-    el.onclick=()=>{clsFilt=el.dataset.clsFlt;syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{clsFilt=el.dataset.clsFlt})};
   });
   vc.querySelectorAll('[data-blq]').forEach(el=>{
     el.onclick=()=>{
@@ -7616,14 +7711,14 @@ function attachEv(){
 
   // Cycle selector (Mar-Feb) & PO filters
   const sc=$('selCicloCls');
-  if(sc) sc.onchange=()=>{clsCiclo=sc.value;mcSelD=null;syncCurrentState();renderApp()};
+  if(sc) sc.onchange=()=>{pushStep(()=>{clsCiclo=sc.value;mcSelD=null})};
   vc.querySelectorAll('[data-cls-grado]').forEach(el=>{
-    el.onclick=()=>{clsGrado=el.dataset.clsGrado||'todos';mcSelD=null;syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{clsGrado=el.dataset.clsGrado||'todos';mcSelD=null})};
   });
   const st=$('selTrimCls');
-  if(st) st.onchange=()=>{clsTrim=st.value||'todos';mcSelD=null;syncCurrentState();renderApp()};
+  if(st) st.onchange=()=>{pushStep(()=>{clsTrim=st.value||'todos';mcSelD=null})};
   const sa=$('selAgrupCls');
-  if(sa) sa.onchange=()=>{clsAgrup=sa.value||'unidades';syncCurrentState();renderApp()};
+  if(sa) sa.onchange=()=>{pushStep(()=>{clsAgrup=sa.value||'unidades'})};
 
   // Open clase detail / temario
   vc.querySelectorAll('[data-open-cls]').forEach(el=>{
@@ -7649,8 +7744,9 @@ function attachEv(){
   // Back buttons (usando goBack con memoria)
   const btnBack=$('btnBackCls');if(btnBack) btnBack.onclick=()=>goBack('clases');
   const goBackFromRev=()=>{
+    if(historyDepth>0){goBack('clases');return}
     const cid=viewState.claseId||(viewState.clase&&viewState.clase.id);
-    if(cid) openClaseDetail(cid);else goBack('clases');
+    if(cid) openClaseDetail(cid);else nav('clases');
   };
   const btnBackRev=$('btnBackFromReview');if(btnBackRev) btnBackRev.onclick=goBackFromRev;
   const btnBackRevPh=$('btnBackFromReviewPh');if(btnBackRevPh) btnBackRevPh.onclick=goBackFromRev;
@@ -7665,10 +7761,10 @@ function attachEv(){
   // Temario view controls
   const bt=$('btnTemario');if(bt) bt.onclick=()=>nav('temario',{temTab:'resumen'});
   vc.querySelectorAll('[data-tem-tab]').forEach(el=>{
-    el.onclick=()=>{temTab=el.dataset.temTab;syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{temTab=el.dataset.temTab})};
   });
   vc.querySelectorAll('[data-tem-grado]').forEach(el=>{
-    el.onclick=()=>{temGrado=el.dataset.temGrado;syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{temGrado=el.dataset.temGrado})};
   });
   const ts=$('temSearch');
   if(ts){
@@ -7802,17 +7898,15 @@ function attachEv(){
 
   // Guardias cal nav & filter
   vc.querySelectorAll('[data-gf]').forEach(el=>{
-    el.onclick=()=>{guardFilter=el.dataset.gf;syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{guardFilter=el.dataset.gf})};
   });
   const cp=$('calPrev'),cn=$('calNext');
-  if(cp) cp.onclick=()=>{calM--;if(calM<0){calM=11;calY--}syncCurrentState();renderApp()};
-  if(cn) cn.onclick=()=>{calM++;if(calM>11){calM=0;calY++}syncCurrentState();renderApp()};
+  if(cp) cp.onclick=()=>{pushStep(()=>{calM--;if(calM<0){calM=11;calY--}})};
+  if(cn) cn.onclick=()=>{pushStep(()=>{calM++;if(calM>11){calM=0;calY++}})};
 
   vc.querySelectorAll('[data-gd]').forEach(el=>{
     el.onclick=()=>{
-      calSel={d:parseInt(el.dataset.gd,10),m:calM,y:calY};
-      syncCurrentState();
-      renderApp();
+      pushStep(()=>{calSel={d:parseInt(el.dataset.gd,10),m:calM,y:calY}});
       const det=vc.querySelector('.g-detail-box');
       if(det) det.scrollIntoView({behavior:'smooth',block:'nearest'});
     };
@@ -7828,19 +7922,19 @@ function attachEv(){
 
   // Rotaciones
   const scRot=$('selCicloRot');
-  if(scRot) scRot.onchange=()=>{rotCiclo=scRot.value;syncCurrentState();renderApp()};
+  if(scRot) scRot.onchange=()=>{pushStep(()=>{rotCiclo=scRot.value})};
   vc.querySelectorAll('[data-rot-grado]').forEach(el=>{
-    el.onclick=()=>{rotGrado=el.dataset.rotGrado||'todos';syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{rotGrado=el.dataset.rotGrado||'todos'})};
   });
   vc.querySelectorAll('[data-rot-sub]').forEach(el=>{
-    el.onclick=()=>{rotSubVista=el.dataset.rotSub||'mi_calendario';syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{rotSubVista=el.dataset.rotSub||'mi_calendario'})};
   });
   const sResRot=$('selResRot');
-  if(sResRot) sResRot.onchange=()=>{rotUser=sResRot.value||'todos';syncCurrentState();renderApp()};
+  if(sResRot) sResRot.onchange=()=>{pushStep(()=>{rotUser=sResRot.value||'todos'})};
   const sTipoRot=$('selTipoRot');
-  if(sTipoRot) sTipoRot.onchange=()=>{rotTipo=sTipoRot.value||'todos';syncCurrentState();renderApp()};
+  if(sTipoRot) sTipoRot.onchange=()=>{pushStep(()=>{rotTipo=sTipoRot.value||'todos'})};
   const chkBajas=$('chkRotBajas');
-  if(chkBajas) chkBajas.onchange=()=>{rotVerBajas=chkBajas.checked;syncCurrentState();renderApp()};
+  if(chkBajas) chkBajas.onchange=()=>{pushStep(()=>{rotVerBajas=chkBajas.checked})};
   const btnAddRot=$('btnAddRot');
   if(btnAddRot) btnAddRot.onclick=()=>openRotacionMd(null);
   const btnSyncRot=$('btnSyncRotPO');
@@ -7907,7 +8001,7 @@ function attachEv(){
     el.onclick=()=>nav('expediente',{expUserId:el.dataset.openExp});
   });
   vc.querySelectorAll('[data-exp-tab]').forEach(el=>{
-    el.onclick=()=>{expTab=el.dataset.expTab;syncCurrentState();renderApp()};
+    el.onclick=()=>{pushStep(()=>{expTab=el.dataset.expTab})};
   });
 
   // Foto de perfil
@@ -8249,7 +8343,7 @@ document.addEventListener('click',async e=>{
       const r=await api('crearCarpetaProyectoRotacion',{id_rotacion:id});
       toast((r&&r.mensaje)||'Carpeta de Drive habilitada.',true);
       await loadDash(true);
-      openSeguimientoRotacionMd(id,'proyecto');
+      openSeguimientoRotacionMd(id,'proyecto',{replace:true});
     }catch(err){toast(err.message,false)}finally{ab.disabled=false}
   }
   if(act==='setEstGestRot'){
@@ -8261,7 +8355,7 @@ document.addEventListener('click',async e=>{
         const item=(d.rotaciones||[]).find(x=>x.id_rotacion===id);
         if(item) item.estatus_gestion=nuevoVal;
       },
-      reopenModal:()=>openSeguimientoRotacionMd(id,'resumen'),
+      reopenModal:()=>openSeguimientoRotacionMd(id,'resumen',{replace:true}),
       instantToast:'Estatus con sede actualizado.',
       busyText:'Guardando estatus en Google Sheets…',
       runApi:()=>api('guardarRotacion',{
@@ -8294,7 +8388,7 @@ document.addEventListener('click',async e=>{
         const r=await api('eliminarEvidenciaRotacion',{id_evidencia:id});
         toast((r&&r.mensaje)||'Evidencia eliminada.',true);
         await loadDash(true);
-        if(rotId) openSeguimientoRotacionMd(rotId,'evidencias');
+        if(rotId) openSeguimientoRotacionMd(rotId,'evidencias',{replace:true});
       }catch(err){toast(err.message,false)}finally{ab.disabled=false}
     }
   }
@@ -8473,9 +8567,13 @@ document.addEventListener('submit',async e=>{
       });
       avSelId=r.id_aviso;
       toast(r.mensaje||'Aviso enviado.',true);
-      closeMd();
-      if(view!=='avisos') nav('avisos',{avTab:'todos',avSelId:r.id_aviso,avMobileOpen:true});
-      else{avMobileOpen=true;await loadDash(true)}
+      if(view!=='avisos'){
+        closeMd({keepHistory:true});
+        nav('avisos',{avTab:'todos',avSelId:r.id_aviso,avMobileOpen:true});
+      } else {
+        closeMd();
+        avMobileOpen=true;await loadDash(true);
+      }
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
     return;
   }
@@ -8678,7 +8776,7 @@ document.addEventListener('submit',async e=>{
           });
         }
       },
-      reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'proyecto')},
+      reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'proyecto',{replace:true})},
       instantToast:'Proyecto guardado.',
       busyText:'Guardando proyecto en Google Sheets…',
       runApi:()=>api('guardarProyectoRotacion',payload)
@@ -8708,7 +8806,7 @@ document.addEventListener('submit',async e=>{
       const r=await api('subirEvidenciaRotacion',payload);
       toast((r&&r.mensaje)||'Evidencia subida a Drive.',true);
       await loadDash(true);
-      if(rotId) openSeguimientoRotacionMd(rotId,'evidencias');
+      if(rotId) openSeguimientoRotacionMd(rotId,'evidencias',{replace:true});
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
   if(e.target.id==='formCierreRot'){
@@ -8766,7 +8864,7 @@ document.addEventListener('submit',async e=>{
             });
           }
         },
-        reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'cierre')},
+        reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'cierre',{replace:true})},
         instantToast:'Evaluación y cierre guardados.',
         busyText:'Guardando cierre en Google Sheets…',
         runApi:()=>api('registrarCierreRotacion',payload)
@@ -8782,7 +8880,7 @@ document.addEventListener('submit',async e=>{
       const r=await api('registrarCierreRotacion',payload);
       toast((r&&r.mensaje)||'Cierre de rotación guardado.',true);
       await loadDash(true);
-      if(rotId) openSeguimientoRotacionMd(rotId,'cierre');
+      if(rotId) openSeguimientoRotacionMd(rotId,'cierre',{replace:true});
     }catch(err){toast(err.message,false)}finally{btn.disabled=false}
   }
   if(e.target.id==='formEvalResRot'){
@@ -8814,7 +8912,7 @@ document.addEventListener('submit',async e=>{
           fecha:hoyISO()
         });
       },
-      reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'cierre')},
+      reopenModal:()=>{if(rotId) openSeguimientoRotacionMd(rotId,'cierre',{replace:true})},
       instantToast:'Evaluación de la rotación guardada.',
       busyText:'Guardando evaluación en Google Sheets…',
       runApi:()=>api('guardarEvaluacionResidenteRotacion',payload)
