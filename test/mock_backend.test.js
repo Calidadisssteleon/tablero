@@ -2296,4 +2296,28 @@ if (!resReupLuis.ok || resReupLuis.data.actividad.entregas.length !== 2) {
 }
 console.log('✓ 56. Subida única por usuario, bloqueo de duplicado, eliminación y resubida verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (56/56) ---');
+// 57. Organización centralizada en Drive bajo "Tablero de Control Residencia" y separación de presentaciones de clases
+const allFolderPaths = Object.keys(driveFolders);
+const fueraDeRaiz = allFolderPaths.filter(p => p !== 'Tablero de Control Residencia' && p.indexOf('Tablero de Control Residencia/') !== 0);
+if (fueraDeRaiz.length) {
+  throw new Error('Todas las carpetas deben crearse dentro de "Tablero de Control Residencia", fuera: ' + JSON.stringify(fueraDeRaiz));
+}
+const esperadas = [
+  'Tablero de Control Residencia/Expedientes Residencia Calidad ISSSTE',
+  'Tablero de Control Residencia/Rotaciones y Proyectos Calidad ISSSTE',
+  'Tablero de Control Residencia/Clases y Presentaciones Calidad ISSSTE',
+  'Tablero de Control Residencia/Actividades Clases Calidad ISSSTE'
+];
+esperadas.forEach(nom => {
+  if (!allFolderPaths.includes(nom)) {
+    throw new Error('Falta subcarpeta "' + nom + '" en Drive: ' + JSON.stringify(allFolderPaths));
+  }
+});
+// Verificar que ninguna presentación se guardó dentro de Expedientes del residente
+const archivosDrive = Object.values(driveFiles);
+if (archivosDrive.some(f => String(f.name || '').includes('[presentaciones_clases]'))) {
+  throw new Error('Las presentaciones de clases ya no deben guardarse con prefijo [presentaciones_clases] en Expedientes');
+}
+console.log('✓ 57. Todas las carpetas Drive centralizadas bajo "Tablero de Control Residencia" y presentaciones separadas de Expedientes');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (57/57) ---');

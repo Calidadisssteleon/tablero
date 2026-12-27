@@ -21,8 +21,11 @@ const SES_HORAS = 8;
 const COD_MIN = 15;
 const MAX_FALLOS_LOGIN = 5;
 const BLOQUEO_MIN = 15;
+const CARPETA_DRIVE_RAIZ_ID = '1hWUlnyxB7MHgp_tjJq08pJBJtzJovfMK';
+const CARPETA_DRIVE_RAIZ_NOMBRE = 'Tablero de Control Residencia';
 const CARPETA_DRIVE_EXPEDIENTES = 'Expedientes Residencia Calidad ISSSTE';
 const CARPETA_DRIVE_ROTACIONES = 'Rotaciones y Proyectos Calidad ISSSTE';
+const CARPETA_DRIVE_CLASES_PRES = 'Clases y Presentaciones Calidad ISSSTE';
 const CARPETA_DRIVE_ACTIVIDADES_CLASE = 'Actividades Clases Calidad ISSSTE';
 const DIRECTORIO_SHEET_ID = '10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc';
 // Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
@@ -3271,7 +3274,7 @@ function obtenerOCrearCarpetaProyectoDrive(rotObj, tituloProyecto) {
   if (typeof DriveApp === 'undefined') {
     throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
   }
-  const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ROTACIONES);
+  const raiz = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_ROTACIONES);
   const ciclo = String((rotObj && rotObj.ciclo) || calcularCicloResidencia(normalizarFechaISO(rotObj && rotObj.fecha_inicio)) || '2026-2027').trim();
   const carpetaCiclo = obtenerOCrearCarpetaDrive(raiz, ciclo);
   const limpiar = s => String(s || '').replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim();
@@ -3320,7 +3323,7 @@ function guardarArchivoEnCarpetaRotacion(rotObj, tituloProyecto, rubro, nombreAr
     }
   }
   if (!carpeta) {
-    const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ROTACIONES);
+    const raiz = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_ROTACIONES);
     carpeta = raiz;
     if (!folderId && typeof carpeta.getId === 'function') folderId = carpeta.getId();
     if (!folderUrl && typeof carpeta.getUrl === 'function') folderUrl = carpeta.getUrl();
@@ -3940,7 +3943,7 @@ function subirMembreteOficio(d) {
     if (!/^image\//i.test(mime)) {
       throw new Error('Sube la hoja membretada en formato de imagen (PNG, JPG o WebP) para usarla como fondo de impresión.');
     }
-    const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ROTACIONES);
+    const raiz = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_ROTACIONES);
     const carpetaTpl = obtenerOCrearCarpetaDrive(raiz, 'Plantillas Institucionales');
     const anioLbl = String(d.anio_etiqueta || new Date().getFullYear()).trim().slice(0, 40);
     const nombreLimpio = ('Hoja_Membretada_' + anioLbl + '_' + String(d.archivo_nombre || 'membrete.png')).replace(/[\\/:*?"<>|]/g, '_');
@@ -5350,9 +5353,9 @@ function subirPresentacion(d) {
     let nombreArchivo = String(d.nombre_archivo || d.archivo_nombre || '').trim();
 
     if (d.archivo_base64) {
-      const subido = guardarArchivoEnDrive(
+      const subido = guardarPresentacionEnDrive(
+        c,
         expInfo || u,
-        'presentaciones_clases',
         nombreArchivo || ('presentacion_' + c.id_clase + '.pdf'),
         d.archivo_mime || 'application/octet-stream',
         d.archivo_base64
@@ -5414,7 +5417,7 @@ function subirPresentacion(d) {
 function obtenerOCrearCarpetaActividadClase(c) {
   if (typeof DriveApp === 'undefined') return { id: '', url: '' };
   try {
-    const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ACTIVIDADES_CLASE);
+    const raiz = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_ACTIVIDADES_CLASE);
     const fISO = normalizarFechaISO(c.fecha);
     const ciclo = String(c.ciclo || '').trim() || calcularCicloResidencia(fISO || fechaHoyISO());
     const carpCiclo = obtenerOCrearCarpetaDrive(raiz, 'Ciclo ' + ciclo);
@@ -5582,7 +5585,7 @@ function subirEntregaActividadClase(d) {
       const blob = Utilities.newBlob(bytes, d.archivo_mime || 'application/octet-stream', finalFileName);
       const archivo = carpFolder
         ? carpFolder.createFile(blob)
-        : obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ACTIVIDADES_CLASE).createFile(blob);
+        : obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_ACTIVIDADES_CLASE).createFile(blob);
       try {
         archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       } catch (_) {}
@@ -5726,17 +5729,50 @@ function evaluarFaltantesExpediente(usuarioObj, docsUsuario) {
   };
 }
 
+function obtenerCarpetaRaizTablero() {
+  if (typeof DriveApp === 'undefined') return null;
+  if (CARPETA_DRIVE_RAIZ_ID) {
+    try {
+      const f = DriveApp.getFolderById(CARPETA_DRIVE_RAIZ_ID);
+      if (f) return f;
+    } catch (_) {}
+  }
+  return obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_RAIZ_NOMBRE);
+}
+
 function obtenerOCrearCarpetaDrive(padre, nombre) {
   const it = padre ? padre.getFoldersByName(nombre) : DriveApp.getFoldersByName(nombre);
   if (it.hasNext()) return it.next();
   return padre ? padre.createFolder(nombre) : DriveApp.createFolder(nombre);
 }
 
+function guardarPresentacionEnDrive(claseObj, usuarioObj, nombreArchivo, mimeType, base64Data) {
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  const raiz = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_CLASES_PRES);
+  const fISO = normalizarFechaISO(claseObj && claseObj.fecha);
+  const ciclo = String((claseObj && claseObj.ciclo) || '').trim() || calcularCicloResidencia(fISO || fechaHoyISO());
+  const carpCiclo = obtenerOCrearCarpetaDrive(raiz, 'Ciclo ' + ciclo);
+  const grado = String((claseObj && claseObj.grado) || 'General').trim() || 'General';
+  const carpGrado = obtenerOCrearCarpetaDrive(carpCiclo, grado);
+  const bytes = Utilities.base64Decode(base64Data);
+  const prefPon = String((usuarioObj && usuarioObj.nombre) || 'Ponente').replace(/[\\/:*?"<>|]/g, '_').slice(0, 35).trim();
+  const cleanName = String(nombreArchivo || 'presentacion.pdf').replace(/[\\/:*?"<>|]/g, '_');
+  const nombreFinal = '[' + prefPon + '] ' + cleanName;
+  const blob = Utilities.newBlob(bytes, mimeType || 'application/octet-stream', nombreFinal);
+  const archivo = carpGrado.createFile(blob);
+  try {
+    archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) {}
+  return { url: archivo.getUrl(), fileId: archivo.getId(), nombre: cleanName };
+}
+
 function guardarArchivoEnDrive(usuarioObj, categoria, nombreArchivo, mimeType, base64Data) {
   if (typeof DriveApp === 'undefined') {
     throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
   }
-  const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_EXPEDIENTES);
+  const raiz = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_EXPEDIENTES);
   const nombreSub = String(usuarioObj.id_usuario || usuarioObj.id || 'RES') + ' - ' + String(usuarioObj.nombre || 'Residente').replace(/[\\/:*?"<>|]/g, '_');
   const carpetaRes = obtenerOCrearCarpetaDrive(raiz, nombreSub);
   const bytes = Utilities.base64Decode(base64Data);
