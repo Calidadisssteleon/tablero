@@ -1116,6 +1116,93 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
   .calif-filters select{flex:1;min-width:110px}
   .calif-ced-grid{grid-template-columns:1fr 72px 54px 54px;font-size:11.5px}
 }
+/* ═══ TESIS DE TITULACIÓN (FASE 4) ═══ */
+.md-box.md-xl{max-width:1060px}
+.tesis-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tesis-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tesis-filters select,.tesis-filters input{width:auto;min-width:140px;padding:7px 11px;font-size:12.5px}
+.tesis-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tesis-kpi{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--tile-accent);border-radius:14px;padding:12px 14px;box-shadow:var(--sh);cursor:pointer;transition:transform .14s}
+.tesis-kpi:hover{transform:translateY(-1px)}
+.tesis-kpi b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;color:var(--title);line-height:1.15}
+.tesis-kpi span{display:block;font-size:11.5px;color:var(--mut);font-weight:700;margin-top:2px}
+.tesis-kpi.ok{border-left-color:var(--ok)}.tesis-kpi.ok b{color:var(--ok)}
+.tesis-kpi.gd{border-left-color:var(--gold)}.tesis-kpi.gd b{color:var(--gold-ink)}
+.tesis-kpi.bad{border-left-color:var(--bad)}.tesis-kpi.bad b{color:var(--bad)}
+.tesis-kpi.warn{border-left-color:var(--warn)}.tesis-kpi.warn b{color:var(--warn)}
+.tesis-tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow-x:auto}
+.tesis-tbl{width:100%;border-collapse:collapse;min-width:900px;font-size:12.5px}
+.tesis-tbl th{background:var(--chip);color:var(--title);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.03em;padding:10px 10px;border-bottom:1.5px solid var(--line);text-align:left;white-space:nowrap}
+.tesis-tbl td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink)}
+.tesis-tbl tbody tr:hover{background:var(--pale)}
+.tesis-tbl tbody tr:last-child td{border-bottom:0}
+.tesis-hero{background:var(--card);border:1.5px solid var(--line);border-top:4px solid var(--navy);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh);margin-bottom:14px}
+.tesis-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.tesis-hero-title{font-family:'Bricolage Grotesque',sans-serif;font-size:21px;font-weight:800;color:var(--title);line-height:1.25;margin-bottom:4px}
+.tesis-hero-sub{font-size:13px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tesis-pct-box{min-width:170px;background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:center}
+.tesis-pct-box b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:28px;color:var(--title);line-height:1.1}
+.tesis-pct-box small{display:block;font-size:11px;color:var(--mut);font-weight:700;margin-top:2px}
+.tesis-pbar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}
+.tesis-pbar i{display:block;height:100%;background:var(--navy);border-radius:99px;transition:width .25s}
+.tesis-pbar.ok i{background:var(--ok)}.tesis-pbar.warn i{background:var(--gold)}.tesis-pbar.bad i{background:var(--bad)}
+.tesis-stepper{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));gap:6px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.tesis-step{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:7px 8px;text-align:center;font-size:10.5px;color:var(--mut);font-weight:700;line-height:1.25;position:relative}
+.tesis-step .sn{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--line);color:var(--title);font-size:10px;font-weight:800;margin-bottom:3px}
+.tesis-step.done{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.tesis-step.done .sn{background:var(--ok);color:var(--card)}
+.tesis-step.cur{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:var(--sh)}
+.tesis-step.cur .sn{background:var(--gold2);color:var(--navy)}
+.tesis-step.lock{border-style:dashed;opacity:.75}
+.tesis-diag{background:var(--card);border:1.5px solid var(--line);border-left:5px solid var(--warn);border-radius:14px;padding:13px 16px;margin-bottom:14px;box-shadow:var(--sh)}
+.tesis-diag.ok{border-left-color:var(--ok);background:var(--ok-bg)}
+.tesis-diag.bad{border-left-color:var(--bad);background:var(--bad-bg)}
+.tesis-diag-hd{font-weight:800;font-size:13.5px;color:var(--title);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tesis-diag.ok .tesis-diag-hd{color:var(--ok)}
+.tesis-diag.bad .tesis-diag-hd{color:var(--bad)}
+.tesis-diag ul{margin:6px 0 0 18px;font-size:12.5px;color:var(--ink)}
+.tesis-diag li{margin-bottom:3px}
+.tesis-frente-pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.tesis-fcard{background:var(--chip);border:1px solid var(--line);border-radius:11px;padding:8px 11px}
+.tesis-fcard b{display:flex;justify-content:space-between;font-size:11.5px;color:var(--title)}
+.tesis-tabs{display:flex;gap:6px;flex-wrap:wrap;background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
+.tesis-tabs button{border:1px solid transparent;background:transparent;color:var(--mut);font-weight:700;font-size:12.5px;padding:7px 12px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tesis-tabs button:hover{color:var(--title);background:var(--card)}
+.tesis-tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tesis-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tesis-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tesis-subcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.tesis-subcard h4{font-size:14px;font-weight:800;color:var(--title);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tesis-slot{background:var(--chip);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px}
+.tesis-slot.ok{border-left-color:var(--ok)}
+.tesis-slot.rev{border-left-color:var(--gold)}
+.tesis-slot.bad{border-left-color:var(--bad);background:var(--bad-bg)}
+.tesis-slot.miss{border-left-color:var(--warn)}
+.tesis-slot-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.tesis-slot-tit{font-weight:800;font-size:13px;color:var(--title)}
+.tesis-slot-sub{font-size:11.5px;color:var(--mut);margin-top:2px}
+.tesis-up-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+.tesis-up-row input[type="file"]{flex:1;min-width:190px;padding:6px 8px;font-size:12px;background:var(--card)}
+.tesis-up-row input[type="text"],.tesis-up-row input[type="url"],.tesis-up-row input[type="number"],.tesis-up-row input[type="date"]{width:auto;min-width:120px;padding:6px 9px;font-size:12px;background:var(--card)}
+.tesis-sec-item{background:var(--chip);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.tesis-sec-item.ok{border-left-color:var(--ok)}
+.tesis-sec-item.rev{border-left-color:var(--gold)}
+.tesis-sec-item.bad{border-left-color:var(--bad);background:var(--bad-bg)}
+.tesis-sec-hd{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.tesis-sec-chk{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:220px;cursor:pointer}
+.tesis-sec-chk input[type="checkbox"]{width:16px;height:16px;margin-top:2px;flex:none;accent-color:var(--navy)}
+.tesis-chk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:8px 0}
+.tesis-chk-box{display:flex;align-items:flex-start;gap:8px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12.5px;cursor:pointer}
+.tesis-chk-box input[type="checkbox"]{width:16px;height:16px;margin-top:2px;flex:none;accent-color:var(--navy)}
+.tesis-hist-item{border-left:3.5px solid var(--navy);background:var(--chip);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12.5px}
+.tesis-hist-item.ok{border-left-color:var(--ok)}
+.tesis-hist-item.bad{border-left-color:var(--bad)}
+.tesis-mini-badges{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+@media(max-width:780px){
+  .tesis-grid2,.tesis-grid3{grid-template-columns:1fr}
+  .tesis-bar{flex-direction:column;align-items:stretch}
+  .tesis-filters select,.tesis-filters input{flex:1;min-width:120px}
+}
 @media print{
   .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#syncPill,#pwaSplash{display:none!important}
   .main-area,.content{padding:0!important}
@@ -1309,8 +1396,6 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
       <button type="button" class="sl-close" id="btnMenuClose" aria-label="Cerrar menú">✕</button>
     </div>
     <div class="sl-nav" id="navBtns"></div>
-    <div class="sl-sep">Próximamente</div>
-    <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>Tesis</button>
     <div class="pwa-install-wrap" id="pwaInstallWrap" style="display:none">
       <button type="button" class="pwa-install-btn" id="btnInstallPwa">📲 Instalar aplicación</button>
     </div>
@@ -1430,6 +1515,11 @@ let califCiclo='';
 let califGrado='todos';
 let califTrim='actual'; // 'actual' | 'junio' | 'septiembre' | 'noviembre' | 'febrero' | 'anual'
 let califSubTab='matriz'; // 'matriz' | 'adicionales'
+let tesisGrado='todos';
+let tesisFase='todas';
+let tesisSem='todos';
+let tesisQuery='';
+let tesisMyTab='datos';
 let mcY=new Date().getFullYear(),mcM=new Date().getMonth();
 let mcSelD=null;
 let temTab='resumen'; // 'resumen' | 'original'
@@ -1454,6 +1544,7 @@ const IC={
   solic:_i('<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',18),
   avisos:_i('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',18),
   expediente:_i('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="12" cy="13" r="2.2"/><path d="M8.5 18.5c.8-1.6 2-2.3 3.5-2.3s2.7.7 3.5 2.3"/>',18),
+  tesis:_i('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',18),
   book:_i('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
   list:_i('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
   print:_i('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
@@ -1687,6 +1778,10 @@ function _restaurarModalDesdeHistorial(mdState){
     openConfigCalifMd({_fromPopstate:true});
     return;
   }
+  if(mdState.type==='tesisDet'&&mdState.uid){
+    openTesisResidenteMd(mdState.uid,mdState.tab||'datos',{_fromPopstate:true});
+    return;
+  }
   _closeMdDom();
   _curMdState=null;
 }
@@ -1728,6 +1823,11 @@ function getSnapshot(){
     califGrado,
     califTrim,
     califSubTab,
+    tesisGrado,
+    tesisFase,
+    tesisSem,
+    tesisQuery,
+    tesisMyTab,
     mcY,
     mcM,
     scrollY:window.scrollY||0
@@ -1795,6 +1895,11 @@ function applySnapshot(snap){
   califGrado=snap.califGrado||'todos';
   califTrim=snap.califTrim||'actual';
   califSubTab=snap.califSubTab||'matriz';
+  tesisGrado=snap.tesisGrado||'todos';
+  tesisFase=snap.tesisFase||'todas';
+  tesisSem=snap.tesisSem||'todos';
+  tesisQuery=snap.tesisQuery||'';
+  tesisMyTab=snap.tesisMyTab||'datos';
   if(typeof snap.mcY==='number') mcY=snap.mcY;
   if(typeof snap.mcM==='number') mcM=snap.mcM;
 
@@ -1840,6 +1945,11 @@ function nav(nextView,opts={}){
   if(opts.califGrado!==undefined) califGrado=opts.califGrado;
   if(opts.califTrim!==undefined) califTrim=opts.califTrim;
   if(opts.califSubTab!==undefined) califSubTab=opts.califSubTab;
+  if(opts.tesisGrado!==undefined) tesisGrado=opts.tesisGrado;
+  if(opts.tesisFase!==undefined) tesisFase=opts.tesisFase;
+  if(opts.tesisSem!==undefined) tesisSem=opts.tesisSem;
+  if(opts.tesisQuery!==undefined) tesisQuery=opts.tesisQuery;
+  if(opts.tesisMyTab!==undefined) tesisMyTab=opts.tesisMyTab;
   if(opts.temTab!==undefined) temTab=opts.temTab;
   if(opts.expTab!==undefined) expTab=opts.expTab;
   if(opts.avTab!==undefined) avTab=opts.avTab;
@@ -2109,6 +2219,8 @@ function getNavItems(){
   const items=[['inicio','Inicio',IC.inicio],['avisos','Avisos',IC.avisos],['clases','Clases',IC.clases],['guardias','Guardias',IC.guardias],['rotaciones','Rotaciones',IC.rotaciones]];
   if(isAdmin()) items.push(['calificaciones','Calificaciones',IC.chart]);
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['calificaciones','Mis Calificaciones',IC.chart]);
+  if(isAdmin()) items.push(['tesis','Tesis',IC.tesis]);
+  else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['tesis','Mi Tesis',IC.tesis]);
   items.push(['solic','Solicitudes',IC.solic]);
   if(isAdmin()) items.push(['expediente','Expedientes',IC.expediente]);
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['expediente','Mi Expediente',IC.expediente]);
@@ -2123,6 +2235,7 @@ const TITLES={
   guardias:['Rol de Guardias','SAME, Calidad Hospitalaria, Servicio Rotante y calificaciones'],
   rotaciones:['Rotaciones','Cronograma anual Mar–Feb, sede intrahospitalaria, externas y vacaciones oficiales'],
   calificaciones:['Calificaciones','Evaluación trimestral oficial ISSSTE León, rubros integrados y boletas'],
+  tesis:['Tesis de Titulación','Seguimiento normativo NOM-001 / NOM-012 / NOM-004, comités CI/CEI, 10 secciones y Drive'],
   solic:['Solicitudes e Incidencias','Vacaciones, permisos y aprobaciones'],
   expediente:['Expedientes','Datos personales, documentos, evaluaciones y trayectoria'],
   claseDetail:['Detalle de Clase','Presentación, plazos y retroalimentación'],
@@ -2139,7 +2252,8 @@ function renderApp(){
   const ti=TITLES[view]||['—',''];
   const salNom=u.nombre.split(' ').slice(0,2).join(' ');
   const expTitle=isAdmin()?'Expedientes':(u.rol==='rotante'?'Mi Perfil':'Mi Expediente');
-  $('pageTitle').textContent=view==='inicio'?'Hola, '+salNom:(view==='expediente'?expTitle:ti[0]);
+  const tesisTitle=isAdmin()?'Tesis de Titulación':'Mi Tesis';
+  $('pageTitle').textContent=view==='inicio'?'Hola, '+salNom:(view==='expediente'?expTitle:(view==='tesis'?tesisTitle:ti[0]));
   $('pageSub').textContent=ti[1];
   $('userName').textContent=u.nombre;
   $('userRole').textContent=roleLabelLong(u.rol);
@@ -2179,7 +2293,7 @@ function renderApp(){
   }).join('');
   $('navBtns').innerHTML=navHtml;
 
-  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,calificaciones:vCalificaciones,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
+  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,calificaciones:vCalificaciones,tesis:vTesis,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
   $('viewCont').innerHTML=(fns[view]||vInicio)();
   attachEv();
 }
@@ -2324,6 +2438,7 @@ const AV_MODS={
   guardias:'Guardias',
   rotaciones:'Rotaciones',
   calificaciones:'Calificaciones',
+  tesis:'Tesis',
   solic:'Solicitudes',
   expediente:'Expedientes',
   evaluaciones:'Evaluaciones',
@@ -2347,6 +2462,15 @@ function openAvisoRef(a){
   }
   if(mod==='rotaciones'){nav('rotaciones');return}
   if(mod==='calificaciones'){nav('calificaciones');return}
+  if(mod==='tesis'){
+    if(D.usuario.rol==='rotante'){return}
+    nav('tesis');
+    if(a.ref_id&&(isAdmin()||a.ref_id!==D.usuario.id)){
+      const found=(D.tesis||[]).find(t=>t.id_usuario===a.ref_id);
+      if(found) openTesisResidenteMd(a.ref_id,'revision');
+    }
+    return;
+  }
   if(mod==='solic'){nav('solic');return}
   if(mod==='expediente'||mod==='evaluaciones'||mod==='disciplina'){
     const tTab=mod==='evaluaciones'?'evaluaciones':(mod==='disciplina'?'disciplina':'documentos');
@@ -2651,6 +2775,7 @@ function openNuevoAvisoMd(){
             <option value="guardias">Guardias</option>
             <option value="rotaciones">Rotaciones</option>
             <option value="calificaciones">Calificaciones</option>
+            <option value="tesis">Tesis</option>
             <option value="solic">Solicitudes e incidencias</option>
             <option value="expediente">Expedientes</option>
             <option value="evaluaciones">Evaluaciones</option>
@@ -8883,6 +9008,1060 @@ function attachCalifEvents(vc){
   });
 }
 
+/* ══════════════════════════════
+   MÓDULO DE TESIS DE TITULACIÓN (FASE 4)
+   NOM-001-SSA-2023 · NOM-012-SSA3-2012 · NOM-004-SSA3-2012
+══════════════════════════════ */
+const TESIS_FASES_DEFAULT=[
+  'elección de tema',
+  'protocolo',
+  'comités CI/CEI',
+  'recolección y análisis',
+  'redacción',
+  'antiplagio y votos',
+  'lista para defensa / titulada'
+];
+const TESIS_POST_COMITES_DEFAULT=[
+  'recolección y análisis',
+  'redacción',
+  'antiplagio y votos',
+  'lista para defensa / titulada'
+];
+
+function getTesisCat(){
+  const c=(D&&D.catalogo_tesis)||{};
+  return{
+    fases:Array.isArray(c.fases)&&c.fases.length?c.fases:TESIS_FASES_DEFAULT,
+    fases_post_comites:Array.isArray(c.fases_post_comites)&&c.fases_post_comites.length?c.fases_post_comites:TESIS_POST_COMITES_DEFAULT,
+    disenos:Array.isArray(c.disenos)?c.disenos:[],
+    guias_reporte:Array.isArray(c.guias_reporte)?c.guias_reporte:[],
+    niveles_riesgo:Array.isArray(c.niveles_riesgo)?c.niveles_riesgo:[],
+    estatus_defensa:Array.isArray(c.estatus_defensa)?c.estatus_defensa:[],
+    secciones:Array.isArray(c.secciones)?c.secciones:[],
+    documentos:Array.isArray(c.documentos)?c.documentos:[],
+    umbral_antiplagio_default:c.umbral_antiplagio_default||20
+  };
+}
+function tesisListaFront(){return (D&&Array.isArray(D.tesis))?D.tesis:[]}
+function tesisPorUid(uid){return tesisListaFront().find(t=>t.id_usuario===uid)||null}
+function tesisSemaforoPill(res){
+  const s=(res&&res.semaforo)||'sin_iniciar';
+  const lbl=(res&&res.semaforo_label)||'Sin iniciar';
+  const cls=s==='titulada'||s==='lista_defensa'?'ok':(s==='en_riesgo'?'c':(s==='en_revision_final'?'gd':(s==='en_proceso'?'b':'')));
+  return`<span class="pill ${cls}">${esc(lbl)}</span>`;
+}
+function tesisRevPill(est){
+  const e=String(est||'pendiente').toLowerCase();
+  if(e==='aprobado') return'<span class="pill ok">✓ Aprobado</span>';
+  if(e==='correccion') return'<span class="pill c">✎ Corrección</span>';
+  if(e==='en_revision') return'<span class="pill gd">⏳ En revisión</span>';
+  return'<span class="pill">Pendiente</span>';
+}
+function tesisFaseShort(f){
+  const mp={
+    'elección de tema':'1. Tema',
+    'protocolo':'2. Protocolo',
+    'comités CI/CEI':'3. CI / CEI',
+    'recolección y análisis':'4. Campo',
+    'redacción':'5. Redacción',
+    'antiplagio y votos':'6. Votos',
+    'lista para defensa / titulada':'7. Defensa'
+  };
+  return mp[f]||f;
+}
+function tesisBarCls(pct,sem){
+  if(sem==='en_riesgo') return'bad';
+  if(pct>=100||sem==='titulada'||sem==='lista_defensa') return'ok';
+  if(pct>=40) return'warn';
+  return'';
+}
+function _tesisCanEdit(t){
+  if(!t||!D) return false;
+  return Boolean(isAdmin()||t.es_propia||t.es_asesor);
+}
+function _tesisCanReview(t){
+  if(!t||!D) return false;
+  return Boolean(isAdmin()||(t.es_asesor&&!t.es_propia));
+}
+
+function vTesis(){
+  if(!D||D.usuario.rol==='rotante'){
+    return`<div class="card"><h3 style="color:var(--title);margin-bottom:6px">Acceso restringido</h3><p style="color:var(--mut);font-size:13.5px">El módulo de Tesis de Titulación está disponible exclusivamente para residentes (R1–R3) y coordinación (Titular / Adjuntos).</p></div>`;
+  }
+  if(isAdmin()) return vTesisAdmin();
+  return vTesisResidente();
+}
+
+function vTesisAdmin(){
+  const cat=getTesisCat();
+  const all=tesisListaFront();
+  const q=(tesisQuery||'').trim().toLowerCase();
+  const filtered=all.filter(t=>{
+    if(tesisGrado!=='todos'&&t.rol_residente!==tesisGrado) return false;
+    if(tesisFase!=='todas'&&t.fase!==tesisFase) return false;
+    if(tesisSem==='ci_cei'&&!t.resumen.ci_cei_ok) return false;
+    if(tesisSem==='riesgo'&&t.resumen.semaforo!=='en_riesgo'&&!t.resumen.entrega_vencida) return false;
+    if(tesisSem==='lista'&&!['lista_defensa','titulada'].includes(t.resumen.semaforo)) return false;
+    if(tesisSem==='revision'&&(t.resumen.docs_en_revision+t.resumen.secciones_en_revision)===0) return false;
+    if(q){
+      const hay=[t.nombre_residente,t.titulo,t.linea_investigacion,t.detalle.director.nombre,t.fase,t.diseno_metodologico].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const tot=all.length;
+  const promPct=tot?Math.round(all.reduce((s,t)=>s+(Number(t.avance_pct)||0),0)/tot):0;
+  const cntCiCei=all.filter(t=>t.resumen.ci_cei_ok).length;
+  const cntRiesgo=all.filter(t=>t.resumen.semaforo==='en_riesgo'||t.resumen.entrega_vencida).length;
+  const cntListas=all.filter(t=>['lista_defensa','titulada'].includes(t.resumen.semaforo)).length;
+  const cntRev=all.filter(t=>(t.resumen.docs_en_revision+t.resumen.secciones_en_revision)>0).length;
+
+  let h=`<div class="tesis-bar">
+    <div class="tesis-filters">
+      <select id="tesisGradoSel" aria-label="Filtrar por grado">
+        <option value="todos" ${tesisGrado==='todos'?'selected':''}>Todos (R1–R3)</option>
+        <option value="R3" ${tesisGrado==='R3'?'selected':''}>R3</option>
+        <option value="R2" ${tesisGrado==='R2'?'selected':''}>R2</option>
+        <option value="R1" ${tesisGrado==='R1'?'selected':''}>R1</option>
+      </select>
+      <select id="tesisFaseSel" aria-label="Filtrar por fase">
+        <option value="todas" ${tesisFase==='todas'?'selected':''}>Todas las fases (7)</option>
+        ${cat.fases.map((f,i)=>`<option value="${esc(f)}" ${tesisFase===f?'selected':''}>${i+1}. ${esc(f)}</option>`).join('')}
+      </select>
+      <select id="tesisSemSel" aria-label="Filtrar por estado">
+        <option value="todos" ${tesisSem==='todos'?'selected':''}>Todos los estados</option>
+        <option value="ci_cei" ${tesisSem==='ci_cei'?'selected':''}>Con CI y CEI</option>
+        <option value="revision" ${tesisSem==='revision'?'selected':''}>Entregas por revisar</option>
+        <option value="riesgo" ${tesisSem==='riesgo'?'selected':''}>En riesgo / atrasadas</option>
+        <option value="lista" ${tesisSem==='lista'?'selected':''}>Listas / Tituladas</option>
+      </select>
+      <input type="search" id="tesisSearch" placeholder="Buscar residente o título…" value="${esc(tesisQuery)}">
+    </div>
+    <button type="button" class="btn btn-gh btn-sm" id="btnRefreshTesis">${IC.refresh} Actualizar</button>
+  </div>`;
+
+  h+=`<div class="tesis-kpis">
+    <div class="tesis-kpi" data-tkpi="todos"><b>${tot}</b><span>Total tesis (${promPct}% prom. real)</span></div>
+    <div class="tesis-kpi ok" data-tkpi="ci_cei"><b>${cntCiCei}</b><span>Con registro CI y CEI</span></div>
+    <div class="tesis-kpi gd" data-tkpi="revision"><b>${cntRev}</b><span>Con entregas por revisar</span></div>
+    <div class="tesis-kpi bad" data-tkpi="riesgo"><b>${cntRiesgo}</b><span>En riesgo / atrasadas</span></div>
+    <div class="tesis-kpi warn" data-tkpi="lista"><b>${cntListas}</b><span>Listas para titulación / Tituladas</span></div>
+  </div>`;
+
+  if(!filtered.length){
+    return h+`<div class="card"><p style="color:var(--mut);font-size:13.5px">No hay tesis que coincidan con los filtros seleccionados.</p></div>`;
+  }
+
+  h+=`<div class="tesis-tbl-wrap"><table class="tesis-tbl">
+    <thead><tr>
+      <th>Residente</th>
+      <th>Proyecto / Modalidad</th>
+      <th>Director / Asesor</th>
+      <th>Fase (1–7)</th>
+      <th>3 Frentes / Candado</th>
+      <th>Avance real</th>
+      <th>Sig. entrega</th>
+      <th>Semáforo</th>
+      <th>Acciones</th>
+    </tr></thead><tbody>
+    ${filtered.map(t=>{
+      const r=t.resumen;
+      const pendRev=r.docs_en_revision+r.secciones_en_revision;
+      const modLbl=t.modalidad==='articulo'?'Artículo 1er autor':'Tesis tradicional';
+      const dirTxt=t.detalle.director.nombre||'Sin asignar';
+      const amTxt=t.detalle.asesor_metodologico.nombre?` · Met: ${t.detalle.asesor_metodologico.nombre}`:'';
+      return`<tr>
+        <td><b>${esc(t.nombre_residente)}</b><br><span class="pill b" style="font-size:10.5px;margin-top:3px">${esc(t.rol_residente)}</span></td>
+        <td style="min-width:190px;max-width:260px">
+          <b>${esc(t.titulo||'Sin título registrado')}</b>
+          <div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(t.linea_investigacion||'Sin línea')} · ${esc(modLbl)}${t.guia_reporte?' · '+esc(t.guia_reporte):''}</div>
+        </td>
+        <td style="font-size:11.5px">${esc(dirTxt)}<span style="color:var(--mut)">${esc(amTxt)}</span></td>
+        <td><span class="pill b" style="font-size:11px">${esc(tesisFaseShort(t.fase))}</span></td>
+        <td>
+          <div class="tesis-mini-badges">
+            <span class="pill ${r.candado_etico_ok?'ok':'c'}" style="font-size:10.5px" title="Candado ético NOM-012 previo a recolección">${r.candado_etico_ok?'🔓 Ético OK':'🔒 Ético pend.'}</span>
+            <span class="pill ${r.pct_frente2===100?'ok':'b'}" style="font-size:10.5px">F2: ${r.secciones_cumplidas}/10</span>
+            <span class="pill ${r.pct_frente3===100?'ok':'b'}" style="font-size:10.5px">F3: ${r.pct_frente3}%</span>
+            ${pendRev?`<span class="pill gd" style="font-size:10.5px">${pendRev} por rev.</span>`:''}
+          </div>
+        </td>
+        <td style="min-width:115px">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800"><span>${r.avance_pct}%</span><span style="color:var(--mut)">${r.cumplidos}/${r.total}</span></div>
+          <div class="tesis-pbar ${tesisBarCls(r.avance_pct,r.semaforo)}"><i style="width:${r.avance_pct}%"></i></div>
+          <div style="font-size:10.5px;color:var(--mut);margin-top:2px">Aprobados: ${r.aprobados}/${r.total}</div>
+        </td>
+        <td style="white-space:nowrap;font-size:11.5px">${t.fecha_siguiente_entrega?`<span style="color:${r.entrega_vencida?'var(--bad)':'var(--ink)'};font-weight:${r.entrega_vencida?'800':'600'}">${esc(fDate(t.fecha_siguiente_entrega))}</span>`:'<span style="color:var(--mut)">—</span>'}</td>
+        <td>${tesisSemaforoPill(r)}</td>
+        <td style="white-space:nowrap">
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <button type="button" class="btn btn-nv btn-sm" data-open-tesis="${esc(t.id_usuario)}">Gestionar / Revisar</button>
+            ${t.drive_folder_url?`<a href="${esc(t.drive_folder_url)}" target="_blank" rel="noopener" class="btn btn-gh btn-sm">📁 Drive ↗</a>`:''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('')}
+    </tbody></table></div>`;
+  return h;
+}
+
+function vTesisResidente(){
+  const me=D.usuario;
+  const mi=tesisPorUid(me.id);
+  const asesoradas=tesisListaFront().filter(t=>t.id_usuario!==me.id&&t.es_asesor);
+  let h='';
+  if(!mi){
+    return`<div class="card"><p style="color:var(--mut)">No se encontró registro de tesis para tu usuario.</p></div>`;
+  }
+  h+=renderTesisHeroHtml_(mi);
+  h+=renderTesisDiagHtml_(mi);
+  h+=renderTesisTabsHtml_(mi,tesisMyTab,false);
+
+  if(asesoradas.length){
+    h+=`<div class="tesis-subcard" style="margin-top:18px">
+      <h4><span>Tesis donde funjo como asesor / director</span><span class="pill b">${asesoradas.length}</span></h4>
+      ${asesoradas.map(t=>`<div class="row">
+        <div class="rm"><b>${esc(t.nombre_residente)} (${esc(t.rol_residente)})</b><small>${esc(t.titulo||'Sin título')} · ${esc(t.fase)} · Avance real: ${t.avance_pct}%</small></div>
+        ${tesisSemaforoPill(t.resumen)}
+        <button type="button" class="btn btn-nv btn-sm" data-open-tesis="${esc(t.id_usuario)}">Revisar →</button>
+      </div>`).join('')}
+    </div>`;
+  }
+  return h;
+}
+
+function renderTesisHeroHtml_(t){
+  const cat=getTesisCat();
+  const r=t.resumen;
+  const curIdx=Math.max(0,cat.fases.indexOf(t.fase));
+  const modLbl=t.modalidad==='articulo'?'Modalidad alterna: Artículo científico (1er autor)':'Tesis tradicional';
+  return`<div class="tesis-hero">
+    <div class="tesis-hero-top">
+      <div style="flex:1;min-width:240px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+          ${tesisSemaforoPill(r)}
+          <span class="pill ${r.candado_etico_ok?'ok':'c'}">${r.candado_etico_ok?'🔓 Candado ético liberado':'🔒 Candado ético activo (NOM-012)'}</span>
+          <span class="pill b">${esc(t.rol_residente)}</span>
+          ${t.guia_reporte?`<span class="pill gd">${esc(t.guia_reporte)}</span>`:''}
+        </div>
+        <div class="tesis-hero-title">${esc(t.titulo||'Sin título de tesis registrado aún')}</div>
+        <div class="tesis-hero-sub">
+          <span><b>Línea:</b> ${esc(t.linea_investigacion||'—')}</span>
+          <span>·</span>
+          <span><b>Modalidad:</b> ${esc(modLbl)}</span>
+          <span>·</span>
+          <span><b>Director:</b> ${esc(t.detalle.director.nombre||'Sin asignar')}</span>
+          ${t.fecha_siguiente_entrega?`<span>·</span><span style="color:${r.entrega_vencida?'var(--bad)':'var(--ink)'}"><b>Sig. entrega:</b> ${esc(fDate(t.fecha_siguiente_entrega))}</span>`:''}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          ${t.drive_folder_url
+            ? `<a href="${esc(t.drive_folder_url)}" target="_blank" rel="noopener" class="btn btn-gh btn-sm">📁 Carpeta Drive ↗</a>`
+            : `<button type="button" class="btn btn-gh btn-sm" data-tesis-mkfolder="${esc(t.id_usuario)}">📁 Crear carpeta Drive</button>`}
+        </div>
+      </div>
+      <div class="tesis-pct-box">
+        <b>${r.avance_pct}%</b>
+        <small>Avance real (${r.cumplidos}/${r.total} oblig.)</small>
+        <div class="tesis-pbar ${tesisBarCls(r.avance_pct,r.semaforo)}"><i style="width:${r.avance_pct}%"></i></div>
+        <small style="margin-top:4px">Aprobados: ${r.aprobados}/${r.total} (${r.aprobados_pct}%)</small>
+      </div>
+    </div>
+    <div class="tesis-stepper">
+      ${cat.fases.map((f,idx)=>{
+        const isPost=cat.fases_post_comites.includes(f);
+        const cls=idx<curIdx?'done':(idx===curIdx?'cur':(isPost&&!r.candado_etico_ok?'lock':''));
+        return`<div class="tesis-step ${cls}" title="${esc(f)}"><span class="sn">${idx<curIdx?'✓':(idx+1)}</span><br>${esc(f)}</div>`;
+      }).join('')}
+    </div>
+    <div class="tesis-frente-pills">
+      <div class="tesis-fcard"><b><span>Datos y Dirección</span><span>${r.pct_base}%</span></b><div class="tesis-pbar"><i style="width:${r.pct_base}%"></i></div></div>
+      <div class="tesis-fcard"><b><span>F1 · Ética y Antiplagio</span><span>${r.pct_frente1}%</span></b><div class="tesis-pbar ${r.candado_etico_ok?'ok':'bad'}"><i style="width:${r.pct_frente1}%"></i></div></div>
+      <div class="tesis-fcard"><b><span>F2 · 10 Secciones y Docs</span><span>${r.pct_frente2}%</span></b><div class="tesis-pbar"><i style="width:${r.pct_frente2}%"></i></div></div>
+      <div class="tesis-fcard"><b><span>F3 · Liberación y Defensa</span><span>${r.pct_frente3}%</span></b><div class="tesis-pbar"><i style="width:${r.pct_frente3}%"></i></div></div>
+    </div>
+  </div>`;
+}
+
+function renderTesisDiagHtml_(t){
+  const r=t.resumen;
+  if(r.semaforo==='titulada'){
+    return`<div class="tesis-diag ok"><div class="tesis-diag-hd"><span>🎓 Tesis Titulada · 100% requisitos normativos cumplidos y aprobados</span></div></div>`;
+  }
+  if(r.faltantes_totales.length===0&&r.items_en_correccion===0){
+    return`<div class="tesis-diag ok"><div class="tesis-diag-hd"><span>✓ 100% de requisitos obligatorios cumplidos${r.docs_oblig_en_revision+r.secciones_en_revision>0?' (esperando aprobación final)':''}</span></div></div>`;
+  }
+  const hasLock=!r.candado_etico_ok;
+  const cls=(hasLock||r.items_en_correccion>0||r.antiplagio_excedido||r.entrega_vencida)?'bad':'';
+  return`<div class="tesis-diag ${cls}">
+    <div class="tesis-diag-hd">
+      <span>${hasLock?'🔒 Candado Ético activo — Requisitos previos antes de recolectar datos (NOM-012-SSA3-2012)':'Requisitos pendientes para completar titulación ('+r.faltantes_totales.length+')'}</span>
+      ${r.items_en_correccion?`<span class="pill c">${r.items_en_correccion} en corrección</span>`:''}
+    </div>
+    ${hasLock?`<ul>${r.faltantes_candado_etico.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<ul>${r.faltantes_totales.slice(0,6).map(x=>`<li>${esc(x)}</li>`).join('')}${r.faltantes_totales.length>6?`<li>... y ${r.faltantes_totales.length-6} requisito(s) más en los 3 frentes.</li>`:''}</ul>`}
+  </div>`;
+}
+
+function renderTesisDocSlot_(t,catDoc,canEdit,canReview){
+  const docs=(t.detalle&&Array.isArray(t.detalle.documentos))?t.detalle.documentos:[];
+  const doc=docs.find(x=>x.clave_doc===catDoc.clave)||null;
+  const d=t.detalle;
+  const f1=d.frente1;
+  const isCondBio=catDoc.condicional==='bioseguridad';
+  const isCondArt=catDoc.condicional==='articulo';
+  const isCondTit=catDoc.condicional==='titulada';
+  const badgeTipo=catDoc.obligatorio
+    ? '<span class="pill b" style="font-size:10px">Obligatorio</span>'
+    : (isCondBio||isCondArt||isCondTit
+      ? '<span class="pill gd" style="font-size:10px">Condicional</span>'
+      : '<span class="pill" style="font-size:10px">Opcional</span>');
+  const slotCls=doc
+    ? (doc.estatus_rev==='aprobado'?'ok':(doc.estatus_rev==='correccion'?'bad':'rev'))
+    : (catDoc.obligatorio?'miss':'');
+  const uid=t.id_usuario;
+
+  let h=`<div class="tesis-slot ${slotCls}">
+    <div class="tesis-slot-hd">
+      <div style="flex:1;min-width:200px">
+        <div class="tesis-slot-tit">${esc(catDoc.titulo)} ${badgeTipo} ${catDoc.candado_etico?'<span class="pill c" style="font-size:10px">Candado ético</span>':''}</div>
+        ${doc?`<div class="tesis-slot-sub"><b>Archivo:</b> ${esc(doc.nombre_archivo)} · Subido por ${esc(doc.subido_nombre||doc.subido_por)} (${esc(fDateTime(doc.fecha))})</div>
+        ${doc.comentario?`<div class="tesis-slot-sub"><b>Nota:</b> ${esc(doc.comentario)}</div>`:''}
+        ${doc.comentario_rev?`<div class="tesis-slot-sub" style="color:${doc.estatus_rev==='correccion'?'var(--bad)':'var(--ok)'}"><b>Revisión (${esc(doc.revisado_nombre||'Docente')}):</b> ${esc(doc.comentario_rev)}</div>`:''}`:`<div class="tesis-slot-sub">Sin archivo subido aún.</div>`}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        ${doc?tesisRevPill(doc.estatus_rev):''}
+        ${doc?`<a href="${esc(doc.url)}" target="_blank" rel="noopener" class="btn btn-nv btn-sm">Abrir ↗</a>`:''}
+        ${doc&&canEdit&&(t.estatus_titulacion!=='titulada'||isAdmin())?`<button type="button" class="btn btn-bd btn-sm" data-tesis-deldoc="${esc(doc.id_doc)}" data-uid="${esc(uid)}" title="Eliminar para poder subir una nueva versión">🗑 Eliminar</button>`:''}
+      </div>
+    </div>`;
+
+  if(doc&&canReview){
+    h+=`<div class="tesis-up-row">
+      <input type="text" class="tesis-rev-cmt" data-doc-cmt="${esc(doc.id_doc)}" placeholder="Comentario de revisión (obligatorio si solicitas corrección)…" style="flex:1;min-width:220px" value="">
+      <button type="button" class="btn btn-ok btn-sm" data-tesis-revdoc="${esc(doc.id_doc)}" data-dec="aprobado" data-uid="${esc(uid)}">✓ Aprobar</button>
+      <button type="button" class="btn btn-bd btn-sm" data-tesis-revdoc="${esc(doc.id_doc)}" data-dec="correccion" data-uid="${esc(uid)}">✎ Pedir corrección</button>
+    </div>`;
+  }
+
+  if(!doc&&canEdit){
+    const askFolio=['dictamen_ci','dictamen_cei','dictamen_cb'].includes(catDoc.clave);
+    const valFolio=catDoc.clave==='dictamen_ci'?f1.ci_folio:(catDoc.clave==='dictamen_cei'?f1.cei_folio:(catDoc.clave==='dictamen_cb'?f1.cb_folio:''));
+    const askPct=catDoc.clave==='reporte_antiplagio';
+    const valPct=f1.antiplagio.porcentaje!==null&&f1.antiplagio.porcentaje!==undefined?f1.antiplagio.porcentaje:'';
+    h+=`<form class="tesis-up-row form-tesis-upload" data-uid="${esc(uid)}" data-clave="${esc(catDoc.clave)}">
+      ${askFolio?`<input type="text" name="folio" placeholder="Folio institucional" value="${esc(valFolio)}" style="width:155px">`:''}
+      ${askPct?`<input type="number" name="porcentaje" min="0" max="100" step="0.1" placeholder="% similitud" value="${esc(valPct)}" style="width:110px">`:''}
+      <input type="file" name="archivo" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+      <input type="url" name="url" placeholder="O enlace Drive/Docs (https://…)" style="flex:1;min-width:170px">
+      <button type="submit" class="btn btn-nv btn-sm">${IC.upload} Subir a Drive</button>
+    </form>`;
+  }
+  h+=`</div>`;
+  return h;
+}
+
+function renderTesisTabsHtml_(t,activeTab,isModal){
+  const cat=getTesisCat();
+  const d=t.detalle;
+  const f1=d.frente1;
+  const f3=d.frente3;
+  const r=t.resumen;
+  const canEdit=_tesisCanEdit(t);
+  const canReview=_tesisCanReview(t);
+  const uid=t.id_usuario;
+  const tab=activeTab||'datos';
+
+  const tabs=[
+    ['datos','Datos y Fase'],
+    ['frente1',`Frente 1 · Ética (${r.pct_frente1}%)`],
+    ['frente2',`Frente 2 · 10 Secciones (${r.secciones_cumplidas}/10)`],
+    ['frente3',`Frente 3 · Liberación (${r.pct_frente3}%)`],
+    ['revision',`Retroalimentación (${(d.historial_revisiones||[]).length})`]
+  ];
+
+  let h=`<div class="tesis-tabs" data-tesis-tabs="${isModal?'md':'page'}" data-uid="${esc(uid)}">
+    ${tabs.map(tb=>`<button type="button" class="${tab===tb[0]?'on':''}" data-tesis-tab="${tb[0]}">${esc(tb[1])}</button>`).join('')}
+  </div>`;
+
+  const usuariosAsesores=(D.usuarios||[]).filter(u=>u.estado==='activo'&&['titular','adjunto','R3','R2'].includes(u.rol));
+  const dis=canEdit?'':'disabled';
+
+  if(tab==='datos'){
+    const esArt=t.modalidad==='articulo';
+    h+=`<form class="tesis-subcard form-tesis-datos" data-uid="${esc(uid)}">
+      <h4><span>Datos generales, modalidad y línea de investigación</span>${t.drive_folder_url?`<a href="${esc(t.drive_folder_url)}" target="_blank" rel="noopener" class="btn btn-gh btn-sm">📁 Drive ↗</a>`:''}</h4>
+      <div class="fld"><label>Título de tesis / artículo *</label><input name="titulo" value="${esc(t.titulo)}" placeholder="Ej. Reducción de eventos adversos mediante rondas de seguridad…" ${dis}></div>
+      <div class="tesis-grid2">
+        <div class="fld"><label>Línea de investigación *</label><input name="linea_investigacion" value="${esc(t.linea_investigacion)}" placeholder="Ej. Seguridad del paciente / Gestión hospitalaria" ${dis}></div>
+        <div class="fld"><label>Modalidad de titulación *</label>
+          <select name="modalidad" ${dis}>
+            <option value="tradicional" ${!esArt?'selected':''}>Tesis tradicional</option>
+            <option value="articulo" ${esArt?'selected':''}>Modalidad alterna: Artículo científico (1er autor)</option>
+          </select>
+        </div>
+      </div>
+      <div class="tesis-grid2">
+        <div class="fld"><label>Diseño metodológico *</label>
+          <select name="diseno_metodologico" ${dis}>
+            <option value="">Selecciona diseño…</option>
+            ${cat.disenos.map(ds=>`<option value="${esc(ds)}" ${t.diseno_metodologico===ds?'selected':''}>${esc(ds)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="fld"><label>Guía de reporte aplicable *</label>
+          <select name="guia_reporte" ${dis}>
+            <option value="">Selecciona guía…</option>
+            ${cat.guias_reporte.map(g=>`<option value="${esc(g)}" ${t.guia_reporte===g?'selected':''}>${esc(g)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="tesis-grid2">
+        <div class="fld"><label>Fase actual del proyecto (7 etapas)</label>
+          <select name="fase" ${dis}>
+            ${cat.fases.map((f,i)=>{
+              const bloq=cat.fases_post_comites.includes(f)&&!r.candado_etico_ok;
+              return`<option value="${esc(f)}" ${t.fase===f?'selected':''}>${i+1}. ${esc(f)}${bloq?' (requiere candado ético)':''}</option>`;
+            }).join('')}
+          </select>
+        </div>
+        <div class="fld"><label>Fecha de siguiente entrega</label><input type="date" name="fecha_siguiente_entrega" value="${esc(t.fecha_siguiente_entrega)}" ${dis}></div>
+      </div>
+      ${esArt?`<div class="tesis-subcard" style="background:var(--chip);margin-top:8px">
+        <h4>Datos de revista indexada (Modalidad alterna por artículo)</h4>
+        <div class="tesis-grid2">
+          <div class="fld"><label>Nombre de revista indexada *</label><input name="rev_nombre" value="${esc(d.revista_articulo.revista)}" ${dis}></div>
+          <div class="fld"><label>Indexación (PubMed / SciELO / Redalyc / etc.)</label><input name="rev_indexacion" value="${esc(d.revista_articulo.indexacion)}" ${dis}></div>
+          <div class="fld"><label>Estatus editorial</label><input name="rev_estatus" value="${esc(d.revista_articulo.estatus_editorial)}" placeholder="En revisión / Aceptado / Publicado" ${dis}></div>
+          <div class="fld"><label>DOI o enlace al artículo</label><input type="url" name="rev_doi" value="${esc(d.revista_articulo.doi_url)}" placeholder="https://…" ${dis}></div>
+        </div>
+      </div>`:''}
+      <div class="tesis-subcard" style="background:var(--chip);margin-top:8px">
+        <h4>Director de Tesis *</h4>
+        <div class="tesis-grid2">
+          <div class="fld"><label>Vincular usuario del tablero (opcional)</label>
+            <select name="dir_uid" ${dis}>
+              <option value="">Externo / captura manual</option>
+              ${usuariosAsesores.map(u=>`<option value="${esc(u.id)}" data-nom="${esc(u.nombre)}" ${d.director.id_usuario===u.id?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})</option>`).join('')}
+            </select>
+          </div>
+          <div class="fld"><label>Nombre completo *</label><input name="dir_nombre" value="${esc(d.director.nombre)}" placeholder="Dra./Dr. Nombre completo" ${dis}></div>
+          <div class="fld"><label>Especialidad / Cédula profesional *</label><input name="dir_cedula" value="${esc(d.director.especialidad_cedula)}" placeholder="Ej. Calidad Clínica · Céd. 1234567" ${dis}></div>
+          <div class="fld"><label>Adscripción / Servicio *</label><input name="dir_adscripcion" value="${esc(d.director.adscripcion)}" placeholder="Ej. HR ISSSTE León" ${dis}></div>
+        </div>
+      </div>
+      <div class="tesis-subcard" style="background:var(--chip)">
+        <h4><span>Asesor Metodológico / Estadístico</span><label style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="am_requerido" ${d.asesor_metodologico.requerido?'checked':''} ${dis} style="width:15px;height:15px"> Requerido por programa</label></h4>
+        <div class="tesis-grid2">
+          <div class="fld"><label>Vincular usuario del tablero (opcional)</label>
+            <select name="am_uid" ${dis}>
+              <option value="">Externo / captura manual</option>
+              ${usuariosAsesores.map(u=>`<option value="${esc(u.id)}" data-nom="${esc(u.nombre)}" ${d.asesor_metodologico.id_usuario===u.id?'selected':''}>${esc(u.nombre)} (${esc(u.rol)})</option>`).join('')}
+            </select>
+          </div>
+          <div class="fld"><label>Nombre completo</label><input name="am_nombre" value="${esc(d.asesor_metodologico.nombre)}" ${dis}></div>
+          <div class="fld"><label>Especialidad / Cédula</label><input name="am_cedula" value="${esc(d.asesor_metodologico.especialidad_cedula)}" ${dis}></div>
+          <div class="fld"><label>Adscripción</label><input name="am_adscripcion" value="${esc(d.asesor_metodologico.adscripcion)}" ${dis}></div>
+        </div>
+      </div>
+      <div class="fld"><label>Observaciones generales</label><textarea name="observaciones" rows="2" ${dis}>${esc(t.observaciones)}</textarea></div>
+      ${canEdit?`<div style="display:flex;justify-content:flex-end;gap:8px"><button type="submit" class="btn btn-nv">Guardar datos y fase</button></div>`:''}
+    </form>`;
+  }
+
+  if(tab==='frente1'){
+    const docCI=cat.documentos.find(x=>x.clave==='dictamen_ci');
+    const docCEI=cat.documentos.find(x=>x.clave==='dictamen_cei');
+    const docCB=cat.documentos.find(x=>x.clave==='dictamen_cb');
+    const docCons=cat.documentos.find(x=>x.clave==='consentimiento_dispensa');
+    const docNom=cat.documentos.find(x=>x.clave==='declaratoria_nom004');
+    const docAp=cat.documentos.find(x=>x.clave==='reporte_antiplagio');
+    const apUmbral=f1.antiplagio.umbral_max||20;
+
+    h+=`<form class="tesis-subcard form-tesis-f1" data-uid="${esc(uid)}">
+      <h4><span>Registro ante Comités, Riesgo (Art. 17 RLGS), NOM-004 y Antiplagio</span><span class="pill ${r.candado_etico_ok?'ok':'c'}">${r.candado_etico_ok?'🔓 Candado liberado':'🔒 Candado activo'}</span></h4>
+      <div class="tesis-grid2">
+        <div class="fld"><label>Folio Comité de Investigación (CI) *</label><input name="ci_folio" value="${esc(f1.ci_folio)}" placeholder="Ej. CI-2026-014" ${dis}></div>
+        <div class="fld"><label>Fecha dictamen CI</label><input type="date" name="ci_fecha" value="${esc(f1.ci_fecha)}" ${dis}></div>
+        <div class="fld"><label>Folio Comité de Ética (CEI) *</label><input name="cei_folio" value="${esc(f1.cei_folio)}" placeholder="Ej. CEI-2026-014" ${dis}></div>
+        <div class="fld"><label>Fecha dictamen CEI</label><input type="date" name="cei_fecha" value="${esc(f1.cei_fecha)}" ${dis}></div>
+      </div>
+      <div class="tesis-chk-box" style="margin:6px 0 10px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;width:100%"><input type="checkbox" name="bioseguridad_aplica" ${f1.bioseguridad_aplica?'checked':''} ${dis}> <b>Requiere Comité de Bioseguridad (CB)</b> <small style="color:var(--mut)">(marca solo si involucra muestras biológicas/agentes)</small></label>
+      </div>
+      ${f1.bioseguridad_aplica?`<div class="tesis-grid2">
+        <div class="fld"><label>Folio Comité de Bioseguridad (CB) *</label><input name="cb_folio" value="${esc(f1.cb_folio)}" ${dis}></div>
+        <div class="fld"><label>Fecha dictamen CB</label><input type="date" name="cb_fecha" value="${esc(f1.cb_fecha)}" ${dis}></div>
+      </div>`:''}
+      <div class="tesis-grid2">
+        <div class="fld"><label>Nivel de riesgo (Art. 17 RLGS) *</label>
+          <select name="nivel_riesgo" ${dis}>
+            <option value="">Selecciona nivel…</option>
+            ${cat.niveles_riesgo.map(nr=>`<option value="${esc(nr.id)}" ${f1.nivel_riesgo===nr.id?'selected':''}>${esc(nr.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="fld"><label>Justificación breve del nivel de riesgo *</label><input name="justificacion_riesgo" value="${esc(f1.justificacion_riesgo)}" placeholder="Por qué corresponde a esa clasificación…" ${dis}></div>
+      </div>
+      <div style="font-size:12.5px;font-weight:800;color:var(--title);margin-top:10px">Checklist de Confidencialidad, NOM-004 y Conflictos de Interés *</div>
+      <div class="tesis-chk-grid">
+        <label class="tesis-chk-box"><input type="checkbox" name="chk_conf" ${f1.checklist_nom004.confidencialidad?'checked':''} ${dis}> Confidencialidad de datos personales garantizada</label>
+        <label class="tesis-chk-box"><input type="checkbox" name="chk_anon" ${f1.checklist_nom004.anonimizacion?'checked':''} ${dis}> Anonimización / disociación (NOM-004-SSA3-2012)</label>
+        <label class="tesis-chk-box"><input type="checkbox" name="chk_conflicto" ${f1.checklist_nom004.sin_conflicto?'checked':''} ${dis}> Declaración de conflictos de interés completada</label>
+        <label class="tesis-chk-box"><input type="checkbox" name="chk_finan" ${f1.checklist_nom004.financiamiento_declarado?'checked':''} ${dis}> Fuente de financiamiento declarada</label>
+      </div>
+      <div class="fld"><label>Detalle de financiamiento (o "Recursos propios / sin patrocinio")</label><input name="financiamiento_detalle" value="${esc(f1.financiamiento_detalle)}" ${dis}></div>
+      <div class="tesis-subcard" style="background:var(--chip);margin-top:10px">
+        <h4><span>Verificación de Originalidad (Antiplagio)</span><span class="pill ${r.antiplagio_ok?'ok':(r.antiplagio_excedido?'c':'gd')}">${r.antiplagio_ok?'✓ Dentro de umbral':'Límite ≤ '+apUmbral+'%'}</span></h4>
+        <div class="tesis-grid3">
+          <div class="fld"><label>% de similitud reportado</label><input type="number" step="0.1" min="0" max="100" name="ap_pct" value="${f1.antiplagio.porcentaje!==null&&f1.antiplagio.porcentaje!==undefined?esc(f1.antiplagio.porcentaje):''}" placeholder="Ej. 12.5" ${dis}></div>
+          <div class="fld"><label>Umbral máx. (%) ${isAdmin()?'(configurable)':'(fijo)'}</label><input type="number" step="1" min="1" max="100" name="ap_umbral" value="${esc(apUmbral)}" ${isAdmin()?'':'disabled'}></div>
+          <div class="fld"><label>Herramienta / Fecha</label><input type="text" name="ap_herramienta" value="${esc(f1.antiplagio.herramienta)}" placeholder="Turnitin / iThenticate…" ${dis}></div>
+        </div>
+        <small style="color:var(--mut);font-size:11.5px">Nota: El reporte antiplagio bloquea Votos/Defensa (no bloquea recolección de datos).</small>
+      </div>
+      ${canEdit?`<div style="display:flex;justify-content:flex-end"><button type="submit" class="btn btn-nv">Guardar datos del Frente 1</button></div>`:''}
+    </form>`;
+
+    h+=`<div class="tesis-subcard">
+      <h4>Documentos probatorios del Frente 1 (Google Drive)</h4>
+      ${renderTesisDocSlot_(t,docCI,canEdit,canReview)}
+      ${renderTesisDocSlot_(t,docCEI,canEdit,canReview)}
+      ${f1.bioseguridad_aplica?renderTesisDocSlot_(t,docCB,canEdit,canReview):''}
+      ${renderTesisDocSlot_(t,docCons,canEdit,canReview)}
+      ${renderTesisDocSlot_(t,docNom,canEdit,canReview)}
+      ${renderTesisDocSlot_(t,docAp,canEdit,canReview)}
+    </div>`;
+  }
+
+  if(tab==='frente2'){
+    const docProt=cat.documentos.find(x=>x.clave==='protocolo_archivo');
+    const docMan=cat.documentos.find(x=>x.clave==='manuscrito_final');
+    const docArt=cat.documentos.find(x=>x.clave==='carta_aceptacion_articulo');
+    const avances=(d.documentos||[]).filter(x=>x.clave_doc==='avance_fase');
+    const esArt=t.modalidad==='articulo';
+
+    h+=`<div class="tesis-subcard">
+      <h4>Protocolo y Manuscrito Final (Google Drive)</h4>
+      ${renderTesisDocSlot_(t,docProt,canEdit,canReview)}
+      ${renderTesisDocSlot_(t,docMan,canEdit,canReview)}
+      ${esArt?renderTesisDocSlot_(t,docArt,canEdit,canReview):''}
+    </div>`;
+
+    h+=`<form class="tesis-subcard form-tesis-secciones" data-uid="${esc(uid)}">
+      <h4><span>Checklist de las 10 secciones obligatorias (${esArt?'Equivalentes Artículo científico':'Tesis tradicional'})</span>
+      ${canReview?`<button type="button" class="btn btn-ok btn-sm" data-tesis-aprob-allsec="${esc(uid)}">✓ Aprobar todas las completadas</button>`:''}</h4>
+      ${cat.secciones.map(s=>{
+        const sc=(d.secciones&&d.secciones[s.key])||{};
+        const desc=esArt?s.desc_articulo:s.desc_tesis;
+        const cls=sc.estatus_rev==='aprobado'?'ok':(sc.estatus_rev==='correccion'?'bad':(sc.completada||(s.permite_na_hipotesis&&sc.hipotesis_no_aplica)?'rev':''));
+        return`<div class="tesis-sec-item ${cls}">
+          <div class="tesis-sec-hd">
+            <label class="tesis-sec-chk">
+              <input type="checkbox" name="sec_ok_${esc(s.key)}" ${sc.completada?'checked':''} ${dis}>
+              <div>
+                <b style="font-size:13px;color:var(--title)">${s.num}. ${esc(s.titulo)}</b>
+                <div style="font-size:11.5px;color:var(--mut)">${esc(desc)}</div>
+              </div>
+            </label>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              ${tesisRevPill(sc.estatus_rev)}
+              ${canReview?`<button type="button" class="btn btn-ok btn-sm" data-tesis-revsec="${esc(s.key)}" data-dec="aprobado" data-uid="${esc(uid)}">✓</button>
+              <button type="button" class="btn btn-bd btn-sm" data-tesis-revsec="${esc(s.key)}" data-dec="correccion" data-uid="${esc(uid)}">✎</button>`:''}
+            </div>
+          </div>
+          ${s.permite_na_hipotesis?`<label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);margin-top:6px;cursor:pointer"><input type="checkbox" name="sec_na_${esc(s.key)}" ${sc.hipotesis_no_aplica?'checked':''} ${dis} style="width:14px;height:14px"> Hipótesis no aplica por diseño descriptivo (requiere justificación en nota)</label>`:''}
+          <input type="text" name="sec_nota_${esc(s.key)}" value="${esc(sc.nota_residente||'')}" placeholder="Nota breve / avance / justificación…" style="margin-top:6px;padding:6px 9px;font-size:12px" ${dis}>
+          ${sc.comentario_rev?`<div style="font-size:11.5px;margin-top:5px;color:${sc.estatus_rev==='correccion'?'var(--bad)':'var(--ok)'}"><b>Revisión (${esc(sc.revisado_nombre||'Docente')}):</b> ${esc(sc.comentario_rev)}</div>`:''}
+        </div>`;
+      }).join('')}
+      ${canEdit?`<div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="submit" class="btn btn-nv">Guardar progreso de las 10 secciones</button></div>`:''}
+    </form>`;
+
+    h+=`<div class="tesis-subcard">
+      <h4><span>Avances parciales / borradores por fase <span class="pill" style="font-size:10px">Opcional · múltiple</span></span></h4>
+      ${avances.length?avances.map(av=>`<div class="row">
+        <div class="rm"><b>${esc(av.titulo||av.nombre_archivo)}</b><small>${esc(av.nombre_archivo)} · ${esc(fDateTime(av.fecha))}${av.comentario?' · '+esc(av.comentario):''}</small></div>
+        <a href="${esc(av.url)}" target="_blank" rel="noopener" class="btn btn-gh btn-sm">Abrir ↗</a>
+        ${canEdit?`<button type="button" class="btn btn-bd btn-sm" data-tesis-deldoc="${esc(av.id_doc)}" data-uid="${esc(uid)}">🗑</button>`:''}
+      </div>`).join(''):`<p style="font-size:12.5px;color:var(--mut)">Sin borradores adicionales subidos aún.</p>`}
+      ${canEdit?`<form class="tesis-up-row form-tesis-upload" data-uid="${esc(uid)}" data-clave="avance_fase">
+        <input type="text" name="titulo" placeholder="Etiqueta (ej. Borrador v2)" style="width:170px">
+        <input type="file" name="archivo" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+        <input type="url" name="url" placeholder="O enlace Drive/Docs (https://…)" style="flex:1;min-width:160px">
+        <button type="submit" class="btn btn-gh btn-sm">${IC.upload} Subir avance</button>
+      </form>`:''}
+    </div>`;
+  }
+
+  if(tab==='frente3'){
+    const obligF3=['carta_conclusion_ci','liberacion_ensenanza','votos_aprobatorios','constancia_creditos'].map(k=>cat.documentos.find(x=>x.clave===k)).filter(Boolean);
+    const optF3=['acta_examen_grado','constancia_congreso','oficio_implementacion'].map(k=>cat.documentos.find(x=>x.clave===k)).filter(Boolean);
+
+    h+=`<div class="tesis-subcard">
+      <h4>Documentos obligatorios de liberación académica</h4>
+      ${obligF3.map(cd=>renderTesisDocSlot_(t,cd,canEdit,canReview)).join('')}
+    </div>`;
+
+    h+=`<form class="tesis-subcard form-tesis-f3" data-uid="${esc(uid)}">
+      <h4><span>Defensa de grado y estatus final de titulación</span>${t.estatus_titulacion==='titulada'?'<span class="pill ok">🎓 Titulada</span>':''}</h4>
+      <div class="tesis-grid2">
+        <div class="fld"><label>Fecha de defensa de grado *</label><input type="date" name="defensa_fecha" value="${esc(f3.defensa_fecha)}" ${dis}></div>
+        <div class="fld"><label>Estatus de defensa *</label>
+          <select name="defensa_estatus" ${dis}>
+            ${cat.estatus_defensa.map(ed=>{
+              const onlyAdm=['aprobada','aprobada_mencion'].includes(ed.id)&&!isAdmin();
+              return`<option value="${esc(ed.id)}" ${f3.defensa_estatus===ed.id?'selected':''} ${onlyAdm?'disabled':''}>${esc(ed.label)}${onlyAdm?' (solo coord.)':''}</option>`;
+            }).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="fld"><label>Sinodales / Jurado evaluador</label><input name="sinodales" value="${esc(f3.sinodales)}" placeholder="Presidente, Secretario, Vocal…" ${dis}></div>
+      <div class="fld"><label>Notas / dictamen de la defensa</label><textarea name="resultado_nota" rows="2" ${dis}>${esc(f3.resultado_nota)}</textarea></div>
+      ${canEdit?`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          ${isAdmin()?(t.estatus_titulacion==='titulada'
+            ? `<button type="button" class="btn btn-gh btn-sm" data-tesis-titular="${esc(uid)}" data-val="0">Revertir estatus Titulada</button>`
+            : `<button type="button" class="btn btn-ok btn-sm" data-tesis-titular="${esc(uid)}" data-val="1">🎓 Marcar como Titulada</button>`):''}
+        </div>
+        <button type="submit" class="btn btn-nv">Guardar datos de defensa</button>
+      </div>`:''}
+    </form>`;
+
+    h+=`<div class="tesis-subcard">
+      <h4>Acta de grado y evidencias opcionales</h4>
+      ${optF3.map(cd=>renderTesisDocSlot_(t,cd,canEdit,canReview)).join('')}
+    </div>`;
+  }
+
+  if(tab==='revision'){
+    if(canReview){
+      const docOpts=(d.documentos||[]).map(dc=>`<option value="doc:${esc(dc.id_doc)}">Doc: ${esc(dc.titulo||dc.nombre_archivo)}</option>`).join('');
+      const secOpts=cat.secciones.map(s=>`<option value="sec:${esc(s.key)}">Sección ${s.num}: ${esc(s.titulo)}</option>`).join('');
+      h+=`<form class="tesis-subcard form-tesis-rev" data-uid="${esc(uid)}">
+        <h4>Emitir revisión / retroalimentación (envía aviso automático)</h4>
+        <div class="tesis-grid3">
+          <div class="fld"><label>Elemento a revisar</label>
+            <select name="target_ref">
+              <option value="gen:">Revisión general de Tesis</option>
+              ${docOpts}${secOpts}
+            </select>
+          </div>
+          <div class="fld"><label>Decisión *</label>
+            <select name="decision">
+              <option value="aprobado">✓ Aprobar</option>
+              <option value="correccion">✎ Solicitar correcciones</option>
+            </select>
+          </div>
+          <div class="fld"><label>Actualizar sig. entrega (opcional)</label><input type="date" name="fecha_siguiente_entrega" value="${esc(t.fecha_siguiente_entrega)}"></div>
+        </div>
+        <div class="fld"><label>Comentarios / observaciones (obligatorio si solicitas correcciones)</label><textarea name="comentario" rows="3" placeholder="Indica hallazgos metodológicos, correcciones normativas o visto bueno…"></textarea></div>
+        <div style="display:flex;justify-content:flex-end"><button type="submit" class="btn btn-nv">Registrar revisión y notificar</button></div>
+      </form>`;
+    }
+    h+=`<div class="tesis-subcard">
+      <h4>Historial de revisiones y retroalimentación</h4>
+      ${(d.historial_revisiones||[]).length?d.historial_revisiones.map(rv=>`<div class="tesis-hist-item ${rv.decision==='aprobado'?'ok':'bad'}">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:3px">
+          <b>${esc(rv.referencia)}</b>
+          <span>${rv.decision==='aprobado'?'<span class="pill ok">✓ Aprobado</span>':'<span class="pill c">✎ Corrección</span>'}</span>
+        </div>
+        <div>${esc(rv.comentario||'Sin comentario adicional.')}</div>
+        <div style="font-size:11px;color:var(--mut);margin-top:4px">${esc(rv.revisor_nombre)} (${esc(rv.revisor_rol)}) · ${esc(fDateTime(rv.fecha))}</div>
+      </div>`).join(''):`<p style="font-size:13px;color:var(--mut)">Aún no hay revisiones registradas.</p>`}
+    </div>`;
+  }
+  return h;
+}
+
+function openTesisResidenteMd(uid,tab='datos',mdOpts={}){
+  const t=tesisPorUid(uid);
+  if(!t){toast('Registro de tesis no encontrado.',false);return}
+  const activeTab=tab||'datos';
+  openMd(`<div class="md-top">
+    <div><h3>${esc(t.nombre_residente)} <span class="pill b" style="font-size:11px">${esc(t.rol_residente)}</span></h3>
+    <p class="md-sub" style="margin-bottom:0">Seguimiento normativo de Tesis de Titulación · Avance real: <b>${t.avance_pct}%</b></p></div>
+    <button type="button" class="md-close" id="closeMd">✕</button>
+  </div>
+  <div id="tesisMdBody">
+    ${renderTesisHeroHtml_(t)}
+    ${renderTesisDiagHtml_(t)}
+    ${renderTesisTabsHtml_(t,activeTab,true)}
+  </div>`,'md-xl',Object.assign({mdState:{type:'tesisDet',uid,tab:activeTab}},mdOpts||{}));
+  bindTesisDetailEvents_($('tesisMdBody'),uid,true);
+}
+
+function _tesisRefreshAfterAction(uid,activeTab,isModal){
+  if(isModal) openTesisResidenteMd(uid,activeTab,{replace:true});
+  else renderApp();
+}
+
+function bindTesisDetailEvents_(root,uid,isModal){
+  if(!root) return;
+  const activeTabBtn=root.querySelector('[data-tesis-tab].on');
+  const curTab=activeTabBtn?activeTabBtn.dataset.tesisTab:(isModal?'datos':tesisMyTab);
+
+  // Cambio de pestañas
+  root.querySelectorAll('[data-tesis-tab]').forEach(btn=>{
+    btn.onclick=()=>{
+      const next=btn.dataset.tesisTab;
+      if(isModal) openTesisResidenteMd(uid,next,{replace:true});
+      else pushStep(()=>{tesisMyTab=next});
+    };
+  });
+
+  // Crear carpeta Drive
+  root.querySelectorAll('[data-tesis-mkfolder]').forEach(btn=>{
+    btn.onclick=async()=>{
+      btn.disabled=true;
+      try{
+        const r=await api('crearCarpetaTesis',{id_usuario:uid});
+        toast((r&&r.mensaje)||'Carpeta lista en Drive.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,curTab,isModal);
+      }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+    };
+  });
+
+  // Auto-llenar nombre al elegir usuario vinculado de Director / Asesor
+  const fDatos=root.querySelector('.form-tesis-datos');
+  if(fDatos){
+    ['dir_uid','am_uid'].forEach(selName=>{
+      const sel=fDatos.elements[selName];
+      const targetNom=selName==='dir_uid'?'dir_nombre':'am_nombre';
+      if(sel) sel.onchange=()=>{
+        const opt=sel.options[sel.selectedIndex];
+        if(opt&&opt.dataset&&opt.dataset.nom&&fDatos.elements[targetNom]){
+          fDatos.elements[targetNom].value=opt.dataset.nom;
+        }
+      };
+    });
+    fDatos.onsubmit=async e=>{
+      e.preventDefault();
+      const fd=new FormData(fDatos);
+      const payload={
+        id_usuario:uid,
+        titulo:String(fd.get('titulo')||'').trim(),
+        linea_investigacion:String(fd.get('linea_investigacion')||'').trim(),
+        modalidad:String(fd.get('modalidad')||'tradicional'),
+        diseno_metodologico:String(fd.get('diseno_metodologico')||''),
+        guia_reporte:String(fd.get('guia_reporte')||''),
+        fase:String(fd.get('fase')||'elección de tema'),
+        fecha_siguiente_entrega:String(fd.get('fecha_siguiente_entrega')||''),
+        observaciones:String(fd.get('observaciones')||'').trim(),
+        director:{
+          id_usuario:String(fd.get('dir_uid')||''),
+          nombre:String(fd.get('dir_nombre')||'').trim(),
+          especialidad_cedula:String(fd.get('dir_cedula')||'').trim(),
+          adscripcion:String(fd.get('dir_adscripcion')||'').trim()
+        },
+        asesor_metodologico:{
+          requerido:Boolean(fDatos.elements.am_requerido&&fDatos.elements.am_requerido.checked),
+          id_usuario:String(fd.get('am_uid')||''),
+          nombre:String(fd.get('am_nombre')||'').trim(),
+          especialidad_cedula:String(fd.get('am_cedula')||'').trim(),
+          adscripcion:String(fd.get('am_adscripcion')||'').trim()
+        }
+      };
+      if(payload.modalidad==='articulo'){
+        payload.revista_articulo={
+          revista:String(fd.get('rev_nombre')||'').trim(),
+          indexacion:String(fd.get('rev_indexacion')||'').trim(),
+          estatus_editorial:String(fd.get('rev_estatus')||'').trim(),
+          doi_url:String(fd.get('rev_doi')||'').trim()
+        };
+      }
+      const btn=fDatos.querySelector('button[type="submit"]');
+      if(btn) btn.disabled=true;
+      try{
+        const r=await api('guardarTesis',payload);
+        toast(r.mensaje||'Datos de tesis guardados.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,'datos',isModal);
+      }catch(err){toast(err.message,false)}finally{if(btn) btn.disabled=false}
+    };
+  }
+
+  // Guardar Frente 1
+  const fF1=root.querySelector('.form-tesis-f1');
+  if(fF1){
+    fF1.onsubmit=async e=>{
+      e.preventDefault();
+      const fd=new FormData(fF1);
+      const apRaw=String(fd.get('ap_pct')||'').trim();
+      const apObj={
+        porcentaje:apRaw===''?null:Number(apRaw),
+        herramienta:String(fd.get('ap_herramienta')||'').trim()
+      };
+      if(isAdmin()&&fF1.elements.ap_umbral){
+        apObj.umbral_max=Number(fF1.elements.ap_umbral.value||20);
+      }
+      const payload={
+        id_usuario:uid,
+        frente1:{
+          ci_folio:String(fd.get('ci_folio')||'').trim(),
+          ci_fecha:String(fd.get('ci_fecha')||''),
+          cei_folio:String(fd.get('cei_folio')||'').trim(),
+          cei_fecha:String(fd.get('cei_fecha')||''),
+          bioseguridad_aplica:Boolean(fF1.elements.bioseguridad_aplica&&fF1.elements.bioseguridad_aplica.checked),
+          cb_folio:String(fd.get('cb_folio')||'').trim(),
+          cb_fecha:String(fd.get('cb_fecha')||''),
+          nivel_riesgo:String(fd.get('nivel_riesgo')||''),
+          justificacion_riesgo:String(fd.get('justificacion_riesgo')||'').trim(),
+          checklist_nom004:{
+            confidencialidad:Boolean(fF1.elements.chk_conf&&fF1.elements.chk_conf.checked),
+            anonimizacion:Boolean(fF1.elements.chk_anon&&fF1.elements.chk_anon.checked),
+            sin_conflicto:Boolean(fF1.elements.chk_conflicto&&fF1.elements.chk_conflicto.checked),
+            financiamiento_declarado:Boolean(fF1.elements.chk_finan&&fF1.elements.chk_finan.checked)
+          },
+          financiamiento_detalle:String(fd.get('financiamiento_detalle')||'').trim(),
+          antiplagio:apObj
+        }
+      };
+      const btn=fF1.querySelector('button[type="submit"]');
+      if(btn) btn.disabled=true;
+      try{
+        const r=await api('guardarTesis',payload);
+        toast(r.mensaje||'Frente 1 guardado.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,'frente1',isModal);
+      }catch(err){toast(err.message,false)}finally{if(btn) btn.disabled=false}
+    };
+  }
+
+  // Guardar 10 secciones (Frente 2)
+  const fSec=root.querySelector('.form-tesis-secciones');
+  if(fSec){
+    fSec.onsubmit=async e=>{
+      e.preventDefault();
+      const cat=getTesisCat();
+      const secs={};
+      cat.secciones.forEach(s=>{
+        const okEl=fSec.elements['sec_ok_'+s.key];
+        const naEl=fSec.elements['sec_na_'+s.key];
+        const ntEl=fSec.elements['sec_nota_'+s.key];
+        secs[s.key]={
+          completada:Boolean(okEl&&okEl.checked),
+          hipotesis_no_aplica:Boolean(naEl&&naEl.checked),
+          nota_residente:ntEl?String(ntEl.value||'').trim():''
+        };
+      });
+      const btn=fSec.querySelector('button[type="submit"]');
+      if(btn) btn.disabled=true;
+      try{
+        const r=await api('guardarTesis',{id_usuario:uid,secciones:secs});
+        toast(r.mensaje||'Secciones guardadas.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,'frente2',isModal);
+      }catch(err){toast(err.message,false)}finally{if(btn) btn.disabled=false}
+    };
+  }
+
+  // Guardar Defensa (Frente 3)
+  const fF3=root.querySelector('.form-tesis-f3');
+  if(fF3){
+    fF3.onsubmit=async e=>{
+      e.preventDefault();
+      const fd=new FormData(fF3);
+      const btn=fF3.querySelector('button[type="submit"]');
+      if(btn) btn.disabled=true;
+      try{
+        const r=await api('guardarTesis',{
+          id_usuario:uid,
+          frente3:{
+            defensa_fecha:String(fd.get('defensa_fecha')||''),
+            defensa_estatus:String(fd.get('defensa_estatus')||'sin_programar'),
+            sinodales:String(fd.get('sinodales')||'').trim(),
+            resultado_nota:String(fd.get('resultado_nota')||'').trim()
+          }
+        });
+        toast(r.mensaje||'Datos de defensa guardados.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,'frente3',isModal);
+      }catch(err){toast(err.message,false)}finally{if(btn) btn.disabled=false}
+    };
+  }
+
+  // Subir documento a Drive
+  root.querySelectorAll('.form-tesis-upload').forEach(frm=>{
+    frm.onsubmit=async e=>{
+      e.preventDefault();
+      const btn=frm.querySelector('button[type="submit"]');
+      const fi=frm.elements.archivo;
+      const file=fi&&fi.files&&fi.files[0]?fi.files[0]:null;
+      const urlVal=frm.elements.url?String(frm.elements.url.value||'').trim():'';
+      if(!file&&!urlVal){toast('Selecciona un archivo o pega un enlace de Drive/Docs.',false);return}
+      const payload={
+        id_usuario:uid,
+        clave_doc:frm.dataset.clave,
+        titulo:frm.elements.titulo?String(frm.elements.titulo.value||'').trim():'',
+        folio:frm.elements.folio?String(frm.elements.folio.value||'').trim():undefined,
+        porcentaje:frm.elements.porcentaje&&frm.elements.porcentaje.value!==''?Number(frm.elements.porcentaje.value):undefined,
+        url:urlVal
+      };
+      if(btn) btn.disabled=true;
+      try{
+        if(file){
+          const fData=await leerArchivoBase64(file);
+          payload.archivo_base64=fData.base64;
+          payload.archivo_mime=fData.mime;
+          payload.archivo_nombre=fData.nombre;
+        }
+        const r=await api('subirDocumentoTesis',payload);
+        toast(r.mensaje||'Archivo subido a Drive.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,curTab,isModal);
+      }catch(err){toast(err.message,false)}finally{if(btn) btn.disabled=false}
+    };
+  });
+
+  // Eliminar documento
+  root.querySelectorAll('[data-tesis-deldoc]').forEach(btn=>{
+    btn.onclick=async()=>{
+      if(!confirm('¿Eliminar este archivo de Drive y de tu Tesis? Después podrás subir una nueva versión.')) return;
+      btn.disabled=true;
+      try{
+        const r=await api('eliminarDocumentoTesis',{id_usuario:uid,id_doc:btn.dataset.tesisDeldoc});
+        toast(r.mensaje||'Archivo eliminado.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,curTab,isModal);
+      }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+    };
+  });
+
+  // Revisión rápida de documento
+  root.querySelectorAll('[data-tesis-revdoc]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const idDoc=btn.dataset.tesisRevdoc;
+      const dec=btn.dataset.dec;
+      const inp=root.querySelector('[data-doc-cmt="'+idDoc+'"]');
+      let cmt=inp?String(inp.value||'').trim():'';
+      if(dec==='correccion'&&!cmt){
+        const pr=prompt('Describe las correcciones solicitadas (se enviará aviso al residente):','');
+        if(pr===null||!pr.trim()) return;
+        cmt=pr.trim();
+      }
+      btn.disabled=true;
+      try{
+        const r=await api('revisarElementoTesis',{id_usuario:uid,tipo:'documento',id_doc:idDoc,decision:dec,comentario:cmt});
+        toast(r.mensaje||'Revisión registrada.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,curTab,isModal);
+      }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+    };
+  });
+
+  // Revisión rápida de sección
+  root.querySelectorAll('[data-tesis-revsec]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const secKey=btn.dataset.tesisRevsec;
+      const dec=btn.dataset.dec;
+      let cmt='';
+      if(dec==='correccion'){
+        const pr=prompt('Describe las correcciones solicitadas para esta sección:','');
+        if(pr===null||!pr.trim()) return;
+        cmt=pr.trim();
+      }
+      btn.disabled=true;
+      try{
+        const r=await api('revisarElementoTesis',{id_usuario:uid,tipo:'seccion',seccion_key:secKey,decision:dec,comentario:cmt});
+        toast(r.mensaje||'Sección revisada.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,'frente2',isModal);
+      }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+    };
+  });
+
+  // Aprobar todas las secciones completadas
+  const btnAprobAll=root.querySelector('[data-tesis-aprob-allsec]');
+  if(btnAprobAll){
+    btnAprobAll.onclick=async()=>{
+      if(!confirm('¿Aprobar todas las secciones marcadas como completadas?')) return;
+      btnAprobAll.disabled=true;
+      try{
+        const r=await api('revisarElementoTesis',{id_usuario:uid,tipo:'seccion',seccion_key:'todas_completadas',decision:'aprobado',comentario:'Secciones revisadas y aprobadas.'});
+        toast(r.mensaje||'Secciones aprobadas.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,'frente2',isModal);
+      }catch(err){toast(err.message,false)}finally{btnAprobAll.disabled=false}
+    };
+  }
+
+  // Marcar o revertir Titulada (solo admin)
+  const btnTit=root.querySelector('[data-tesis-titular]');
+  if(btnTit){
+    btnTit.onclick=async()=>{
+      const val=btnTit.dataset.val==='1';
+      if(!confirm(val?'¿Confirmas marcar esta Tesis como TITULADA (requiere 100% requisitos, defensa aprobada y Acta de grado)?':'¿Revertir estatus de Titulada?')) return;
+      btnTit.disabled=true;
+      try{
+        const r=await api('guardarTesis',{id_usuario:uid,marcar_titulada:val});
+        toast(r.mensaje||'Estatus actualizado.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,'frente3',isModal);
+      }catch(err){toast(err.message,false)}finally{btnTit.disabled=false}
+    };
+  }
+
+  // Formulario de revisión general
+  const fRev=root.querySelector('.form-tesis-rev');
+  if(fRev){
+    fRev.onsubmit=async e=>{
+      e.preventDefault();
+      const fd=new FormData(fRev);
+      const tRef=String(fd.get('target_ref')||'gen:');
+      const dec=String(fd.get('decision')||'aprobado');
+      const payload={
+        id_usuario:uid,
+        decision:dec,
+        comentario:String(fd.get('comentario')||'').trim(),
+        fecha_siguiente_entrega:String(fd.get('fecha_siguiente_entrega')||'')
+      };
+      if(tRef.startsWith('doc:')){payload.tipo='documento';payload.id_doc=tRef.slice(4)}
+      else if(tRef.startsWith('sec:')){payload.tipo='seccion';payload.seccion_key=tRef.slice(4)}
+      else payload.tipo='general';
+      const btn=fRev.querySelector('button[type="submit"]');
+      if(btn) btn.disabled=true;
+      try{
+        const r=await api('revisarElementoTesis',payload);
+        toast(r.mensaje||'Revisión enviada.',true);
+        await loadDash(true,{background:true});
+        _tesisRefreshAfterAction(uid,'revision',isModal);
+      }catch(err){toast(err.message,false)}finally{if(btn) btn.disabled=false}
+    };
+  }
+}
+
+function attachTesisEvents(vc){
+  if(view!=='tesis'||!vc) return;
+  const gSel=$('tesisGradoSel');
+  if(gSel) gSel.onchange=()=>{pushStep(()=>{tesisGrado=gSel.value})};
+  const fSel=$('tesisFaseSel');
+  if(fSel) fSel.onchange=()=>{pushStep(()=>{tesisFase=fSel.value})};
+  const sSel=$('tesisSemSel');
+  if(sSel) sSel.onchange=()=>{pushStep(()=>{tesisSem=sSel.value})};
+  const qInp=$('tesisSearch');
+  if(qInp) qInp.oninput=()=>{
+    const pos=qInp.selectionStart;
+    tesisQuery=qInp.value;
+    syncCurrentState();
+    renderApp();
+    const nq=$('tesisSearch');
+    if(nq){nq.focus();if(typeof pos==='number') nq.setSelectionRange(pos,pos)}
+  };
+  const btnRef=$('btnRefreshTesis');
+  if(btnRef) btnRef.onclick=async()=>{
+    btnRef.disabled=true;
+    try{await loadDash(true);toast('Tesis actualizadas.',true)}finally{btnRef.disabled=false}
+  };
+  vc.querySelectorAll('[data-tkpi]').forEach(el=>{
+    el.onclick=()=>{pushStep(()=>{tesisSem=el.dataset.tkpi})};
+  });
+  vc.querySelectorAll('[data-open-tesis]').forEach(el=>{
+    el.onclick=()=>openTesisResidenteMd(el.dataset.openTesis,'datos');
+  });
+  if(!isAdmin()&&D&&D.usuario.rol!=='rotante'){
+    bindTesisDetailEvents_(vc,D.usuario.id,false);
+  }
+}
+
 function vExpediente(){
   const admin=isAdmin();const me=D.usuario;
   const esRotantePropio=me.rol==='rotante';
@@ -9315,6 +10494,7 @@ function vExpediente(){
 function attachEv(){
   const vc=$('viewCont');if(!vc) return;
   attachCalifEvents(vc);
+  attachTesisEvents(vc);
 
   // Avisos y chat interno
   const bna=$('btnNuevoAviso'),bna2=$('btnNuevoAvisoEmpty'),bna3=$('btnNuevoAvisoCenter');

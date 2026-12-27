@@ -27,6 +27,7 @@ const CARPETA_DRIVE_EXPEDIENTES = 'Expedientes Residencia Calidad ISSSTE';
 const CARPETA_DRIVE_ROTACIONES = 'Rotaciones y Proyectos Calidad ISSSTE';
 const CARPETA_DRIVE_CLASES_PRES = 'Clases y Presentaciones Calidad ISSSTE';
 const CARPETA_DRIVE_ACTIVIDADES_CLASE = 'Actividades Clases Calidad ISSSTE';
+const CARPETA_DRIVE_TESIS = 'Tesis Calidad ISSSTE';
 const DIRECTORIO_SHEET_ID = '10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc';
 // Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
 // Al pasar a producción, dejar vacío ('') y configurar los destinatarios definitivos.
@@ -161,6 +162,11 @@ function doPost(e) {
       eliminarCalificacionExtra,
       registrarSancion,
       eliminarSancion,
+      guardarTesis,
+      crearCarpetaTesis,
+      subirDocumentoTesis,
+      eliminarDocumentoTesis,
+      revisarElementoTesis,
       registrarTokenPush,
       eliminarTokenPush,
       probarPush
@@ -231,7 +237,7 @@ function fechaHoraActualISO() {
 }
 
 /* ---------- AVISOS, CHAT INTERNO Y NOTIFICACIONES ---------- */
-const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'calificaciones', 'expediente', 'evaluaciones', 'disciplina'];
+const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'calificaciones', 'tesis', 'expediente', 'evaluaciones', 'disciplina'];
 
 function parsearDestinatarios(destStr) {
   if (Array.isArray(destStr)) {
@@ -457,7 +463,7 @@ function crearAviso(d) {
         const modEtqMap = {
           general: 'General', clases: 'Clases', guardias: 'Guardias',
           solic: 'Solicitudes', rotaciones: 'Rotaciones', calificaciones: 'Calificaciones',
-          expediente: 'Expedientes', evaluaciones: 'Evaluaciones', disciplina: 'Disciplina'
+          tesis: 'Tesis', expediente: 'Expedientes', evaluaciones: 'Evaluaciones', disciplina: 'Disciplina'
         };
         const asuntoMail = (prioridad === 'urgente' ? '[URGENTE] ' : '') + titulo;
         avisar(
@@ -1747,6 +1753,67 @@ function obtenerTablero(d) {
     });
   }
 
+  // 5b. Tesis de Titulación (excluye rotantes)
+  const tesisLista = obtenerTesisTablero_(u, todosUsuarios, hoyISO);
+  if (esAdmin) {
+    const tesisPorRevisar = tesisLista.filter(t => t.resumen.docs_en_revision > 0 || t.resumen.secciones_en_revision > 0).length;
+    if (tesisPorRevisar > 0) {
+      pendientes.push({
+        titulo: 'Tesis por revisar: ' + tesisPorRevisar,
+        detalle: 'Residentes con documentos o secciones esperando revisión',
+        urgente: true,
+        nav_to: 'tesis'
+      });
+    }
+    const tesisVencidas = tesisLista.filter(t => t.resumen.entrega_vencida).length;
+    if (tesisVencidas > 0) {
+      pendientes.push({
+        titulo: 'Entregas de tesis vencidas: ' + tesisVencidas,
+        detalle: 'Proyectos con fecha de siguiente entrega vencida',
+        urgente: true,
+        nav_to: 'tesis'
+      });
+    }
+  } else if (RESIDENTE_ROLES.includes(u.rol)) {
+    const miTesis = tesisLista.find(t => t.id_usuario === u.id_usuario);
+    if (miTesis) {
+      if (miTesis.resumen.items_en_correccion > 0) {
+        pendientes.push({
+          titulo: 'Correcciones solicitadas en tu Tesis',
+          detalle: miTesis.resumen.items_en_correccion + ' elemento(s) requieren ajuste según revisión',
+          urgente: true,
+          nav_to: 'tesis'
+        });
+      } else if (miTesis.resumen.entrega_vencida) {
+        pendientes.push({
+          titulo: 'Entrega de Tesis vencida',
+          detalle: 'Fecha programada: ' + miTesis.fecha_siguiente_entrega,
+          urgente: true,
+          nav_to: 'tesis'
+        });
+      } else if (miTesis.fecha_siguiente_entrega && miTesis.estatus_titulacion !== 'titulada') {
+        const msDiff = (new Date(miTesis.fecha_siguiente_entrega + 'T12:00:00Z') - new Date(hoyISO + 'T12:00:00Z')) / 86400000;
+        if (!isNaN(msDiff) && msDiff >= 0 && msDiff <= 14) {
+          pendientes.push({
+            titulo: 'Próxima entrega de Tesis',
+            detalle: 'Vence el ' + miTesis.fecha_siguiente_entrega + ' (' + Math.round(msDiff) + ' día(s))',
+            urgente: false,
+            nav_to: 'tesis'
+          });
+        }
+      }
+    }
+    const asesoradasPend = tesisLista.filter(t => t.id_usuario !== u.id_usuario && t.es_asesor && (t.resumen.docs_en_revision > 0 || t.resumen.secciones_en_revision > 0)).length;
+    if (asesoradasPend > 0) {
+      pendientes.push({
+        titulo: 'Tesis asesoradas por revisar: ' + asesoradasPend,
+        detalle: 'Documentos o secciones pendientes de tu visto bueno',
+        urgente: false,
+        nav_to: 'tesis'
+      });
+    }
+  }
+
   // 7. Tarjetas de resumen
   const proxGuardia = guardias.find(g => g.id_usuario === u.id_usuario && g.fecha >= hoyISO);
   let tarjetas = [];
@@ -1817,7 +1884,9 @@ function obtenerTablero(d) {
     escalera_sanciones: obtenerEscaleraSanciones(),
     historial_disciplinario: historialDisciplinario,
     categorias_retro: categoriasRetro,
-    recursos: recursos
+    recursos: recursos,
+    tesis: tesisLista,
+    catalogo_tesis: u.rol === 'rotante' ? null : obtenerCatalogoTesis_()
   };
   } finally {
     _CACHE_LECTURA_ACTIVO = false;
@@ -6649,6 +6718,1471 @@ function eliminarSancion(d) {
     if (!reg) throw new Error('Registro no encontrado');
     hoja('Historial_disciplinario').deleteRow(reg._fila);
     return 'Registro disciplinario eliminado.';
+  });
+}
+
+/* ================================================================
+   MÓDULO DE TESIS DE TITULACIÓN (FASE 4)
+   Cumplimiento NOM-001-SSA-2023 · NOM-012-SSA3-2012 · NOM-004-SSA3-2012
+   3 frentes obligatorios + candado ético + Drive por residente + avance real
+================================================================ */
+const FASES_TESIS_VALIDAS = [
+  'elección de tema',
+  'protocolo',
+  'comités CI/CEI',
+  'recolección y análisis',
+  'redacción',
+  'antiplagio y votos',
+  'lista para defensa / titulada'
+];
+
+const FASES_TESIS_POST_COMITES = [
+  'recolección y análisis',
+  'redacción',
+  'antiplagio y votos',
+  'lista para defensa / titulada'
+];
+
+const DISENOS_TESIS = [
+  'Cuasiexperimental de mejora continua (PHVA / PDSA)',
+  'Lean Six Sigma / DMAIC',
+  'Control Estadístico de Procesos (CEP)',
+  'Observacional transversal',
+  'Cohorte',
+  'Casos y controles',
+  'Ensayo clínico / experimental',
+  'Revisión sistemática / metaanálisis',
+  'Estudio cualitativo / mixto',
+  'Otro'
+];
+
+const GUIAS_REPORTE_TESIS = [
+  'SQUIRE 2.0',
+  'STROBE',
+  'CONSORT',
+  'PRISMA',
+  'CARE',
+  'SRQR / COREQ',
+  'Otra'
+];
+
+const NIVELES_RIESGO_RLGS = [
+  { id: 'sin_riesgo', label: 'Sin riesgo (Art. 17 Fracc. I)', desc: 'Estudios documentales, retrospectivos o encuestas sin intervención ni identificación sensible.' },
+  { id: 'riesgo_minimo', label: 'Riesgo mínimo (Art. 17 Fracc. II)', desc: 'Procedimientos comunes en exámenes físicos/psicológicos o intervención de mejora no invasiva.' },
+  { id: 'riesgo_mayor', label: 'Riesgo mayor al mínimo (Art. 17 Fracc. III)', desc: 'Probabilidad de afectar al sujeto; requiere vigilancia estrecha y consentimiento informado formal.' }
+];
+
+const ESTATUS_DEFENSA_TESIS = [
+  { id: 'sin_programar', label: 'Sin programar' },
+  { id: 'programada', label: 'Programada' },
+  { id: 'aprobada', label: 'Aprobada' },
+  { id: 'aprobada_mencion', label: 'Aprobada con mención honorífica' },
+  { id: 'reprogramada', label: 'Reprogramada / pendiente' }
+];
+
+const SECCIONES_TESIS_CATALOGO = [
+  {
+    key: 's1',
+    num: 1,
+    titulo: 'Páginas preliminares',
+    desc_tesis: 'Portada oficial, firmas/votos, índices, Resumen español + Abstract inglés con 3–5 palabras clave DeCS/MeSH.',
+    desc_articulo: 'Portada/datos de revista indexada, autores/afiliaciones, Resumen español + Abstract inglés con 3–5 palabras clave DeCS/MeSH.'
+  },
+  {
+    key: 's2',
+    num: 2,
+    titulo: 'Marco teórico y antecedentes',
+    desc_tesis: 'Sustento conceptual, normativa aplicable y revisión crítica de evidencia previa.',
+    desc_articulo: 'Introducción y estado del arte orientado a la brecha de calidad o conocimiento.'
+  },
+  {
+    key: 's3',
+    num: 3,
+    titulo: 'Planteamiento del problema (PICO/FINER) y justificación',
+    desc_tesis: 'Pregunta estructurada PICO/FINER, magnitud, trascendencia, factibilidad y vulnerabilidad.',
+    desc_articulo: 'Objetivo y justificación clínica/operativa (equivalente a cierre de Introducción).'
+  },
+  {
+    key: 's4',
+    num: 4,
+    titulo: 'Hipótesis y objetivos (general y específicos)',
+    desc_tesis: 'Objetivo general, específicos e hipótesis (o marcar "No aplica" si es estudio descriptivo con justificación).',
+    desc_articulo: 'Objetivo principal y secundarios / hipótesis de estudio (o marcar "No aplica" con justificación).',
+    permite_na_hipotesis: true
+  },
+  {
+    key: 's5',
+    num: 5,
+    titulo: 'Material y métodos',
+    desc_tesis: 'Diseño, sede, criterios, tamaño de muestra, operacionalización de variables, instrumentos, análisis estadístico y ética.',
+    desc_articulo: 'Métodos conforme a guía de reporte (SQUIRE 2.0/STROBE/CONSORT/PRISMA), variables, análisis y consideraciones éticas.'
+  },
+  {
+    key: 's6',
+    num: 6,
+    titulo: 'Resultados',
+    desc_tesis: 'Texto narrativo, tablas y figuras (series de tiempo/gráficos SPC si es mejora continua).',
+    desc_articulo: 'Resultados principales, tablas y figuras listas para publicación.'
+  },
+  {
+    key: 's7',
+    num: 7,
+    titulo: 'Discusión',
+    desc_tesis: 'Contraste con literatura, fortalezas, sesgos, limitaciones y validez externa.',
+    desc_articulo: 'Interpretación, comparación con evidencia, fortalezas, sesgos y limitaciones.'
+  },
+  {
+    key: 's8',
+    num: 8,
+    titulo: 'Conclusiones y recomendaciones operativas/clínicas',
+    desc_tesis: 'Conclusiones alineadas a objetivos y recomendaciones accionables para la sede hospitalaria.',
+    desc_articulo: 'Conclusiones concretas e implicaciones para la práctica y calidad clínica.'
+  },
+  {
+    key: 's9',
+    num: 9,
+    titulo: 'Referencias bibliográficas',
+    desc_tesis: 'Citas en formato Vancouver o APA 7 consistentes y vigentes.',
+    desc_articulo: 'Referencias conforme a las instrucciones para autores de la revista (Vancouver / APA 7).'
+  },
+  {
+    key: 's10',
+    num: 10,
+    titulo: 'Anexos',
+    desc_tesis: 'Oficios CI/CEI, consentimiento/dispensa, instrumentos, autorización de uso de datos y cronograma.',
+    desc_articulo: 'Material suplementario, aprobación CI/CEI, checklist de guía de reporte y formatos éticos.'
+  }
+];
+
+const CATALOGO_DOCS_TESIS = [
+  // Frente 1 — Ético y Regulatorio
+  { clave: 'dictamen_ci', prefijo: 'F1-CI', frente: 1, titulo: 'Dictamen aprobatorio Comité de Investigación (CI)', obligatorio: true, candado_etico: true, multiple: false },
+  { clave: 'dictamen_cei', prefijo: 'F1-CEI', frente: 1, titulo: 'Dictamen aprobatorio Comité de Ética en Investigación (CEI)', obligatorio: true, candado_etico: true, multiple: false },
+  { clave: 'dictamen_cb', prefijo: 'F1-CB', frente: 1, titulo: 'Dictamen aprobatorio Comité de Bioseguridad (CB)', obligatorio: false, condicional: 'bioseguridad', candado_etico: true, multiple: false },
+  { clave: 'consentimiento_dispensa', prefijo: 'F1-CONSENT', frente: 1, titulo: 'Consentimiento informado o Carta de dispensa ante CEI', obligatorio: true, candado_etico: true, multiple: false },
+  { clave: 'declaratoria_nom004', prefijo: 'F1-NOM004', frente: 1, titulo: 'Carta compromiso de confidencialidad, anonimización (NOM-004) y no conflicto de interés', obligatorio: true, candado_etico: true, multiple: false },
+  { clave: 'reporte_antiplagio', prefijo: 'F1-ANTIPLAGIO', frente: 1, titulo: 'Reporte oficial de originalidad (Antiplagio)', obligatorio: true, candado_etico: false, multiple: false },
+  // Frente 2 — Estructura Documental y Drive
+  { clave: 'protocolo_archivo', prefijo: 'F2-PROTOCOLO', frente: 2, titulo: 'Protocolo de investigación (PDF/DOCX)', obligatorio: true, multiple: false },
+  { clave: 'manuscrito_final', prefijo: 'F2-MANUSCRITO', frente: 2, titulo: 'Manuscrito final de Tesis / Artículo completo (PDF/DOCX)', obligatorio: true, multiple: false },
+  { clave: 'carta_aceptacion_articulo', prefijo: 'F2-ARTICULO', frente: 2, titulo: 'Carta oficial de aceptación o publicación como primer autor', obligatorio: false, condicional: 'articulo', multiple: false },
+  { clave: 'avance_fase', prefijo: 'F2-AVANCE', frente: 2, titulo: 'Avance parcial / borrador formativo por fase', obligatorio: false, multiple: true },
+  // Frente 3 — Liberación Académica y Defensa
+  { clave: 'carta_conclusion_ci', prefijo: 'F3-CONCLUSION-CI', frente: 3, titulo: 'Carta de conclusión ante Comité de Investigación', obligatorio: true, multiple: false },
+  { clave: 'liberacion_ensenanza', prefijo: 'F3-ENSENANZA', frente: 3, titulo: 'Constancia de liberación de Jefatura de Enseñanza', obligatorio: true, multiple: false },
+  { clave: 'votos_aprobatorios', prefijo: 'F3-VOTOS', frente: 3, titulo: 'Votos aprobatorios firmados por sinodales / jurado', obligatorio: true, multiple: false },
+  { clave: 'constancia_creditos', prefijo: 'F3-CREDITOS', frente: 3, titulo: 'Constancia de término / 100% de créditos', obligatorio: true, multiple: false },
+  { clave: 'acta_examen_grado', prefijo: 'F3-ACTA-GRADO', frente: 3, titulo: 'Acta de examen profesional / defensa de grado', obligatorio: false, condicional: 'titulada', multiple: false },
+  { clave: 'constancia_congreso', prefijo: 'F3-CONGRESO', frente: 3, titulo: 'Constancia de presentación en congreso o cartel científico', obligatorio: false, multiple: false },
+  { clave: 'oficio_implementacion', prefijo: 'F3-IMPLEMENTACION', frente: 3, titulo: 'Oficio de implementación operativa del proyecto de mejora', obligatorio: false, multiple: false }
+];
+
+const COLUMNAS_TESIS_BASE = [
+  'id_tesis',
+  'id_usuario',
+  'linea_investigacion',
+  'fase',
+  'avance_pct',
+  'fecha_siguiente_entrega',
+  'asesor',
+  'observaciones',
+  'titulo',
+  'modalidad',
+  'diseno_metodologico',
+  'guia_reporte',
+  'candado_etico_ok',
+  'estatus_titulacion',
+  'drive_folder_id',
+  'drive_folder_url',
+  'tesis_json',
+  'actualizado_en',
+  'actualizado_por'
+];
+
+function obtenerCatalogoTesis_() {
+  return {
+    fases: FASES_TESIS_VALIDAS,
+    fases_post_comites: FASES_TESIS_POST_COMITES,
+    disenos: DISENOS_TESIS,
+    guias_reporte: GUIAS_REPORTE_TESIS,
+    niveles_riesgo: NIVELES_RIESGO_RLGS,
+    estatus_defensa: ESTATUS_DEFENSA_TESIS,
+    secciones: SECCIONES_TESIS_CATALOGO,
+    documentos: CATALOGO_DOCS_TESIS,
+    umbral_antiplagio_default: 20
+  };
+}
+
+function normalizarFaseTesis_(val) {
+  const s = String(val || '').trim();
+  const low = s.toLowerCase();
+  if (low === 'definición' || low === 'definicion' || low === 'elección de tema' || low === 'eleccion de tema') return 'elección de tema';
+  if (low === 'protocolo') return 'protocolo';
+  if (low === 'comités ci/cei' || low === 'comites ci/cei' || low === 'ci/cei') return 'comités CI/CEI';
+  if (low === 'recolección' || low === 'recoleccion' || low === 'análisis' || low === 'analisis' || low === 'recolección y análisis' || low === 'recoleccion y analisis') return 'recolección y análisis';
+  if (low === 'redacción' || low === 'redaccion') return 'redacción';
+  if (low === 'antiplagio y votos' || low === 'votos' || low === 'antiplagio') return 'antiplagio y votos';
+  if (low === 'entregada' || low === 'lista para defensa / titulada' || low === 'lista para defensa' || low === 'titulada') return 'lista para defensa / titulada';
+  if (FASES_TESIS_VALIDAS.includes(s)) return s;
+  return 'elección de tema';
+}
+
+function crearEstructuraTesisJsonDefault_() {
+  const secciones = {};
+  SECCIONES_TESIS_CATALOGO.forEach(s => {
+    secciones[s.key] = {
+      completada: false,
+      hipotesis_no_aplica: false,
+      nota_residente: '',
+      estatus_rev: 'pendiente',
+      comentario_rev: '',
+      revisado_por: '',
+      revisado_nombre: '',
+      revisado_en: ''
+    };
+  });
+  return {
+    modalidad: 'tradicional',
+    diseno_metodologico: '',
+    guia_reporte: '',
+    revista_articulo: {
+      revista: '',
+      indexacion: '',
+      estatus_editorial: '',
+      doi_url: ''
+    },
+    director: {
+      id_usuario: '',
+      nombre: '',
+      especialidad_cedula: '',
+      adscripcion: ''
+    },
+    asesor_metodologico: {
+      requerido: false,
+      id_usuario: '',
+      nombre: '',
+      especialidad_cedula: '',
+      adscripcion: ''
+    },
+    frente1: {
+      ci_folio: '',
+      ci_fecha: '',
+      cei_folio: '',
+      cei_fecha: '',
+      bioseguridad_aplica: false,
+      cb_folio: '',
+      cb_fecha: '',
+      nivel_riesgo: '',
+      justificacion_riesgo: '',
+      checklist_nom004: {
+        confidencialidad: false,
+        anonimizacion: false,
+        sin_conflicto: false,
+        financiamiento_declarado: false
+      },
+      financiamiento_detalle: '',
+      antiplagio: {
+        porcentaje: null,
+        umbral_max: 20,
+        herramienta: '',
+        fecha: ''
+      }
+    },
+    secciones: secciones,
+    frente3: {
+      defensa_fecha: '',
+      defensa_estatus: 'sin_programar',
+      sinodales: '',
+      resultado_nota: ''
+    },
+    documentos: [],
+    historial_revisiones: []
+  };
+}
+
+function parsearTesisJson_(raw) {
+  const base = crearEstructuraTesisJsonDefault_();
+  if (!raw) return base;
+  let parsed = null;
+  if (typeof raw === 'object') {
+    parsed = raw;
+  } else {
+    try { parsed = JSON.parse(String(raw)); } catch (_) { parsed = null; }
+  }
+  if (!parsed || typeof parsed !== 'object') return base;
+
+  base.modalidad = String(parsed.modalidad || 'tradicional').trim().toLowerCase() === 'articulo' ? 'articulo' : 'tradicional';
+  base.diseno_metodologico = String(parsed.diseno_metodologico || '').trim();
+  base.guia_reporte = String(parsed.guia_reporte || '').trim();
+  if (parsed.revista_articulo && typeof parsed.revista_articulo === 'object') {
+    base.revista_articulo = {
+      revista: String(parsed.revista_articulo.revista || '').trim(),
+      indexacion: String(parsed.revista_articulo.indexacion || '').trim(),
+      estatus_editorial: String(parsed.revista_articulo.estatus_editorial || '').trim(),
+      doi_url: String(parsed.revista_articulo.doi_url || '').trim()
+    };
+  }
+  if (parsed.director && typeof parsed.director === 'object') {
+    base.director = {
+      id_usuario: String(parsed.director.id_usuario || '').trim(),
+      nombre: String(parsed.director.nombre || '').trim(),
+      especialidad_cedula: String(parsed.director.especialidad_cedula || '').trim(),
+      adscripcion: String(parsed.director.adscripcion || '').trim()
+    };
+  }
+  if (parsed.asesor_metodologico && typeof parsed.asesor_metodologico === 'object') {
+    base.asesor_metodologico = {
+      requerido: Boolean(parsed.asesor_metodologico.requerido),
+      id_usuario: String(parsed.asesor_metodologico.id_usuario || '').trim(),
+      nombre: String(parsed.asesor_metodologico.nombre || '').trim(),
+      especialidad_cedula: String(parsed.asesor_metodologico.especialidad_cedula || '').trim(),
+      adscripcion: String(parsed.asesor_metodologico.adscripcion || '').trim()
+    };
+  }
+  if (parsed.frente1 && typeof parsed.frente1 === 'object') {
+    const f1 = parsed.frente1;
+    const chk = (f1.checklist_nom004 && typeof f1.checklist_nom004 === 'object') ? f1.checklist_nom004 : {};
+    const ap = (f1.antiplagio && typeof f1.antiplagio === 'object') ? f1.antiplagio : {};
+    const pctRaw = ap.porcentaje;
+    const pctVal = (pctRaw !== '' && pctRaw !== null && pctRaw !== undefined && !isNaN(Number(pctRaw))) ? Number(pctRaw) : null;
+    const umbRaw = ap.umbral_max;
+    const umbVal = (umbRaw !== '' && umbRaw !== null && umbRaw !== undefined && !isNaN(Number(umbRaw)) && Number(umbRaw) > 0 && Number(umbRaw) <= 100) ? Number(umbRaw) : 20;
+    base.frente1 = {
+      ci_folio: String(f1.ci_folio || '').trim(),
+      ci_fecha: normalizarFechaISO(f1.ci_fecha || ''),
+      cei_folio: String(f1.cei_folio || '').trim(),
+      cei_fecha: normalizarFechaISO(f1.cei_fecha || ''),
+      bioseguridad_aplica: Boolean(f1.bioseguridad_aplica),
+      cb_folio: String(f1.cb_folio || '').trim(),
+      cb_fecha: normalizarFechaISO(f1.cb_fecha || ''),
+      nivel_riesgo: ['sin_riesgo', 'riesgo_minimo', 'riesgo_mayor'].includes(String(f1.nivel_riesgo || '').trim()) ? String(f1.nivel_riesgo).trim() : '',
+      justificacion_riesgo: String(f1.justificacion_riesgo || '').trim(),
+      checklist_nom004: {
+        confidencialidad: Boolean(chk.confidencialidad),
+        anonimizacion: Boolean(chk.anonimizacion),
+        sin_conflicto: Boolean(chk.sin_conflicto),
+        financiamiento_declarado: Boolean(chk.financiamiento_declarado)
+      },
+      financiamiento_detalle: String(f1.financiamiento_detalle || '').trim(),
+      antiplagio: {
+        porcentaje: pctVal,
+        umbral_max: umbVal,
+        herramienta: String(ap.herramienta || '').trim(),
+        fecha: normalizarFechaISO(ap.fecha || '')
+      }
+    };
+  }
+  if (parsed.secciones && typeof parsed.secciones === 'object') {
+    SECCIONES_TESIS_CATALOGO.forEach(s => {
+      const pSec = parsed.secciones[s.key];
+      if (pSec && typeof pSec === 'object') {
+        const est = String(pSec.estatus_rev || 'pendiente').trim().toLowerCase();
+        base.secciones[s.key] = {
+          completada: Boolean(pSec.completada),
+          hipotesis_no_aplica: s.permite_na_hipotesis ? Boolean(pSec.hipotesis_no_aplica) : false,
+          nota_residente: String(pSec.nota_residente || '').trim(),
+          estatus_rev: ['pendiente', 'en_revision', 'aprobado', 'correccion'].includes(est) ? est : 'pendiente',
+          comentario_rev: String(pSec.comentario_rev || '').trim(),
+          revisado_por: String(pSec.revisado_por || '').trim(),
+          revisado_nombre: String(pSec.revisado_nombre || '').trim(),
+          revisado_en: String(pSec.revisado_en || '').trim()
+        };
+      }
+    });
+  }
+  if (parsed.frente3 && typeof parsed.frente3 === 'object') {
+    const f3 = parsed.frente3;
+    const estDef = String(f3.defensa_estatus || 'sin_programar').trim();
+    base.frente3 = {
+      defensa_fecha: normalizarFechaISO(f3.defensa_fecha || ''),
+      defensa_estatus: ESTATUS_DEFENSA_TESIS.some(x => x.id === estDef) ? estDef : 'sin_programar',
+      sinodales: String(f3.sinodales || '').trim(),
+      resultado_nota: String(f3.resultado_nota || '').trim()
+    };
+  }
+  if (Array.isArray(parsed.documentos)) {
+    base.documentos = parsed.documentos.filter(doc => doc && typeof doc === 'object' && doc.clave_doc).map(doc => {
+      const est = String(doc.estatus_rev || 'en_revision').trim().toLowerCase();
+      return {
+        id_doc: String(doc.id_doc || ('TDOC-' + Date.now())),
+        clave_doc: String(doc.clave_doc),
+        titulo: String(doc.titulo || doc.nombre_archivo || doc.clave_doc),
+        nombre_archivo: String(doc.nombre_archivo || doc.titulo || 'documento'),
+        url: String(doc.url || ''),
+        drive_file_id: String(doc.drive_file_id || ''),
+        fecha: String(doc.fecha || ''),
+        subido_por: String(doc.subido_por || ''),
+        subido_nombre: String(doc.subido_nombre || ''),
+        comentario: String(doc.comentario || ''),
+        estatus_rev: ['pendiente', 'en_revision', 'aprobado', 'correccion'].includes(est) ? est : 'en_revision',
+        comentario_rev: String(doc.comentario_rev || ''),
+        revisado_por: String(doc.revisado_por || ''),
+        revisado_nombre: String(doc.revisado_nombre || ''),
+        revisado_en: String(doc.revisado_en || '')
+      };
+    });
+  }
+  if (Array.isArray(parsed.historial_revisiones)) {
+    base.historial_revisiones = parsed.historial_revisiones.slice(0, 120);
+  }
+  return base;
+}
+
+function esAsesorTesis_(usuario, rowTesis, tj) {
+  if (!usuario) return false;
+  const uid = String(usuario.id_usuario || usuario.id || '').trim();
+  if (!uid) return false;
+  if (rowTesis && String(rowTesis.asesor || '').trim() === uid) return true;
+  if (tj && tj.director && String(tj.director.id_usuario || '').trim() === uid) return true;
+  if (tj && tj.asesor_metodologico && String(tj.asesor_metodologico.id_usuario || '').trim() === uid) return true;
+  return false;
+}
+
+function obtenerOCrearCarpetaTesisResidente_(usuarioObj, folderIdExistente) {
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  if (folderIdExistente) {
+    try {
+      const fExist = DriveApp.getFolderById(String(folderIdExistente));
+      if (fExist) return { folder: fExist, id: fExist.getId(), url: fExist.getUrl() };
+    } catch (_) {}
+  }
+  const raizTesis = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_TESIS);
+  const gradoLbl = String((usuarioObj && (usuarioObj.grado || usuarioObj.rol)) || 'Residente').replace(/[\\/:*?"<>|]/g, '_').trim();
+  const nomLbl = String((usuarioObj && usuarioObj.nombre) || 'Residente').replace(/[\\/:*?"<>|]/g, '_').trim();
+  const nombreSub = gradoLbl + ' - ' + nomLbl;
+  const carpRes = obtenerOCrearCarpetaDrive(raizTesis, nombreSub);
+  return { folder: carpRes, id: carpRes.getId(), url: carpRes.getUrl() };
+}
+
+function evaluarResumenTesis_(rowTesis, tj, usuarioObj, hoyISO) {
+  const hoy = hoyISO || fechaHoyISO();
+  const docs = (tj && Array.isArray(tj.documentos)) ? tj.documentos : [];
+  const docPorClave = {};
+  docs.forEach(d => {
+    if (d.clave_doc !== 'avance_fase' && !docPorClave[d.clave_doc]) docPorClave[d.clave_doc] = d;
+  });
+  const docValido = clave => {
+    const d = docPorClave[clave];
+    return Boolean(d && d.url && d.estatus_rev !== 'correccion');
+  };
+  const docAprobado = clave => {
+    const d = docPorClave[clave];
+    return Boolean(d && d.url && d.estatus_rev === 'aprobado');
+  };
+
+  const titulo = String((rowTesis && rowTesis.titulo) || '').trim();
+  const linea = String((rowTesis && rowTesis.linea_investigacion) || '').trim();
+  const modalidad = tj.modalidad || 'tradicional';
+  const diseno = String(tj.diseno_metodologico || (rowTesis && rowTesis.diseno_metodologico) || '').trim();
+  const guia = String(tj.guia_reporte || (rowTesis && rowTesis.guia_reporte) || '').trim();
+  const fechaSig = normalizarFechaISO((rowTesis && rowTesis.fecha_siguiente_entrega) || '');
+  const estatusTitRow = String((rowTesis && rowTesis.estatus_titulacion) || '').trim().toLowerCase();
+
+  // Contabilizadores reales por frente
+  let baseTotal = 0, baseCumpl = 0, baseAprob = 0;
+  let f1Total = 0, f1Cumpl = 0, f1Aprob = 0;
+  let f2Total = 0, f2Cumpl = 0, f2Aprob = 0;
+  let f3Total = 0, f3Cumpl = 0, f3Aprob = 0;
+  const faltantesBase = [];
+  const faltantesCandado = [];
+  const faltantesF1 = [];
+  const faltantesF2 = [];
+  const faltantesF3 = [];
+
+  // BASE: Ficha técnica
+  baseTotal++;
+  const fichaOk = Boolean(titulo && linea && modalidad && diseno && guia);
+  if (fichaOk) { baseCumpl++; baseAprob++; }
+  else faltantesBase.push('Ficha general completa (título, línea, modalidad, diseño y guía de reporte)');
+
+  // BASE: Director de tesis
+  baseTotal++;
+  const dirOk = Boolean(tj.director.nombre && tj.director.especialidad_cedula && tj.director.adscripcion);
+  if (dirOk) { baseCumpl++; baseAprob++; }
+  else faltantesBase.push('Datos completos del Director de Tesis (nombre, especialidad/cédula y adscripción)');
+
+  // BASE condicional: Asesor metodológico
+  if (tj.asesor_metodologico.requerido) {
+    baseTotal++;
+    const amOk = Boolean(tj.asesor_metodologico.nombre && tj.asesor_metodologico.especialidad_cedula && tj.asesor_metodologico.adscripcion);
+    if (amOk) { baseCumpl++; baseAprob++; }
+    else faltantesBase.push('Datos completos del Asesor Metodológico / Estadístico');
+  }
+
+  // FRENTE 1 — Candado Ético previo a trabajo de campo
+  f1Total++;
+  const ciOk = Boolean(tj.frente1.ci_folio && docValido('dictamen_ci'));
+  if (ciOk) { f1Cumpl++; if (docAprobado('dictamen_ci')) f1Aprob++; }
+  else {
+    const det = !tj.frente1.ci_folio ? 'folio' : (docPorClave.dictamen_ci && docPorClave.dictamen_ci.estatus_rev === 'correccion' ? 'corrección' : 'PDF');
+    const lbl = 'Dictamen aprobatorio Comité de Investigación CI (' + det + ')';
+    faltantesCandado.push(lbl); faltantesF1.push(lbl);
+  }
+
+  f1Total++;
+  const ceiOk = Boolean(tj.frente1.cei_folio && docValido('dictamen_cei'));
+  if (ceiOk) { f1Cumpl++; if (docAprobado('dictamen_cei')) f1Aprob++; }
+  else {
+    const det = !tj.frente1.cei_folio ? 'folio' : (docPorClave.dictamen_cei && docPorClave.dictamen_cei.estatus_rev === 'correccion' ? 'corrección' : 'PDF');
+    const lbl = 'Dictamen aprobatorio Comité de Ética en Investigación CEI (' + det + ')';
+    faltantesCandado.push(lbl); faltantesF1.push(lbl);
+  }
+
+  if (tj.frente1.bioseguridad_aplica) {
+    f1Total++;
+    const cbOk = Boolean(tj.frente1.cb_folio && docValido('dictamen_cb'));
+    if (cbOk) { f1Cumpl++; if (docAprobado('dictamen_cb')) f1Aprob++; }
+    else {
+      const lbl = 'Dictamen Comité de Bioseguridad CB (folio + PDF)';
+      faltantesCandado.push(lbl); faltantesF1.push(lbl);
+    }
+  }
+
+  f1Total++;
+  const riesgoOk = Boolean(
+    ['sin_riesgo', 'riesgo_minimo', 'riesgo_mayor'].includes(tj.frente1.nivel_riesgo) &&
+    tj.frente1.justificacion_riesgo
+  );
+  if (riesgoOk) { f1Cumpl++; f1Aprob++; }
+  else {
+    const lbl = 'Clasificación del nivel de riesgo Art. 17 RLGS con justificación';
+    faltantesCandado.push(lbl); faltantesF1.push(lbl);
+  }
+
+  f1Total++;
+  const consentOk = docValido('consentimiento_dispensa');
+  if (consentOk) { f1Cumpl++; if (docAprobado('consentimiento_dispensa')) f1Aprob++; }
+  else {
+    const lbl = 'Consentimiento informado o Carta de dispensa ante CEI (PDF)';
+    faltantesCandado.push(lbl); faltantesF1.push(lbl);
+  }
+
+  f1Total++;
+  const chk = tj.frente1.checklist_nom004;
+  const chkOk = Boolean(chk.confidencialidad && chk.anonimizacion && chk.sin_conflicto && chk.financiamiento_declarado);
+  const nomOk = Boolean(chkOk && docValido('declaratoria_nom004'));
+  if (nomOk) { f1Cumpl++; if (docAprobado('declaratoria_nom004')) f1Aprob++; }
+  else {
+    const lbl = !chkOk
+      ? 'Checklist completo de confidencialidad, anonimización NOM-004, conflicto de interés y financiamiento'
+      : 'Carta declaratoria firmada NOM-004 / conflicto de interés (PDF)';
+    faltantesCandado.push(lbl); faltantesF1.push(lbl);
+  }
+
+  const candadoEticoOk = faltantesCandado.length === 0;
+
+  // FRENTE 1 — Antiplagio (bloquea defensa/titulación, NO recolección)
+  f1Total++;
+  const apPct = tj.frente1.antiplagio.porcentaje;
+  const apUmbral = Number(tj.frente1.antiplagio.umbral_max || 20);
+  const apTienePct = apPct !== null && apPct !== '' && !isNaN(Number(apPct)) && Number(apPct) >= 0;
+  const antiplagioExcedido = Boolean(apTienePct && Number(apPct) > apUmbral);
+  const antiplagioOk = Boolean(apTienePct && Number(apPct) <= apUmbral && docValido('reporte_antiplagio'));
+  if (antiplagioOk) { f1Cumpl++; if (docAprobado('reporte_antiplagio')) f1Aprob++; }
+  else {
+    const lbl = antiplagioExcedido
+      ? ('Similitud antiplagio (' + Number(apPct) + '%) supera el umbral permitido (≤ ' + apUmbral + '%)')
+      : (!apTienePct ? 'Porcentaje y reporte PDF de antiplagio (≤ ' + apUmbral + '%)' : 'Reporte PDF oficial de antiplagio');
+    faltantesF1.push(lbl);
+  }
+
+  // FRENTE 2 — Protocolo + 10 secciones + Manuscrito final (+ Carta artículo si aplica)
+  f2Total++;
+  if (docValido('protocolo_archivo')) { f2Cumpl++; if (docAprobado('protocolo_archivo')) f2Aprob++; }
+  else faltantesF2.push('Protocolo de investigación (PDF/DOCX en Drive)');
+
+  let seccionesCumpl = 0;
+  let seccionesAprob = 0;
+  let seccionesEnRevision = 0;
+  let seccionesEnCorreccion = 0;
+  SECCIONES_TESIS_CATALOGO.forEach(s => {
+    f2Total++;
+    const sec = tj.secciones[s.key] || {};
+    const naHipOk = Boolean(s.permite_na_hipotesis && sec.hipotesis_no_aplica && String(sec.nota_residente || '').trim());
+    const secCompleta = Boolean(sec.completada || naHipOk);
+    if (sec.estatus_rev === 'en_revision') seccionesEnRevision++;
+    if (sec.estatus_rev === 'correccion') seccionesEnCorreccion++;
+    if (secCompleta && sec.estatus_rev !== 'correccion') {
+      f2Cumpl++; seccionesCumpl++;
+      if (sec.estatus_rev === 'aprobado') { f2Aprob++; seccionesAprob++; }
+    } else {
+      faltantesF2.push('Sección ' + s.num + ': ' + s.titulo + (sec.estatus_rev === 'correccion' ? ' (en corrección)' : ''));
+    }
+  });
+
+  f2Total++;
+  if (docValido('manuscrito_final')) { f2Cumpl++; if (docAprobado('manuscrito_final')) f2Aprob++; }
+  else faltantesF2.push(modalidad === 'articulo' ? 'Manuscrito completo del artículo científico (PDF/DOCX)' : 'Manuscrito final de Tesis (PDF/DOCX)');
+
+  if (modalidad === 'articulo') {
+    f2Total++;
+    const artOk = Boolean(docValido('carta_aceptacion_articulo') && tj.revista_articulo.revista);
+    if (artOk) { f2Cumpl++; if (docAprobado('carta_aceptacion_articulo')) f2Aprob++; }
+    else faltantesF2.push('Carta de aceptación/publicación como 1er autor y nombre de revista indexada');
+  }
+
+  // FRENTE 3 — Liberación académica y defensa
+  const f3Docs = [
+    ['carta_conclusion_ci', 'Carta de conclusión ante Comité de Investigación'],
+    ['liberacion_ensenanza', 'Constancia de liberación de Jefatura de Enseñanza'],
+    ['votos_aprobatorios', 'Votos aprobatorios firmados por sinodales/jurado'],
+    ['constancia_creditos', 'Constancia de término / 100% de créditos']
+  ];
+  f3Docs.forEach(pair => {
+    f3Total++;
+    if (docValido(pair[0])) { f3Cumpl++; if (docAprobado(pair[0])) f3Aprob++; }
+    else faltantesF3.push(pair[1] + ' (PDF)');
+  });
+
+  f3Total++;
+  const defOk = Boolean(tj.frente3.defensa_fecha && ['programada', 'aprobada', 'aprobada_mencion'].includes(tj.frente3.defensa_estatus));
+  if (defOk) { f3Cumpl++; f3Aprob++; }
+  else faltantesF3.push('Fecha y estatus de defensa de grado');
+
+  // Totales y porcentajes reales
+  const total = baseTotal + f1Total + f2Total + f3Total;
+  const cumplidos = baseCumpl + f1Cumpl + f2Cumpl + f3Cumpl;
+  const aprobados = baseAprob + f1Aprob + f2Aprob + f3Aprob;
+  const avancePct = total > 0 ? Math.round((cumplidos / total) * 100) : 0;
+  const aprobadosPct = total > 0 ? Math.round((aprobados / total) * 100) : 0;
+  const faltantesTotales = faltantesBase.concat(faltantesF1, faltantesF2, faltantesF3);
+
+  const docsObligEnRev = CATALOGO_DOCS_TESIS.filter(c => {
+    const aplica = c.obligatorio || (c.condicional === 'bioseguridad' && tj.frente1.bioseguridad_aplica) || (c.condicional === 'articulo' && modalidad === 'articulo');
+    if (!aplica) return false;
+    const d = docPorClave[c.clave];
+    return Boolean(d && d.estatus_rev === 'en_revision');
+  }).length;
+  const docsEnRevision = docs.filter(d => d.estatus_rev === 'en_revision').length;
+  const docsEnCorreccion = docs.filter(d => d.estatus_rev === 'correccion').length;
+  const itemsEnCorreccion = docsEnCorreccion + seccionesEnCorreccion;
+  const actaAprobada = docAprobado('acta_examen_grado');
+  const actaSubidaValida = docValido('acta_examen_grado');
+  const tieneActaGrado = Boolean(docPorClave.acta_examen_grado && docPorClave.acta_examen_grado.url);
+
+  const defensaAprobada = ['aprobada', 'aprobada_mencion'].includes(tj.frente3.defensa_estatus);
+  const esTitulada = estatusTitRow === 'titulada' && faltantesTotales.length === 0 && defensaAprobada && actaSubidaValida;
+  const entregaVencida = Boolean(fechaSig && fechaSig < hoy && !esTitulada);
+
+  const rolRes = String((usuarioObj && usuarioObj.rol) || '').trim();
+  let semaforo = 'en_proceso';
+  let semaforoLabel = 'En proceso';
+  if (esTitulada) {
+    semaforo = 'titulada';
+    semaforoLabel = 'Titulada';
+  } else if (faltantesTotales.length === 0 && itemsEnCorreccion === 0 && docsObligEnRev === 0 && seccionesEnRevision === 0) {
+    semaforo = 'lista_defensa';
+    semaforoLabel = 'Lista para titulación';
+  } else if (faltantesTotales.length === 0 && itemsEnCorreccion === 0 && (docsObligEnRev > 0 || seccionesEnRevision > 0)) {
+    semaforo = 'en_revision_final';
+    semaforoLabel = 'En revisión final';
+  } else if (entregaVencida || itemsEnCorreccion > 0 || antiplagioExcedido || (rolRes === 'R3' && (!candadoEticoOk || avancePct < 50))) {
+    semaforo = 'en_riesgo';
+    semaforoLabel = entregaVencida ? 'Atrasada / En riesgo' : (antiplagioExcedido ? 'Similitud excedida' : 'En riesgo / Requiere ajuste');
+  } else if (cumplidos === 0 && !titulo) {
+    semaforo = 'sin_iniciar';
+    semaforoLabel = 'Sin iniciar';
+  }
+
+  return {
+    total,
+    cumplidos,
+    aprobados,
+    avance_pct: avancePct,
+    aprobados_pct: aprobadosPct,
+    pct_base: baseTotal ? Math.round((baseCumpl / baseTotal) * 100) : 0,
+    pct_frente1: f1Total ? Math.round((f1Cumpl / f1Total) * 100) : 0,
+    pct_frente2: f2Total ? Math.round((f2Cumpl / f2Total) * 100) : 0,
+    pct_frente3: f3Total ? Math.round((f3Cumpl / f3Total) * 100) : 0,
+    secciones_cumplidas: seccionesCumpl,
+    secciones_aprobadas: seccionesAprob,
+    secciones_en_revision: seccionesEnRevision,
+    secciones_en_correccion: seccionesEnCorreccion,
+    docs_en_revision: docsEnRevision,
+    docs_oblig_en_revision: docsObligEnRev,
+    docs_en_correccion: docsEnCorreccion,
+    items_en_correccion: itemsEnCorreccion,
+    candado_etico_ok: candadoEticoOk,
+    ci_cei_ok: Boolean(ciOk && ceiOk),
+    antiplagio_ok: antiplagioOk,
+    antiplagio_excedido: antiplagioExcedido,
+    antiplagio_umbral: apUmbral,
+    tiene_acta_grado: tieneActaGrado,
+    acta_aprobada: actaAprobada,
+    entrega_vencida: entregaVencida,
+    faltantes_base: faltantesBase,
+    faltantes_candado_etico: faltantesCandado,
+    faltantes_frente1: faltantesF1,
+    faltantes_frente2: faltantesF2,
+    faltantes_frente3: faltantesF3,
+    faltantes_totales: faltantesTotales,
+    estatus_titulacion: esTitulada ? 'titulada' : (semaforo === 'lista_defensa' ? 'lista_defensa' : 'en_proceso'),
+    semaforo,
+    semaforo_label: semaforoLabel
+  };
+}
+
+function construirObjetoTesis_(residenteUsr, rowTesis, mapaUsuarios, hoyISO, viewerUsr) {
+  const tj = parsearTesisJson_(rowTesis && rowTesis.tesis_json);
+  if (rowTesis) {
+    if (!tj.diseno_metodologico && rowTesis.diseno_metodologico) tj.diseno_metodologico = String(rowTesis.diseno_metodologico);
+    if (!tj.guia_reporte && rowTesis.guia_reporte) tj.guia_reporte = String(rowTesis.guia_reporte);
+    if (rowTesis.modalidad && ['tradicional', 'articulo'].includes(String(rowTesis.modalidad).trim().toLowerCase())) {
+      tj.modalidad = String(rowTesis.modalidad).trim().toLowerCase();
+    }
+    if (!tj.director.nombre && rowTesis.asesor) {
+      const uAs = mapaUsuarios[rowTesis.asesor];
+      if (uAs) {
+        tj.director.id_usuario = uAs.id;
+        tj.director.nombre = uAs.nombre;
+      } else {
+        tj.director.nombre = String(rowTesis.asesor);
+      }
+    }
+  }
+  const fase = rowTesis ? normalizarFaseTesis_(rowTesis.fase) : 'elección de tema';
+  const resumen = evaluarResumenTesis_(rowTesis || {}, tj, residenteUsr, hoyISO);
+  const viewerId = viewerUsr ? (viewerUsr.id_usuario || viewerUsr.id) : '';
+  const esAsesor = viewerUsr ? esAsesorTesis_(viewerUsr, rowTesis, tj) : false;
+
+  return {
+    id_tesis: (rowTesis && rowTesis.id_tesis) || '',
+    id_usuario: residenteUsr.id,
+    nombre_residente: residenteUsr.nombre,
+    rol_residente: residenteUsr.rol,
+    grado_residente: residenteUsr.grado || residenteUsr.rol,
+    foto_residente: residenteUsr.foto_perfil || '',
+    estado_usuario: residenteUsr.estado || 'activo',
+    titulo: String((rowTesis && rowTesis.titulo) || '').trim(),
+    linea_investigacion: String((rowTesis && rowTesis.linea_investigacion) || '').trim(),
+    modalidad: tj.modalidad,
+    diseno_metodologico: tj.diseno_metodologico,
+    guia_reporte: tj.guia_reporte,
+    fase: fase,
+    avance_pct: resumen.avance_pct,
+    fecha_siguiente_entrega: normalizarFechaISO((rowTesis && rowTesis.fecha_siguiente_entrega) || ''),
+    asesor: String((rowTesis && rowTesis.asesor) || tj.director.id_usuario || tj.director.nombre || '').trim(),
+    observaciones: String((rowTesis && rowTesis.observaciones) || '').trim(),
+    candado_etico_ok: resumen.candado_etico_ok,
+    estatus_titulacion: resumen.estatus_titulacion,
+    drive_folder_id: String((rowTesis && rowTesis.drive_folder_id) || '').trim(),
+    drive_folder_url: String((rowTesis && rowTesis.drive_folder_url) || '').trim(),
+    actualizado_en: String((rowTesis && rowTesis.actualizado_en) || '').trim(),
+    actualizado_por: String((rowTesis && rowTesis.actualizado_por) || '').trim(),
+    es_propia: viewerId === residenteUsr.id,
+    es_asesor: esAsesor,
+    detalle: tj,
+    resumen: resumen
+  };
+}
+
+function obtenerTesisTablero_(u, todosUsuarios, hoyISO) {
+  if (!u || u.rol === 'rotante') return [];
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const hTesis = hoja('Tesis');
+  const rowsTesis = hTesis ? filas('Tesis').filter(r => !esEjemplo(r.id_tesis) && r.id_usuario) : [];
+  const rowPorUsuario = {};
+  rowsTesis.forEach(r => { rowPorUsuario[String(r.id_usuario)] = r; });
+
+  const mapaUsuarios = {};
+  todosUsuarios.forEach(x => { mapaUsuarios[x.id] = x; });
+
+  const residentes = todosUsuarios
+    .filter(x => RESIDENTE_ROLES.includes(x.rol) && (x.estado === 'activo' || Boolean(rowPorUsuario[x.id])))
+    .sort((a, b) => {
+      const ord = { R3: 0, R2: 1, R1: 2 };
+      const oa = ord[a.rol] !== undefined ? ord[a.rol] : 9;
+      const ob = ord[b.rol] !== undefined ? ord[b.rol] : 9;
+      if (oa !== ob) return oa - ob;
+      return String(a.nombre || '').localeCompare(String(b.nombre || ''));
+    });
+
+  const result = [];
+  residentes.forEach(res => {
+    const row = rowPorUsuario[res.id] || null;
+    const obj = construirObjetoTesis_(res, row, mapaUsuarios, hoyISO, u);
+    if (esAdmin || res.id === u.id_usuario || obj.es_asesor) {
+      result.push(obj);
+    }
+  });
+  return result;
+}
+
+function verificarAccesoTesis_(u) {
+  if (u.rol === 'rotante') {
+    throw new Error('Los médicos rotantes no tienen acceso al módulo de Tesis.');
+  }
+}
+
+function buscarOInicializarFilaTesis_(targetId, fieldsBase, u) {
+  const existente = hoja('Tesis') ? filas('Tesis').find(r => !esEjemplo(r.id_tesis) && String(r.id_usuario) === String(targetId)) : null;
+  if (existente) return existente;
+  const idTesis = 'TES-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
+  const tjDefault = crearEstructuraTesisJsonDefault_();
+  const payload = Object.assign({
+    id_tesis: idTesis,
+    id_usuario: targetId,
+    linea_investigacion: '',
+    fase: 'elección de tema',
+    avance_pct: 0,
+    fecha_siguiente_entrega: '',
+    asesor: '',
+    observaciones: '',
+    titulo: '',
+    modalidad: 'tradicional',
+    diseno_metodologico: '',
+    guia_reporte: '',
+    candado_etico_ok: 'no',
+    estatus_titulacion: 'en_proceso',
+    drive_folder_id: '',
+    drive_folder_url: '',
+    tesis_json: JSON.stringify(tjDefault),
+    actualizado_en: fechaHoraActualISO(),
+    actualizado_por: u ? u.id_usuario : ''
+  }, fieldsBase || {});
+  agregarFilaPorEncabezado('Tesis', COLUMNAS_TESIS_BASE, payload);
+  delete _MEM_FILAS['Tesis'];
+  return filas('Tesis').find(r => r.id_tesis === idTesis);
+}
+
+function guardarTesis(d) {
+  const u = sesion(d.token);
+  verificarAccesoTesis_(u);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const targetId = String(d.id_usuario || u.id_usuario).trim();
+
+  return conBloqueo(() => {
+    const targetUser = filas('Usuarios').find(x => !esEjemplo(x.id_usuario) && x.id_usuario === targetId);
+    if (!targetUser) throw new Error('Residente no encontrado.');
+    if (!RESIDENTE_ROLES.includes(targetUser.rol) && !esAdmin) {
+      throw new Error('Solo los residentes (R1–R3) pueden registrar tesis de titulación.');
+    }
+
+    const rowPrev = hoja('Tesis') ? filas('Tesis').find(r => !esEjemplo(r.id_tesis) && String(r.id_usuario) === targetId) : null;
+    const tj = parsearTesisJson_(rowPrev && rowPrev.tesis_json);
+    const esAsesor = esAsesorTesis_(u, rowPrev, tj);
+    if (!esAdmin && targetId !== u.id_usuario && !esAsesor) {
+      throw new Error('Sin permiso para editar la tesis de otro residente.');
+    }
+    const esRevisor = esAdmin || (esAsesor && targetId !== u.id_usuario);
+
+    // 1. Campos base (merge parcial)
+    const titulo = d.titulo !== undefined ? String(d.titulo || '').trim() : String((rowPrev && rowPrev.titulo) || '').trim();
+    const linea = d.linea_investigacion !== undefined ? String(d.linea_investigacion || '').trim() : String((rowPrev && rowPrev.linea_investigacion) || '').trim();
+    const fechaSig = d.fecha_siguiente_entrega !== undefined ? normalizarFechaISO(d.fecha_siguiente_entrega) : normalizarFechaISO((rowPrev && rowPrev.fecha_siguiente_entrega) || '');
+    const obs = d.observaciones !== undefined ? String(d.observaciones || '').trim() : String((rowPrev && rowPrev.observaciones) || '').trim();
+    const modalidad = d.modalidad !== undefined
+      ? (String(d.modalidad || '').trim().toLowerCase() === 'articulo' ? 'articulo' : 'tradicional')
+      : tj.modalidad;
+    const diseno = d.diseno_metodologico !== undefined ? String(d.diseno_metodologico || '').trim() : tj.diseno_metodologico;
+    const guia = d.guia_reporte !== undefined ? String(d.guia_reporte || '').trim() : tj.guia_reporte;
+    tj.modalidad = modalidad;
+    tj.diseno_metodologico = diseno;
+    tj.guia_reporte = guia;
+
+    if (d.revista_articulo && typeof d.revista_articulo === 'object') {
+      tj.revista_articulo = {
+        revista: d.revista_articulo.revista !== undefined ? String(d.revista_articulo.revista || '').trim() : tj.revista_articulo.revista,
+        indexacion: d.revista_articulo.indexacion !== undefined ? String(d.revista_articulo.indexacion || '').trim() : tj.revista_articulo.indexacion,
+        estatus_editorial: d.revista_articulo.estatus_editorial !== undefined ? String(d.revista_articulo.estatus_editorial || '').trim() : tj.revista_articulo.estatus_editorial,
+        doi_url: d.revista_articulo.doi_url !== undefined ? String(d.revista_articulo.doi_url || '').trim() : tj.revista_articulo.doi_url
+      };
+    }
+
+    if (d.director && typeof d.director === 'object') {
+      tj.director = {
+        id_usuario: d.director.id_usuario !== undefined ? String(d.director.id_usuario || '').trim() : tj.director.id_usuario,
+        nombre: d.director.nombre !== undefined ? String(d.director.nombre || '').trim() : tj.director.nombre,
+        especialidad_cedula: d.director.especialidad_cedula !== undefined ? String(d.director.especialidad_cedula || '').trim() : tj.director.especialidad_cedula,
+        adscripcion: d.director.adscripcion !== undefined ? String(d.director.adscripcion || '').trim() : tj.director.adscripcion
+      };
+    }
+    if (d.asesor_metodologico && typeof d.asesor_metodologico === 'object') {
+      tj.asesor_metodologico = {
+        requerido: d.asesor_metodologico.requerido !== undefined ? Boolean(d.asesor_metodologico.requerido) : tj.asesor_metodologico.requerido,
+        id_usuario: d.asesor_metodologico.id_usuario !== undefined ? String(d.asesor_metodologico.id_usuario || '').trim() : tj.asesor_metodologico.id_usuario,
+        nombre: d.asesor_metodologico.nombre !== undefined ? String(d.asesor_metodologico.nombre || '').trim() : tj.asesor_metodologico.nombre,
+        especialidad_cedula: d.asesor_metodologico.especialidad_cedula !== undefined ? String(d.asesor_metodologico.especialidad_cedula || '').trim() : tj.asesor_metodologico.especialidad_cedula,
+        adscripcion: d.asesor_metodologico.adscripcion !== undefined ? String(d.asesor_metodologico.adscripcion || '').trim() : tj.asesor_metodologico.adscripcion
+      };
+    }
+
+    // 2. Frente 1 — Ética y Regulatorio
+    if (d.frente1 && typeof d.frente1 === 'object') {
+      const f1 = d.frente1;
+      if (f1.ci_folio !== undefined) tj.frente1.ci_folio = String(f1.ci_folio || '').trim();
+      if (f1.ci_fecha !== undefined) tj.frente1.ci_fecha = normalizarFechaISO(f1.ci_fecha);
+      if (f1.cei_folio !== undefined) tj.frente1.cei_folio = String(f1.cei_folio || '').trim();
+      if (f1.cei_fecha !== undefined) tj.frente1.cei_fecha = normalizarFechaISO(f1.cei_fecha);
+      if (f1.bioseguridad_aplica !== undefined) tj.frente1.bioseguridad_aplica = Boolean(f1.bioseguridad_aplica);
+      if (f1.cb_folio !== undefined) tj.frente1.cb_folio = String(f1.cb_folio || '').trim();
+      if (f1.cb_fecha !== undefined) tj.frente1.cb_fecha = normalizarFechaISO(f1.cb_fecha);
+      if (f1.nivel_riesgo !== undefined) {
+        const nr = String(f1.nivel_riesgo || '').trim();
+        tj.frente1.nivel_riesgo = ['sin_riesgo', 'riesgo_minimo', 'riesgo_mayor'].includes(nr) ? nr : '';
+      }
+      if (f1.justificacion_riesgo !== undefined) tj.frente1.justificacion_riesgo = String(f1.justificacion_riesgo || '').trim();
+      if (f1.checklist_nom004 && typeof f1.checklist_nom004 === 'object') {
+        const c = f1.checklist_nom004;
+        if (c.confidencialidad !== undefined) tj.frente1.checklist_nom004.confidencialidad = Boolean(c.confidencialidad);
+        if (c.anonimizacion !== undefined) tj.frente1.checklist_nom004.anonimizacion = Boolean(c.anonimizacion);
+        if (c.sin_conflicto !== undefined) tj.frente1.checklist_nom004.sin_conflicto = Boolean(c.sin_conflicto);
+        if (c.financiamiento_declarado !== undefined) tj.frente1.checklist_nom004.financiamiento_declarado = Boolean(c.financiamiento_declarado);
+      }
+      if (f1.financiamiento_detalle !== undefined) tj.frente1.financiamiento_detalle = String(f1.financiamiento_detalle || '').trim();
+      if (f1.antiplagio && typeof f1.antiplagio === 'object') {
+        const ap = f1.antiplagio;
+        if (ap.porcentaje !== undefined) {
+          if (ap.porcentaje === '' || ap.porcentaje === null) {
+            tj.frente1.antiplagio.porcentaje = null;
+          } else {
+            const pNum = Number(ap.porcentaje);
+            if (isNaN(pNum) || pNum < 0 || pNum > 100) throw new Error('El porcentaje de similitud antiplagio debe estar entre 0 y 100.');
+            tj.frente1.antiplagio.porcentaje = pNum;
+          }
+        }
+        // Solo coordinación/asesor puede cambiar el umbral máximo permitido
+        if (ap.umbral_max !== undefined && esAdmin) {
+          const uNum = Number(ap.umbral_max);
+          if (isNaN(uNum) || uNum <= 0 || uNum > 100) throw new Error('El umbral máximo de antiplagio debe ser entre 1 y 100%.');
+          tj.frente1.antiplagio.umbral_max = uNum;
+        }
+        if (ap.herramienta !== undefined) tj.frente1.antiplagio.herramienta = String(ap.herramienta || '').trim();
+        if (ap.fecha !== undefined) tj.frente1.antiplagio.fecha = normalizarFechaISO(ap.fecha);
+      }
+    }
+
+    // 3. Frente 2 — 10 secciones (sin auto-aprobación del residente)
+    if (d.secciones && typeof d.secciones === 'object') {
+      SECCIONES_TESIS_CATALOGO.forEach(s => {
+        const inc = d.secciones[s.key];
+        if (!inc || typeof inc !== 'object') return;
+        const cur = tj.secciones[s.key];
+        const prevComp = cur.completada;
+        const prevNota = cur.nota_residente;
+        const prevNA = cur.hipotesis_no_aplica;
+        if (inc.completada !== undefined) cur.completada = Boolean(inc.completada);
+        if (s.permite_na_hipotesis && inc.hipotesis_no_aplica !== undefined) {
+          cur.hipotesis_no_aplica = Boolean(inc.hipotesis_no_aplica);
+        }
+        if (inc.nota_residente !== undefined) cur.nota_residente = String(inc.nota_residente || '').trim();
+
+        const cambioContenido = (cur.completada !== prevComp) || (cur.nota_residente !== prevNota) || (cur.hipotesis_no_aplica !== prevNA);
+        const cumpleAhora = cur.completada || (s.permite_na_hipotesis && cur.hipotesis_no_aplica && cur.nota_residente !== '');
+
+        if (!esRevisor) {
+          // El residente nunca puede auto-aprobarse
+          if (!cumpleAhora) {
+            cur.estatus_rev = 'pendiente';
+          } else if (cur.estatus_rev === 'pendiente' || (cur.estatus_rev === 'correccion' && (cambioContenido || inc.reenviar))) {
+            cur.estatus_rev = 'en_revision';
+          }
+        } else if (inc.estatus_rev && ['pendiente', 'en_revision', 'aprobado', 'correccion'].includes(String(inc.estatus_rev))) {
+          cur.estatus_rev = String(inc.estatus_rev);
+          cur.revisado_por = u.id_usuario;
+          cur.revisado_nombre = u.nombre;
+          cur.revisado_en = fechaHoraActualISO();
+        }
+      });
+    }
+
+    // 4. Frente 3 — Defensa de grado
+    if (d.frente3 && typeof d.frente3 === 'object') {
+      const f3 = d.frente3;
+      if (f3.defensa_fecha !== undefined) tj.frente3.defensa_fecha = normalizarFechaISO(f3.defensa_fecha);
+      if (f3.defensa_estatus !== undefined) {
+        const est = String(f3.defensa_estatus || '').trim();
+        if (ESTATUS_DEFENSA_TESIS.some(x => x.id === est)) {
+          if (!esAdmin && ['aprobada', 'aprobada_mencion'].includes(est)) {
+            throw new Error('Solo la coordinación puede registrar el resultado oficial aprobado de la defensa.');
+          }
+          tj.frente3.defensa_estatus = est;
+        }
+      }
+      if (f3.sinodales !== undefined) tj.frente3.sinodales = String(f3.sinodales || '').trim();
+      if (f3.resultado_nota !== undefined) tj.frente3.resultado_nota = String(f3.resultado_nota || '').trim();
+    }
+
+    // Carpeta Drive (se crea al guardar o cuando se solicita)
+    let folderId = String((rowPrev && rowPrev.drive_folder_id) || '').trim();
+    let folderUrl = String((rowPrev && rowPrev.drive_folder_url) || '').trim();
+    if ((!folderId || !folderUrl) && d.crear_carpeta_drive !== false && typeof DriveApp !== 'undefined') {
+      const carp = obtenerOCrearCarpetaTesisResidente_(targetUser, folderId);
+      folderId = carp.id;
+      folderUrl = carp.url;
+    }
+
+    // Evaluación real ANTES de validar candados de fase
+    const estatusPrev = String((rowPrev && rowPrev.estatus_titulacion) || '').trim().toLowerCase();
+    const rowEval = {
+      titulo,
+      linea_investigacion: linea,
+      modalidad,
+      diseno_metodologico: diseno,
+      guia_reporte: guia,
+      fecha_siguiente_entrega: fechaSig,
+      estatus_titulacion: estatusPrev
+    };
+    const hoy = fechaHoyISO();
+    const resumenPre = evaluarResumenTesis_(rowEval, tj, targetUser, hoy);
+
+    // 5. Validar transición de fase y candados normativos
+    const faseFinal = d.fase !== undefined ? normalizarFaseTesis_(d.fase) : (rowPrev ? normalizarFaseTesis_(rowPrev.fase) : 'elección de tema');
+    if (FASES_TESIS_POST_COMITES.includes(faseFinal) && !resumenPre.candado_etico_ok) {
+      throw new Error('CANDADO ÉTICO (NOM-012-SSA3-2012): Antes de pasar a "' + faseFinal + '" debes completar: ' + resumenPre.faltantes_candado_etico.join(', ') + '.');
+    }
+    if (faseFinal === 'lista para defensa / titulada') {
+      if (resumenPre.faltantes_totales.length > 0 || resumenPre.items_en_correccion > 0) {
+        const msgPend = resumenPre.faltantes_totales.slice(0, 6).join('; ');
+        throw new Error('No es posible pasar a "lista para defensa / titulada" mientras existan requisitos pendientes o en corrección: ' + msgPend + (resumenPre.faltantes_totales.length > 6 ? ' (y ' + (resumenPre.faltantes_totales.length - 6) + ' más).' : '.'));
+      }
+      if (!esRevisor && resumenPre.aprobados < resumenPre.total) {
+        throw new Error('Todos los requisitos obligatorios deben estar aprobados por coordinación/asesor antes de pasar a "lista para defensa / titulada".');
+      }
+    }
+
+    let estatusTitFinal = estatusPrev === 'titulada' ? 'titulada' : 'en_proceso';
+    if (d.marcar_titulada === true) {
+      if (!esAdmin) throw new Error('Solo la coordinación puede marcar una tesis como Titulada.');
+      if (resumenPre.faltantes_totales.length > 0 || resumenPre.items_en_correccion > 0) {
+        throw new Error('No se puede marcar como Titulada: faltan requisitos obligatorios por cumplir o aprobar.');
+      }
+      if (!['aprobada', 'aprobada_mencion'].includes(tj.frente3.defensa_estatus)) {
+        throw new Error('Registra primero la defensa de grado como "Aprobada" o "Aprobada con mención honorífica".');
+      }
+      if (!tj.documentos.some(x => x.clave_doc === 'acta_examen_grado' && x.url && x.estatus_rev !== 'correccion')) {
+        throw new Error('Sube primero el Acta de examen profesional / defensa de grado (Frente 3) para marcar como Titulada.');
+      }
+      estatusTitFinal = 'titulada';
+    } else if (d.marcar_titulada === false && esAdmin) {
+      estatusTitFinal = 'en_proceso';
+    }
+
+    rowEval.estatus_titulacion = estatusTitFinal;
+    const resumenFinal = evaluarResumenTesis_(rowEval, tj, targetUser, hoy);
+    const asesorCol = tj.director.id_usuario || tj.director.nombre || String((rowPrev && rowPrev.asesor) || '');
+    const ahoraTS = fechaHoraActualISO();
+
+    const campos = {
+      linea_investigacion: linea,
+      fase: faseFinal,
+      avance_pct: resumenFinal.avance_pct,
+      fecha_siguiente_entrega: fechaSig,
+      asesor: asesorCol,
+      observaciones: obs,
+      titulo: titulo,
+      modalidad: modalidad,
+      diseno_metodologico: diseno,
+      guia_reporte: guia,
+      candado_etico_ok: resumenFinal.candado_etico_ok ? 'sí' : 'no',
+      estatus_titulacion: estatusTitFinal === 'titulada' ? 'titulada' : resumenFinal.estatus_titulacion,
+      drive_folder_id: folderId,
+      drive_folder_url: folderUrl,
+      tesis_json: JSON.stringify(tj),
+      actualizado_en: ahoraTS,
+      actualizado_por: u.id_usuario
+    };
+
+    let idTesis;
+    if (rowPrev) {
+      actualizar('Tesis', rowPrev._fila, campos);
+      idTesis = rowPrev.id_tesis;
+    } else {
+      idTesis = 'TES-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
+      agregarFilaPorEncabezado('Tesis', COLUMNAS_TESIS_BASE, Object.assign({ id_tesis: idTesis, id_usuario: targetId }, campos));
+      delete _MEM_FILAS['Tesis'];
+    }
+
+    return {
+      mensaje: 'Cambios de tesis guardados correctamente (avance real: ' + resumenFinal.avance_pct + '%).',
+      id_tesis: idTesis,
+      fase: faseFinal,
+      avance_pct: resumenFinal.avance_pct,
+      candado_etico_ok: resumenFinal.candado_etico_ok,
+      drive_folder_url: folderUrl,
+      estatus_titulacion: campos.estatus_titulacion,
+      resumen: resumenFinal
+    };
+  });
+}
+
+function crearCarpetaTesis(d) {
+  const u = sesion(d.token);
+  verificarAccesoTesis_(u);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const targetId = String(d.id_usuario || u.id_usuario).trim();
+
+  return conBloqueo(() => {
+    const targetUser = filas('Usuarios').find(x => !esEjemplo(x.id_usuario) && x.id_usuario === targetId);
+    if (!targetUser) throw new Error('Residente no encontrado.');
+    const rowPrev = hoja('Tesis') ? filas('Tesis').find(r => !esEjemplo(r.id_tesis) && String(r.id_usuario) === targetId) : null;
+    const tj = parsearTesisJson_(rowPrev && rowPrev.tesis_json);
+    if (!esAdmin && targetId !== u.id_usuario && !esAsesorTesis_(u, rowPrev, tj)) {
+      throw new Error('Sin permiso para crear la carpeta Drive de esta tesis.');
+    }
+    const carp = obtenerOCrearCarpetaTesisResidente_(targetUser, rowPrev && rowPrev.drive_folder_id);
+    const campos = {
+      drive_folder_id: carp.id,
+      drive_folder_url: carp.url,
+      actualizado_en: fechaHoraActualISO(),
+      actualizado_por: u.id_usuario
+    };
+    if (rowPrev) {
+      actualizar('Tesis', rowPrev._fila, campos);
+    } else {
+      buscarOInicializarFilaTesis_(targetId, campos, u);
+    }
+    return { mensaje: 'Carpeta de Tesis lista en Google Drive.', drive_folder_id: carp.id, drive_folder_url: carp.url };
+  });
+}
+
+function subirDocumentoTesis(d) {
+  const u = sesion(d.token);
+  verificarAccesoTesis_(u);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const targetId = String(d.id_usuario || u.id_usuario).trim();
+  const claveDoc = String(d.clave_doc || '').trim();
+  const catDoc = CATALOGO_DOCS_TESIS.find(x => x.clave === claveDoc);
+  if (!catDoc) throw new Error('Tipo de documento de tesis no válido: ' + claveDoc);
+
+  return conBloqueo(() => {
+    const targetUser = filas('Usuarios').find(x => !esEjemplo(x.id_usuario) && x.id_usuario === targetId);
+    if (!targetUser) throw new Error('Residente no encontrado.');
+
+    let rowPrev = hoja('Tesis') ? filas('Tesis').find(r => !esEjemplo(r.id_tesis) && String(r.id_usuario) === targetId) : null;
+    const tj = parsearTesisJson_(rowPrev && rowPrev.tesis_json);
+    const esAsesor = esAsesorTesis_(u, rowPrev, tj);
+    if (!esAdmin && targetId !== u.id_usuario && !esAsesor) {
+      throw new Error('Sin permiso para subir documentos a esta tesis.');
+    }
+    const esRevisor = esAdmin || (esAsesor && targetId !== u.id_usuario);
+
+    if (!catDoc.multiple && tj.documentos.some(x => x.clave_doc === claveDoc)) {
+      throw new Error('Ya existe un archivo registrado en este requisito. Elimínalo primero para subir una nueva versión.');
+    }
+
+    let folderId = String((rowPrev && rowPrev.drive_folder_id) || '').trim();
+    let folderUrl = String((rowPrev && rowPrev.drive_folder_url) || '').trim();
+    let urlFinal = String(d.url || '').trim();
+    let driveFileId = '';
+    let nombreArch = String(d.archivo_nombre || d.titulo || catDoc.titulo).trim();
+
+    if (d.archivo_base64) {
+      const carp = obtenerOCrearCarpetaTesisResidente_(targetUser, folderId);
+      folderId = carp.id;
+      folderUrl = carp.url;
+      const bytes = Utilities.base64Decode(String(d.archivo_base64));
+      const cleanName = String(nombreArch || (claveDoc + '.pdf')).replace(/[\\/:*?"<>|]/g, '_');
+      const finalFileName = '[' + catDoc.prefijo + '] ' + cleanName;
+      const blob = Utilities.newBlob(bytes, d.archivo_mime || 'application/octet-stream', finalFileName);
+      const archivo = carp.folder.createFile(blob);
+      try {
+        archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (_) {}
+      driveFileId = archivo.getId();
+      urlFinal = archivo.getUrl();
+      nombreArch = cleanName;
+    } else if (urlFinal && !/^https?:\/\//i.test(urlFinal)) {
+      throw new Error('El enlace externo debe iniciar con https:// o http://');
+    }
+
+    if (!urlFinal) throw new Error('Adjunta un archivo (PDF/DOCX) o pega un enlace válido.');
+
+    // Guardar folio o porcentaje opcional si viene junto con la carga del archivo
+    if (d.folio !== undefined && String(d.folio || '').trim() !== '') {
+      if (claveDoc === 'dictamen_ci') tj.frente1.ci_folio = String(d.folio).trim();
+      if (claveDoc === 'dictamen_cei') tj.frente1.cei_folio = String(d.folio).trim();
+      if (claveDoc === 'dictamen_cb') tj.frente1.cb_folio = String(d.folio).trim();
+    }
+    if (d.fecha_dictamen) {
+      if (claveDoc === 'dictamen_ci') tj.frente1.ci_fecha = normalizarFechaISO(d.fecha_dictamen);
+      if (claveDoc === 'dictamen_cei') tj.frente1.cei_fecha = normalizarFechaISO(d.fecha_dictamen);
+      if (claveDoc === 'dictamen_cb') tj.frente1.cb_fecha = normalizarFechaISO(d.fecha_dictamen);
+    }
+    if (claveDoc === 'reporte_antiplagio' && d.porcentaje !== undefined && d.porcentaje !== '') {
+      const pNum = Number(d.porcentaje);
+      if (isNaN(pNum) || pNum < 0 || pNum > 100) throw new Error('El porcentaje de similitud antiplagio debe estar entre 0 y 100.');
+      tj.frente1.antiplagio.porcentaje = pNum;
+      tj.frente1.antiplagio.fecha = fechaHoyISO();
+    }
+
+    const ahoraTS = fechaHoraActualISO();
+    const docObj = {
+      id_doc: 'TDOC-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100),
+      clave_doc: claveDoc,
+      titulo: String(d.titulo || catDoc.titulo).trim(),
+      nombre_archivo: nombreArch,
+      url: urlFinal,
+      drive_file_id: driveFileId,
+      fecha: ahoraTS,
+      subido_por: u.id_usuario,
+      subido_nombre: u.nombre,
+      comentario: String(d.comentario || '').trim(),
+      estatus_rev: esRevisor ? 'aprobado' : 'en_revision',
+      comentario_rev: '',
+      revisado_por: esRevisor ? u.id_usuario : '',
+      revisado_nombre: esRevisor ? u.nombre : '',
+      revisado_en: esRevisor ? ahoraTS : ''
+    };
+    tj.documentos.push(docObj);
+
+    if (!rowPrev) {
+      rowPrev = buscarOInicializarFilaTesis_(targetId, { drive_folder_id: folderId, drive_folder_url: folderUrl }, u);
+    }
+    const rowEval = {
+      titulo: rowPrev.titulo,
+      linea_investigacion: rowPrev.linea_investigacion,
+      modalidad: tj.modalidad,
+      diseno_metodologico: tj.diseno_metodologico,
+      guia_reporte: tj.guia_reporte,
+      fecha_siguiente_entrega: rowPrev.fecha_siguiente_entrega,
+      estatus_titulacion: rowPrev.estatus_titulacion
+    };
+    const resumen = evaluarResumenTesis_(rowEval, tj, targetUser, fechaHoyISO());
+
+    actualizar('Tesis', rowPrev._fila, {
+      avance_pct: resumen.avance_pct,
+      candado_etico_ok: resumen.candado_etico_ok ? 'sí' : 'no',
+      estatus_titulacion: resumen.estatus_titulacion,
+      drive_folder_id: folderId,
+      drive_folder_url: folderUrl,
+      tesis_json: JSON.stringify(tj),
+      actualizado_en: ahoraTS,
+      actualizado_por: u.id_usuario
+    });
+
+    if (esRevisor) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'tesis',
+        ref_id: targetId,
+        destinatario: targetId,
+        titulo: 'Documento agregado a tu Tesis: ' + catDoc.titulo,
+        mensaje: u.nombre + ' cargó y aprobó "' + nombreArch + '" en tu expediente de Tesis.',
+        prioridad: 'normal',
+        id_autor: u.id_usuario
+      });
+    } else {
+      const destNotif = ['coordinacion'];
+      if (tj.director.id_usuario && tj.director.id_usuario !== u.id_usuario) destNotif.push(tj.director.id_usuario);
+      if (tj.asesor_metodologico.id_usuario && tj.asesor_metodologico.id_usuario !== u.id_usuario) destNotif.push(tj.asesor_metodologico.id_usuario);
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'tesis',
+        ref_id: targetId,
+        destinatario: destNotif,
+        titulo: 'Tesis · Nueva entrega: ' + catDoc.titulo,
+        mensaje: u.nombre + ' subió "' + nombreArch + '" (' + catDoc.titulo + ') para revisión en el módulo de Tesis.',
+        prioridad: 'normal',
+        id_autor: u.id_usuario
+      });
+    }
+
+    return {
+      mensaje: 'Archivo subido correctamente a Drive.',
+      documento: docObj,
+      drive_folder_url: folderUrl,
+      avance_pct: resumen.avance_pct,
+      resumen: resumen
+    };
+  });
+}
+
+function eliminarDocumentoTesis(d) {
+  const u = sesion(d.token);
+  verificarAccesoTesis_(u);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const targetId = String(d.id_usuario || u.id_usuario).trim();
+  const idDoc = String(d.id_doc || '').trim();
+  const claveDoc = String(d.clave_doc || '').trim();
+  if (!idDoc && !claveDoc) throw new Error('Identificador de documento requerido.');
+
+  return conBloqueo(() => {
+    const targetUser = filas('Usuarios').find(x => !esEjemplo(x.id_usuario) && x.id_usuario === targetId);
+    if (!targetUser) throw new Error('Residente no encontrado.');
+    const rowPrev = hoja('Tesis') ? filas('Tesis').find(r => !esEjemplo(r.id_tesis) && String(r.id_usuario) === targetId) : null;
+    if (!rowPrev) throw new Error('Registro de tesis no encontrado.');
+    const tj = parsearTesisJson_(rowPrev.tesis_json);
+    const esAsesor = esAsesorTesis_(u, rowPrev, tj);
+    if (!esAdmin && targetId !== u.id_usuario && !esAsesor) {
+      throw new Error('Sin permiso para eliminar documentos de esta tesis.');
+    }
+    if (String(rowPrev.estatus_titulacion || '').toLowerCase() === 'titulada' && !esAdmin) {
+      throw new Error('No puedes eliminar documentos de una tesis titulada. Contacta a coordinación.');
+    }
+
+    const doc = tj.documentos.find(x => (idDoc && x.id_doc === idDoc) || (!idDoc && claveDoc && x.clave_doc === claveDoc));
+    if (!doc) throw new Error('Documento no encontrado en la tesis.');
+
+    if (doc.drive_file_id && typeof DriveApp !== 'undefined') {
+      try { DriveApp.getFileById(doc.drive_file_id).setTrashed(true); } catch (_) {}
+    }
+    tj.documentos = tj.documentos.filter(x => x.id_doc !== doc.id_doc);
+
+    const rowEval = {
+      titulo: rowPrev.titulo,
+      linea_investigacion: rowPrev.linea_investigacion,
+      modalidad: tj.modalidad,
+      diseno_metodologico: tj.diseno_metodologico,
+      guia_reporte: tj.guia_reporte,
+      fecha_siguiente_entrega: rowPrev.fecha_siguiente_entrega,
+      estatus_titulacion: rowPrev.estatus_titulacion
+    };
+    const resumen = evaluarResumenTesis_(rowEval, tj, targetUser, fechaHoyISO());
+
+    actualizar('Tesis', rowPrev._fila, {
+      avance_pct: resumen.avance_pct,
+      candado_etico_ok: resumen.candado_etico_ok ? 'sí' : 'no',
+      estatus_titulacion: resumen.estatus_titulacion,
+      tesis_json: JSON.stringify(tj),
+      actualizado_en: fechaHoraActualISO(),
+      actualizado_por: u.id_usuario
+    });
+
+    return {
+      mensaje: 'Documento eliminado. Ya puedes subir una nueva versión.',
+      avance_pct: resumen.avance_pct,
+      resumen: resumen
+    };
+  });
+}
+
+function revisarElementoTesis(d) {
+  const u = sesion(d.token);
+  verificarAccesoTesis_(u);
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const targetId = String(d.id_usuario || '').trim();
+  if (!targetId) throw new Error('ID de residente requerido.');
+  const tipo = String(d.tipo || 'general').trim().toLowerCase(); // 'documento' | 'seccion' | 'general'
+  const decision = String(d.decision || 'aprobado').trim().toLowerCase(); // 'aprobado' | 'correccion'
+  if (!['aprobado', 'correccion'].includes(decision)) throw new Error('Decisión inválida (usa aprobado o correccion).');
+  const comentario = String(d.comentario || '').trim();
+  if (decision === 'correccion' && !comentario) {
+    throw new Error('Describe los comentarios o correcciones solicitadas.');
+  }
+
+  return conBloqueo(() => {
+    const targetUser = filas('Usuarios').find(x => !esEjemplo(x.id_usuario) && x.id_usuario === targetId);
+    if (!targetUser) throw new Error('Residente no encontrado.');
+    const rowPrev = hoja('Tesis') ? filas('Tesis').find(r => !esEjemplo(r.id_tesis) && String(r.id_usuario) === targetId) : null;
+    if (!rowPrev) throw new Error('El residente aún no tiene registro de Tesis.');
+    const tj = parsearTesisJson_(rowPrev.tesis_json);
+    const esAsesor = esAsesorTesis_(u, rowPrev, tj);
+    if (!esAdmin && !(esAsesor && targetId !== u.id_usuario)) {
+      throw new Error('Solo el Profesor Titular, Adjuntos o el Asesor asignado pueden revisar y aprobar tesis.');
+    }
+
+    const ahoraTS = fechaHoraActualISO();
+    let refLabel = 'Revisión general';
+
+    if (tipo === 'documento') {
+      const idDoc = String(d.id_doc || '').trim();
+      const claveDoc = String(d.clave_doc || '').trim();
+      const doc = tj.documentos.find(x => (idDoc && x.id_doc === idDoc) || (!idDoc && claveDoc && x.clave_doc === claveDoc));
+      if (!doc) throw new Error('Documento de tesis no encontrado.');
+      doc.estatus_rev = decision;
+      doc.comentario_rev = comentario;
+      doc.revisado_por = u.id_usuario;
+      doc.revisado_nombre = u.nombre;
+      doc.revisado_en = ahoraTS;
+      refLabel = doc.titulo || doc.clave_doc;
+    } else if (tipo === 'seccion') {
+      const secKey = String(d.seccion_key || '').trim();
+      if (secKey === 'todas_completadas') {
+        let marcadas = 0;
+        SECCIONES_TESIS_CATALOGO.forEach(s => {
+          const sec = tj.secciones[s.key];
+          const naOk = s.permite_na_hipotesis && sec.hipotesis_no_aplica && String(sec.nota_residente || '').trim();
+          if (sec.completada || naOk) {
+            sec.estatus_rev = decision;
+            sec.comentario_rev = comentario;
+            sec.revisado_por = u.id_usuario;
+            sec.revisado_nombre = u.nombre;
+            sec.revisado_en = ahoraTS;
+            marcadas++;
+          }
+        });
+        if (!marcadas) throw new Error('No hay secciones marcadas como completadas para revisar.');
+        refLabel = marcadas + ' sección(es) completadas';
+      } else {
+        const sDef = SECCIONES_TESIS_CATALOGO.find(s => s.key === secKey);
+        if (!sDef) throw new Error('Sección no válida: ' + secKey);
+        const sec = tj.secciones[secKey];
+        sec.estatus_rev = decision;
+        sec.comentario_rev = comentario;
+        sec.revisado_por = u.id_usuario;
+        sec.revisado_nombre = u.nombre;
+        sec.revisado_en = ahoraTS;
+        refLabel = 'Sección ' + sDef.num + ' · ' + sDef.titulo;
+      }
+    } else {
+      refLabel = 'Retroalimentación general';
+    }
+
+    tj.historial_revisiones.unshift({
+      id: 'TREV-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100),
+      fecha: ahoraTS,
+      tipo: tipo,
+      referencia: refLabel,
+      decision: decision,
+      comentario: comentario,
+      revisor_id: u.id_usuario,
+      revisor_nombre: u.nombre,
+      revisor_rol: u.rol
+    });
+    if (tj.historial_revisiones.length > 120) tj.historial_revisiones = tj.historial_revisiones.slice(0, 120);
+
+    const fechaSigFinal = d.fecha_siguiente_entrega !== undefined && d.fecha_siguiente_entrega !== ''
+      ? normalizarFechaISO(d.fecha_siguiente_entrega)
+      : normalizarFechaISO(rowPrev.fecha_siguiente_entrega || '');
+
+    const rowEval = {
+      titulo: rowPrev.titulo,
+      linea_investigacion: rowPrev.linea_investigacion,
+      modalidad: tj.modalidad,
+      diseno_metodologico: tj.diseno_metodologico,
+      guia_reporte: tj.guia_reporte,
+      fecha_siguiente_entrega: fechaSigFinal,
+      estatus_titulacion: rowPrev.estatus_titulacion
+    };
+    const resumen = evaluarResumenTesis_(rowEval, tj, targetUser, fechaHoyISO());
+
+    actualizar('Tesis', rowPrev._fila, {
+      avance_pct: resumen.avance_pct,
+      candado_etico_ok: resumen.candado_etico_ok ? 'sí' : 'no',
+      estatus_titulacion: resumen.estatus_titulacion,
+      fecha_siguiente_entrega: fechaSigFinal,
+      observaciones: comentario || String(rowPrev.observaciones || ''),
+      tesis_json: JSON.stringify(tj),
+      actualizado_en: ahoraTS,
+      actualizado_por: u.id_usuario
+    });
+
+    const tituloAviso = decision === 'correccion'
+      ? ('Correcciones en Tesis: ' + refLabel)
+      : ('Tesis aprobada: ' + refLabel);
+    const msgAviso = u.nombre + (decision === 'correccion' ? ' solicitó correcciones en ' : ' aprobó ') +
+      refLabel + (comentario ? ' · Comentario: ' + comentario : '.') +
+      (fechaSigFinal && d.fecha_siguiente_entrega ? ' · Siguiente entrega: ' + fechaSigFinal : '');
+
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'tesis',
+      ref_id: targetId,
+      destinatario: targetId,
+      titulo: tituloAviso,
+      mensaje: msgAviso,
+      prioridad: decision === 'correccion' ? 'urgente' : 'normal',
+      id_autor: u.id_usuario
+    });
+
+    return {
+      mensaje: decision === 'correccion' ? 'Correcciones enviadas y notificadas al residente.' : 'Elemento aprobado y notificado al residente.',
+      avance_pct: resumen.avance_pct,
+      resumen: resumen
+    };
   });
 }
 

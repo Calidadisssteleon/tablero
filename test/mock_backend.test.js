@@ -85,6 +85,10 @@ const sheetsData = {
     [2, 'extrañamiento', 3, ''],
     [3, 'nota mala', 3, ''],
     [4, 'expulsión', '', 'Reprobar un año completo también lo causa']
+  ],
+  Tesis: [
+    ['id_tesis', 'id_usuario', 'linea_investigacion', 'fase', 'avance_pct', 'fecha_siguiente_entrega', 'asesor', 'observaciones'],
+    ['EJ-T1', 'EJ-U2', 'Seguridad del paciente', 'protocolo', 45, '2026-12-01', 'EJ-U0', '']
   ]
 };
 
@@ -2320,4 +2324,229 @@ if (archivosDrive.some(f => String(f.name || '').includes('[presentaciones_clase
 }
 console.log('✓ 57. Todas las carpetas Drive centralizadas bajo "Tablero de Control Residencia" y presentaciones separadas de Expedientes');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (57/57) ---');
+// 58. Tesis — Permisos por rol (R1-R3, titular y adjunto permitidos; rotante bloqueado)
+const resSolRot = dispatch('solicitarAcceso', {
+  nombre: 'Dr. Rotante Tesis Bloqueado',
+  correo: 'rotante.tesis@issste.gob.mx',
+  rol: 'rotante',
+  password: 'Password123'
+});
+if (!resSolRot.ok) throw new Error('Falló alta rotante para prueba 58: ' + resSolRot.error);
+const usrRotRow = sheetsData.Usuarios.find(r => r[2] === 'rotante.tesis@issste.gob.mx');
+const idRotanteTest = usrRotRow[0];
+const resAprRot = dispatch('resolverSolicitud', { token: adminToken, id: idRotanteTest, aprobar: true });
+if (!resAprRot.ok) throw new Error('Falló aprobar rotante: ' + resAprRot.error);
+const rotLogin = dispatch('login', { correo: 'rotante.tesis@issste.gob.mx', password: 'Password123' });
+if (!rotLogin.ok) throw new Error('Falló login rotante: ' + rotLogin.error);
+const rotToken = rotLogin.data.token;
+
+const tabRotTesis = dispatch('obtenerTablero', { token: rotToken }).data;
+if (!Array.isArray(tabRotTesis.tesis) || tabRotTesis.tesis.length !== 0 || tabRotTesis.catalogo_tesis !== null) {
+  throw new Error('Rotante no debe recibir datos ni catálogo de Tesis');
+}
+if (dispatch('guardarTesis', { token: rotToken, titulo: 'No permitido' }).ok) {
+  throw new Error('Rotante no debe poder ejecutar guardarTesis');
+}
+if (dispatch('subirDocumentoTesis', { token: rotToken, clave_doc: 'protocolo_archivo', url: 'https://drive.google.com/x' }).ok) {
+  throw new Error('Rotante no debe poder ejecutar subirDocumentoTesis');
+}
+const tabAnaTesis0 = dispatch('obtenerTablero', { token: anaToken }).data;
+if (!tabAnaTesis0.tesis.some(t => t.id_usuario === idAna) || tabAnaTesis0.tesis.some(t => t.id_usuario === idLuis)) {
+  throw new Error('Residente solo debe ver su propia tesis en obtenerTablero');
+}
+const tabAdmTesis0 = dispatch('obtenerTablero', { token: adminToken }).data;
+if (!tabAdmTesis0.tesis.some(t => t.id_usuario === idAna) || !tabAdmTesis0.tesis.some(t => t.id_usuario === idLuis)) {
+  throw new Error('Coordinación debe ver las tesis de todos los residentes activos');
+}
+// Un residente no puede editar la tesis de otro residente si no es su asesor
+if (dispatch('guardarTesis', { token: luisTokenAct, id_usuario: idAna, titulo: 'Intrusión' }).ok) {
+  throw new Error('Residente ajeno no debe poder editar tesis de otro residente');
+}
+console.log('✓ 58. Tesis: permisos por rol (R1–R3, titular/adjunto activos; rotante y terceros bloqueados) verificados');
+
+// 59. Tesis — Datos generales, carpeta Drive bajo raíz centralizada y avance real sin inflación por fase
+const resTesisBase = dispatch('guardarTesis', {
+  token: anaToken,
+  titulo: 'Mejora de adherencia a rondas de seguridad en hospitalización',
+  linea_investigacion: 'Seguridad del paciente',
+  modalidad: 'tradicional',
+  diseno_metodologico: 'Cuasiexperimental de mejora continua (PHVA / PDSA)',
+  guia_reporte: 'SQUIRE 2.0',
+  fase: 'protocolo',
+  fecha_siguiente_entrega: '2027-06-30',
+  director: {
+    id_usuario: '',
+    nombre: 'Dra. Mariana Directora',
+    especialidad_cedula: 'Calidad Clínica · Céd. 998877',
+    adscripcion: 'HR ISSSTE León'
+  }
+});
+if (!resTesisBase.ok || !resTesisBase.data.drive_folder_url) {
+  throw new Error('Falló guardarTesis base: ' + JSON.stringify(resTesisBase));
+}
+if (!Object.keys(driveFolders).some(k => k.startsWith('Tablero de Control Residencia/Tesis Calidad ISSSTE/'))) {
+  throw new Error('La carpeta de Tesis debe crearse dentro de "Tablero de Control Residencia/Tesis Calidad ISSSTE/": ' + JSON.stringify(Object.keys(driveFolders)));
+}
+const pctBase = resTesisBase.data.avance_pct;
+if (pctBase <= 0 || pctBase >= 20) {
+  throw new Error('Avance real con solo datos base + director (2/24 ≈ 8%) inesperado: ' + pctBase);
+}
+// Cambiar de protocolo a comités CI/CEI por sí solo NO debe inflar avance_pct
+const resTesisFaseSolo = dispatch('guardarTesis', { token: anaToken, fase: 'comités CI/CEI' });
+if (!resTesisFaseSolo.ok || resTesisFaseSolo.data.avance_pct !== pctBase) {
+  throw new Error('Cambiar fase sin cumplir evidencias no debe inflar avance_pct: ' + JSON.stringify(resTesisFaseSolo));
+}
+console.log('✓ 59. Tesis: datos generales, carpeta Drive centralizada y avance real sin inflación por fase verificados');
+
+// 60. Tesis — Candado Ético (Frente 1 NOM-012 / NOM-004 + Bioseguridad condicional)
+const resBloqEtico = dispatch('guardarTesis', { token: anaToken, fase: 'recolección y análisis' });
+if (resBloqEtico.ok || !String(resBloqEtico.error || '').includes('CANDADO ÉTICO')) {
+  throw new Error('Debe bloquear paso a "recolección y análisis" sin candado ético completo: ' + JSON.stringify(resBloqEtico));
+}
+// Subir CI, CEI, Consentimiento y Declaratoria NOM-004 + marcar bioseguridad_aplica = true
+dispatch('guardarTesis', {
+  token: anaToken,
+  frente1: {
+    ci_folio: 'CI-2026-001',
+    cei_folio: 'CEI-2026-001',
+    bioseguridad_aplica: true,
+    nivel_riesgo: 'riesgo_minimo',
+    justificacion_riesgo: 'Intervención de mejora no invasiva con datos anonimizados.',
+    checklist_nom004: {
+      confidencialidad: true,
+      anonimizacion: true,
+      sin_conflicto: true,
+      financiamiento_declarado: true
+    }
+  }
+});
+const subirPdf = (tok, uid, clave, extra = {}) => dispatch('subirDocumentoTesis', Object.assign({
+  token: tok,
+  id_usuario: uid,
+  clave_doc: clave,
+  archivo_base64: Buffer.from('PDF_' + clave).toString('base64'),
+  archivo_mime: 'application/pdf',
+  archivo_nombre: clave + '.pdf'
+}, extra));
+
+if (!subirPdf(anaToken, idAna, 'dictamen_ci').ok) throw new Error('Falló subida CI');
+if (!subirPdf(anaToken, idAna, 'dictamen_cei').ok) throw new Error('Falló subida CEI');
+if (!subirPdf(anaToken, idAna, 'consentimiento_dispensa').ok) throw new Error('Falló subida consentimiento');
+if (!subirPdf(anaToken, idAna, 'declaratoria_nom004').ok) throw new Error('Falló subida declaratoria NOM-004');
+
+// Con bioseguridad_aplica=true, aún debe bloquearse si falta CB
+const resBloqCB = dispatch('guardarTesis', { token: anaToken, fase: 'recolección y análisis' });
+if (resBloqCB.ok || !String(resBloqCB.error || '').includes('Bioseguridad')) {
+  throw new Error('Debe exigir Comité de Bioseguridad cuando bioseguridad_aplica es true: ' + JSON.stringify(resBloqCB));
+}
+if (!subirPdf(anaToken, idAna, 'dictamen_cb', { folio: 'CB-2026-001' }).ok) throw new Error('Falló subida CB');
+// Ahora SÍ debe desbloquear recolección y análisis (aún sin antiplagio, porque antiplagio solo bloquea defensa)
+const resUnlockEtico = dispatch('guardarTesis', { token: anaToken, fase: 'recolección y análisis' });
+if (!resUnlockEtico.ok || !resUnlockEtico.data.candado_etico_ok) {
+  throw new Error('Con Frente 1 previo completo debió desbloquear recolección y análisis: ' + JSON.stringify(resUnlockEtico));
+}
+console.log('✓ 60. Tesis: candado ético NOM-012 / NOM-004 (incluyendo Bioseguridad condicional) y desbloqueo verificados');
+
+// 61. Tesis — Subida única por slot en Drive, bloqueo duplicado, eliminación a papelera y nueva versión
+const resDup = subirPdf(anaToken, idAna, 'dictamen_ci');
+if (resDup.ok || !String(resDup.error || '').includes('Elimínalo primero')) {
+  throw new Error('No debe permitir sobrescribir archivo existente sin eliminarlo primero: ' + JSON.stringify(resDup));
+}
+const docCiActual = dispatch('obtenerTablero', { token: anaToken }).data.tesis.find(t => t.id_usuario === idAna).detalle.documentos.find(d => d.clave_doc === 'dictamen_ci');
+const fileIdCiPrev = docCiActual.drive_file_id;
+const resDelCi = dispatch('eliminarDocumentoTesis', { token: anaToken, id_usuario: idAna, id_doc: docCiActual.id_doc });
+if (!resDelCi.ok) throw new Error('Falló eliminarDocumentoTesis: ' + resDelCi.error);
+if (!driveFiles[fileIdCiPrev] || !driveFiles[fileIdCiPrev].trashed) {
+  throw new Error('Al eliminar documento de Tesis debe enviarse a papelera en Drive');
+}
+const resReupCi = subirPdf(anaToken, idAna, 'dictamen_ci', { folio: 'CI-2026-001-V2' });
+if (!resReupCi.ok) throw new Error('Debe permitir subir nueva versión tras eliminar: ' + resReupCi.error);
+console.log('✓ 61. Tesis: subida única por requisito, bloqueo de duplicado, envío a papelera y resubida verificados');
+
+// 62. Tesis — Revisión docente, prohibición de auto-aprobación/umbral por residente, impacto de corrección y avisos
+// El residente NO puede cambiar umbral_max de antiplagio
+dispatch('guardarTesis', { token: anaToken, frente1: { antiplagio: { porcentaje: 25, umbral_max: 50 } } });
+const tCheckUmb = dispatch('obtenerTablero', { token: anaToken }).data.tesis.find(t => t.id_usuario === idAna);
+if (tCheckUmb.detalle.frente1.antiplagio.umbral_max !== 20) {
+  throw new Error('El residente no debe poder alterar el umbral máximo de antiplagio (debe seguir en 20%)');
+}
+// El residente NO puede revisarse/aprobarse a sí mismo
+if (dispatch('revisarElementoTesis', { token: anaToken, id_usuario: idAna, tipo: 'documento', clave_doc: 'dictamen_ci', decision: 'aprobado' }).ok) {
+  throw new Error('El residente no debe poder auto-aprobarse en revisarElementoTesis');
+}
+// Docente solicita corrección -> baja avance_pct, semáforo en_riesgo y crea aviso modulo='tesis'
+const avAntes = dispatch('obtenerTablero', { token: anaToken }).data.avisos.filter(a => a.modulo === 'tesis').length;
+const resCorr = dispatch('revisarElementoTesis', {
+  token: adminToken,
+  id_usuario: idAna,
+  tipo: 'documento',
+  clave_doc: 'dictamen_ci',
+  decision: 'correccion',
+  comentario: 'Falta firma del presidente del Comité.'
+});
+if (!resCorr.ok || resCorr.data.resumen.semaforo !== 'en_riesgo') {
+  throw new Error('Al solicitar corrección debe marcarse en_riesgo: ' + JSON.stringify(resCorr));
+}
+if (resCorr.data.avance_pct >= resReupCi.data.avance_pct) {
+  throw new Error('Un documento en corrección no debe sumar al avance_pct');
+}
+const avDespues = dispatch('obtenerTablero', { token: anaToken }).data.avisos.filter(a => a.modulo === 'tesis');
+if (avDespues.length <= avAntes) {
+  throw new Error('revisarElementoTesis debe enviar aviso automático con modulo: "tesis"');
+}
+// Aprobar nuevamente el documento
+const resAprCi = dispatch('revisarElementoTesis', {
+  token: adminToken,
+  id_usuario: idAna,
+  tipo: 'documento',
+  clave_doc: 'dictamen_ci',
+  decision: 'aprobado',
+  comentario: 'Firma verificada.'
+});
+if (!resAprCi.ok) throw new Error('Falló aprobación docente CI: ' + resAprCi.error);
+console.log('✓ 62. Tesis: revisión docente, bloqueos al residente, impacto en semáforo/avance y avisos modulo="tesis" verificados');
+
+// 63. Tesis — Antiplagio ≤ 20%, 10 secciones (s4 NA), Frente 3, paso a lista para defensa y cierre como Titulada
+// Subir reporte antiplagio con 25% (>20%) -> debe seguir bloqueando lista para defensa / titulada
+if (!subirPdf(anaToken, idAna, 'reporte_antiplagio', { porcentaje: 25 }).ok) throw new Error('Falló subida antiplagio 25%');
+// Completar Frente 2: protocolo, 10 secciones (s4 hipotesis_no_aplica con justificación) y manuscrito final
+subirPdf(anaToken, idAna, 'protocolo_archivo');
+subirPdf(anaToken, idAna, 'manuscrito_final');
+const secsPayload = {};
+['s1', 's2', 's3', 's5', 's6', 's7', 's8', 's9', 's10'].forEach(k => { secsPayload[k] = { completada: true, nota_residente: 'Sección lista' }; });
+secsPayload.s4 = { completada: false, hipotesis_no_aplica: true, nota_residente: 'Estudio descriptivo sin contraste de hipótesis.' };
+dispatch('guardarTesis', { token: anaToken, secciones: secsPayload });
+// Aprobar documentos obligatorios restantes y las 10 secciones por admin
+dispatch('revisarElementoTesis', { token: adminToken, id_usuario: idAna, tipo: 'seccion', seccion_key: 'todas_completadas', decision: 'aprobado', comentario: 'Todas las secciones revisadas.' });
+['dictamen_cei', 'dictamen_cb', 'consentimiento_dispensa', 'declaratoria_nom004', 'protocolo_archivo', 'manuscrito_final', 'reporte_antiplagio'].forEach(cl => {
+  dispatch('revisarElementoTesis', { token: adminToken, id_usuario: idAna, tipo: 'documento', clave_doc: cl, decision: 'aprobado', comentario: 'OK' });
+});
+// Frente 3 completo (subidos por admin -> auto-aprobados)
+['carta_conclusion_ci', 'liberacion_ensenanza', 'votos_aprobatorios', 'constancia_creditos'].forEach(cl => {
+  if (!subirPdf(adminToken, idAna, cl).ok) throw new Error('Falló subida F3 ' + cl);
+});
+dispatch('guardarTesis', { token: adminToken, id_usuario: idAna, frente3: { defensa_fecha: '2027-02-20', defensa_estatus: 'aprobada' } });
+// Con antiplagio en 25% (>20%) debe rechazar lista para defensa / titulada
+const resBloqAp = dispatch('guardarTesis', { token: adminToken, id_usuario: idAna, fase: 'lista para defensa / titulada' });
+if (resBloqAp.ok || !String(resBloqAp.error || '').includes('antiplagio')) {
+  throw new Error('Debe bloquear lista para defensa si similitud antiplagio supera 20%: ' + JSON.stringify(resBloqAp));
+}
+// Corregir antiplagio a 14.2% (≤20%)
+dispatch('guardarTesis', { token: adminToken, id_usuario: idAna, frente1: { antiplagio: { porcentaje: 14.2 } } });
+const resLista = dispatch('guardarTesis', { token: adminToken, id_usuario: idAna, fase: 'lista para defensa / titulada' });
+if (!resLista.ok || resLista.data.avance_pct !== 100) {
+  throw new Error('Con todo aprobado y antiplagio 14.2% debió alcanzar 100% y pasar a lista para defensa / titulada: ' + JSON.stringify(resLista));
+}
+// Sin Acta de grado aún, no debe permitir marcar como Titulada
+if (dispatch('guardarTesis', { token: adminToken, id_usuario: idAna, marcar_titulada: true }).ok) {
+  throw new Error('No debe permitir marcar como Titulada sin subir el Acta de examen de grado');
+}
+// Subir Acta de grado (por admin) y marcar como Titulada
+if (!subirPdf(adminToken, idAna, 'acta_examen_grado').ok) throw new Error('Falló subida acta_examen_grado');
+const resTitulada = dispatch('guardarTesis', { token: adminToken, id_usuario: idAna, marcar_titulada: true });
+if (!resTitulada.ok || resTitulada.data.estatus_titulacion !== 'titulada' || resTitulada.data.resumen.semaforo !== 'titulada') {
+  throw new Error('Con defensa aprobada y Acta de grado debió marcarse como titulada: ' + JSON.stringify(resTitulada));
+}
+console.log('✓ 63. Tesis: umbral antiplagio ≤20%, 10 secciones (s4 NA), Frente 3, 100% real y estatus Titulada verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (63/63) ---');
