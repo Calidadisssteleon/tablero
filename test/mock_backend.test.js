@@ -2258,6 +2258,10 @@ const resEntAna = dispatch('subirEntregaActividadClase', {
 if (!resEntAna.ok || !resEntAna.data.entrega || !resEntAna.data.entrega.url) {
   throw new Error('Falló subirEntregaActividadClase con archivo: ' + JSON.stringify(resEntAna));
 }
+// Ana no debe poder subir una segunda evidencia sin eliminar primero la actual
+if (dispatch('subirEntregaActividadClase', { token: anaToken, id_clase: clsActTarget.id, url: 'https://drive.google.com/file/d/dup/view' }).ok) {
+  throw new Error('No debe permitir subir una segunda evidencia del mismo usuario sin eliminar la anterior');
+}
 const resEntLuis = dispatch('subirEntregaActividadClase', {
   token: luisTokenAct,
   id_clase: clsActTarget.id,
@@ -2272,7 +2276,7 @@ if (!resEntLuis.ok || resEntLuis.data.actividad.entregas.length !== 2) {
 if (dispatch('eliminarEntregaActividadClase', { token: anaToken, id_clase: clsActTarget.id, id_entrega: resEntLuis.data.entrega.id }).ok) {
   throw new Error('Ana no debe poder eliminar la entrega de Luis');
 }
-// Luis sí puede borrar su propia entrega
+// Luis sí puede borrar su propia entrega y luego volver a subir una nueva
 const resDelEnt = dispatch('eliminarEntregaActividadClase', {
   token: luisTokenAct,
   id_clase: clsActTarget.id,
@@ -2281,6 +2285,15 @@ const resDelEnt = dispatch('eliminarEntregaActividadClase', {
 if (!resDelEnt.ok || resDelEnt.data.actividad.entregas.length !== 1) {
   throw new Error('Falló eliminarEntregaActividadClase por su autor: ' + JSON.stringify(resDelEnt));
 }
-console.log('✓ 56. Subida de entregas de actividad de clase a Drive, enlaces y eliminación con permisos verificados');
+const resReupLuis = dispatch('subirEntregaActividadClase', {
+  token: luisTokenAct,
+  id_clase: clsActTarget.id,
+  url: 'https://drive.google.com/file/d/entrega_luis_v2/view',
+  nombre_archivo: 'Aporte Luis v2'
+});
+if (!resReupLuis.ok || resReupLuis.data.actividad.entregas.length !== 2) {
+  throw new Error('Luis debió poder subir una nueva evidencia tras eliminar la anterior: ' + JSON.stringify(resReupLuis));
+}
+console.log('✓ 56. Subida única por usuario, bloqueo de duplicado, eliminación y resubida verificados');
 
 console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (56/56) ---');

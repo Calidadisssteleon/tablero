@@ -5553,6 +5553,10 @@ function subirEntregaActividadClase(d) {
       throw new Error('Solo los involucrados, el ponente o coordinación pueden subir entregas a esta actividad.');
     }
 
+    if (Array.isArray(act.entregas) && act.entregas.some(e => e.id_usuario === u.id_usuario)) {
+      throw new Error('Ya subiste tu evidencia para esta actividad. Elimínala primero si deseas subir un archivo nuevo.');
+    }
+
     let urlFinal = String(d.url || '').trim();
     let nombreArchivo = String(d.archivo_nombre || d.nombre_archivo || '').trim();
     let driveFileId = '';
