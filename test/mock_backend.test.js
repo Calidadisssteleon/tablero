@@ -78,6 +78,13 @@ const sheetsData = {
   Config: [
     ['parametro', 'valor', 'descripcion', 'estado'],
     ['escala_calificacion', '1 a 10', 'Escala de calificaciones', 'definido']
+  ],
+  Escalera_sanciones: [
+    ['orden', 'sancion', 'cantidad_para_escalar', 'nota'],
+    [1, 'llamada de atención', 3, 'Por las mismas observaciones'],
+    [2, 'extrañamiento', 3, ''],
+    [3, 'nota mala', 3, ''],
+    [4, 'expulsión', '', 'Reprobar un año completo también lo causa']
   ]
 };
 
@@ -1994,4 +2001,214 @@ if (Number(rotPerfPost.calificacion_final) !== 9.8) {
 }
 console.log('✓ 49. Escritura en bloque (setValues) y caché por petición en obtenerTablero verificados sin datos obsoletos');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (49/49) ---');
+// 50. obtenerTablero expone calificaciones, config_calificaciones y escalera_sanciones con aislamiento por rol
+const tabCalAdmin = dispatch('obtenerTablero', { token: adminToken }).data;
+const cfgDef = tabCalAdmin.config_calificaciones;
+if (!cfgDef || cfgDef.ponderacion_evaluacion !== 0.4 || cfgDef.ponderacion_proyecto !== 0.2 || cfgDef.ponderacion_actividades !== 0.1 || cfgDef.ponderacion_sesiones !== 0.1 || cfgDef.ponderacion_competencias !== 0.2) {
+  throw new Error('Ponderaciones por defecto incorrectas: ' + JSON.stringify(cfgDef));
+}
+if (cfgDef.calificacion_aprobatoria !== 8 || cfgDef.penalizacion_llamada_atencion !== 0.2 || cfgDef.penalizacion_extranamiento !== 0.5 || cfgDef.penalizacion_nota_mala !== 1.0 || cfgDef.penalizacion_maxima !== 3.0) {
+  throw new Error('Parámetros de aprobación/penalización por defecto incorrectos: ' + JSON.stringify(cfgDef));
+}
+if (!Array.isArray(tabCalAdmin.escalera_sanciones) || tabCalAdmin.escalera_sanciones.length !== 4) {
+  throw new Error('escalera_sanciones debe tener 4 niveles oficiales: ' + JSON.stringify(tabCalAdmin.escalera_sanciones));
+}
+if (!Array.isArray(tabCalAdmin.calificaciones)) {
+  throw new Error('obtenerTablero debe incluir el arreglo calificaciones');
+}
+// Agregar un registro KEXT para Luis y comprobar que Ana no lo ve
+const resKextLuis = dispatch('guardarCalificacionExtra', {
+  token: adminToken,
+  id_usuario: idLuis,
+  periodo: '2026-2027',
+  trimestre: 'junio',
+  actividad: 'tarea',
+  id_referencia: 'TAREA-LUIS-ISO',
+  puntaje: 9.1,
+  peso: 1
+});
+if (!resKextLuis.ok) throw new Error('Falló alta de calificación para prueba de aislamiento: ' + resKextLuis.error);
+const tabCalAna = dispatch('obtenerTablero', { token: anaToken }).data;
+if (tabCalAna.calificaciones.some(k => k.id_usuario === idLuis)) {
+  throw new Error('Residente Ana no debe ver calificaciones de Luis');
+}
+console.log('✓ 50. obtenerTablero expone calificaciones, config oficial y escalera_sanciones con aislamiento por rol');
+
+// 51. guardarConfigCalificaciones: permisos, validación de suma = 100%, guardado y restauración oficial
+if (dispatch('guardarConfigCalificaciones', { token: anaToken, en_porcentaje: true, ponderacion_evaluacion: 40, ponderacion_proyecto: 20, ponderacion_actividades: 10, ponderacion_sesiones: 10, ponderacion_competencias: 20 }).ok) {
+  throw new Error('Residente no debe poder modificar ponderaciones');
+}
+if (dispatch('guardarConfigCalificaciones', { token: adminToken, en_porcentaje: true, ponderacion_evaluacion: 50, ponderacion_proyecto: 20, ponderacion_actividades: 10, ponderacion_sesiones: 10, ponderacion_competencias: 20 }).ok) {
+  throw new Error('Debe rechazar ponderaciones cuya suma sea distinta de 100%');
+}
+const resCfgMod = dispatch('guardarConfigCalificaciones', {
+  token: adminToken,
+  en_porcentaje: true,
+  ponderacion_evaluacion: 35,
+  ponderacion_proyecto: 25,
+  ponderacion_actividades: 10,
+  ponderacion_sesiones: 10,
+  ponderacion_competencias: 20,
+  calificacion_aprobatoria: 7.5,
+  penalizacion_llamada_atencion: 0.3,
+  penalizacion_extranamiento: 0.6,
+  penalizacion_nota_mala: 1.2,
+  penalizacion_maxima: 2.5
+});
+if (!resCfgMod.ok || resCfgMod.data.config_calificaciones.ponderacion_evaluacion !== 0.35 || resCfgMod.data.config_calificaciones.calificacion_aprobatoria !== 7.5) {
+  throw new Error('guardarConfigCalificaciones no actualizó Config correctamente: ' + JSON.stringify(resCfgMod));
+}
+const resCfgRest = dispatch('guardarConfigCalificaciones', {
+  token: adminToken,
+  en_porcentaje: true,
+  ponderacion_evaluacion: 40,
+  ponderacion_proyecto: 20,
+  ponderacion_actividades: 10,
+  ponderacion_sesiones: 10,
+  ponderacion_competencias: 20,
+  calificacion_aprobatoria: 8,
+  penalizacion_llamada_atencion: 0.2,
+  penalizacion_extranamiento: 0.5,
+  penalizacion_nota_mala: 1.0,
+  penalizacion_maxima: 3.0
+});
+if (!resCfgRest.ok) throw new Error('Falló restauración de ponderaciones oficiales: ' + resCfgRest.error);
+const tabCfgPost = dispatch('obtenerTablero', { token: adminToken }).data;
+if (tabCfgPost.config_calificaciones.ponderacion_proyecto !== 0.2 || tabCfgPost.config_calificaciones.penalizacion_maxima !== 3.0) {
+  throw new Error('Configuración restaurada no se reflejó en obtenerTablero');
+}
+console.log('✓ 51. guardarConfigCalificaciones valida permisos y suma 100%, guarda y restaura Config correctamente');
+
+// 52. guardarBoletaTrimestral: Cédula oficial 2 páginas, sincronización EVEX-* sin duplicar EVROT-* e idempotencia
+const avAntesBol = sheetsData.Avisos.length;
+const resBol1 = dispatch('guardarBoletaTrimestral', {
+  token: adminToken,
+  id_usuario: idAna,
+  ciclo: '2026-2027',
+  periodo: 'junio',
+  grado: 'R1',
+  rubros: { examen: 9.0, proyecto: 9.5, actividades: 10, sesiones: '', competencias: 9.0 },
+  sesiones_rubrica: { s1: 'Excl', s2: 'Excl', s3: 'Bien', s4: 'Excl', s5: 'Excl', s6: 'Bien', s7: 'Excl', s8: 'Excl', s9: 'Excl', s10: 'Excl', s11: 'Excl' },
+  penalizacion: 0.2,
+  servicio: 'Calidad Hospitalaria',
+  profesor_evalua: 'Dra. Adjunta Prueba',
+  profesor_titular: 'Dra. Titular Prueba',
+  residente_mayor_jerarquia: 'Dra. R3 Prueba',
+  fecha_evaluacion: '2026-06-25',
+  observaciones: 'Excelente desempeño trimestral'
+});
+if (!resBol1.ok) throw new Error('Falló guardarBoletaTrimestral: ' + resBol1.error);
+const idBolAna = 'BOLETA-2026-2027-junio-' + idAna;
+if (resBol1.data.id_calif !== idBolAna || resBol1.data.boleta.reactivos_pag2 !== 11 || resBol1.data.boleta.rubros.sesiones === '') {
+  throw new Error('Boleta oficial no calculó reactivos Página 2 correctamente: ' + JSON.stringify(resBol1.data));
+}
+// Verificar idempotencia al volver a guardar el mismo periodo
+const cntBolAntes = sheetsData.Calificaciones.filter(r => r[0] === idBolAna).length;
+const resBol2 = dispatch('guardarBoletaTrimestral', {
+  token: adminToken,
+  id_usuario: idAna,
+  ciclo: '2026-2027',
+  periodo: 'junio',
+  grado: 'R1',
+  rubros: { examen: 9.2, proyecto: 9.5, actividades: 10, sesiones: 9.6, competencias: 9.0 },
+  sesiones_rubrica: { s1: 'Excl', s2: 'Excl' },
+  penalizacion: 0.2,
+  fecha_evaluacion: '2026-06-26',
+  observaciones: 'Actualización de boleta'
+});
+if (!resBol2.ok) throw new Error('Falló actualización idempotente de boleta: ' + resBol2.error);
+const cntBolDesp = sheetsData.Calificaciones.filter(r => r[0] === idBolAna).length;
+if (cntBolAntes !== 1 || cntBolDesp !== 1) {
+  throw new Error('guardarBoletaTrimestral duplicó filas de boleta: antes=' + cntBolAntes + ', desp=' + cntBolDesp);
+}
+const tabBolPost = dispatch('obtenerTablero', { token: adminToken }).data;
+const evExAna = tabBolPost.evaluaciones_trimestrales.find(e => e.id === 'EVEX-2026-2027-junio-' + idAna);
+if (!evExAna || Number(evExAna.resultado) !== 9.2 || evExAna.es_rotacion !== false) {
+  throw new Error('No se sincronizó EVEX-* en Evaluaciones_trimestrales: ' + JSON.stringify(evExAna));
+}
+const avisoCal = tabBolPost.avisos.find(a => a.modulo === 'calificaciones' && a.destinatario === idAna);
+if (!avisoCal || sheetsData.Avisos.length <= avAntesBol) {
+  throw new Error('Debió generarse un aviso con modulo=calificaciones al guardar boleta');
+}
+console.log('✓ 52. guardarBoletaTrimestral guarda Cédula oficial 2 págs, sincroniza EVEX-*, avisa y es idempotente');
+
+// 53. guardarCalificacionExtra y eliminarCalificacionExtra: CRUD, permisos y protección KROT-*
+if (dispatch('guardarCalificacionExtra', { token: anaToken, id_usuario: idAna, actividad: 'tarea', puntaje: 10 }).ok) {
+  throw new Error('Residente no debe poder crear calificaciones adicionales');
+}
+const resExtNew = dispatch('guardarCalificacionExtra', {
+  token: adminToken,
+  id_usuario: idAna,
+  periodo: '2026-2027',
+  trimestre: 'septiembre',
+  actividad: 'tarea',
+  id_referencia: 'INF-KPI',
+  puntaje: 8.8,
+  peso: 1,
+  observaciones: 'Entrega puntual'
+});
+if (!resExtNew.ok) throw new Error('Falló guardarCalificacionExtra (alta): ' + resExtNew.error);
+const idExt = resExtNew.data.id_calif;
+const resExtEdit = dispatch('guardarCalificacionExtra', {
+  token: adminToken,
+  id_calif: idExt,
+  id_usuario: idAna,
+  periodo: '2026-2027',
+  trimestre: 'septiembre',
+  actividad: 'tarea',
+  id_referencia: 'INF-KPI',
+  puntaje: 9.4,
+  peso: 1.5,
+  observaciones: 'Actualizada'
+});
+if (!resExtEdit.ok) throw new Error('Falló guardarCalificacionExtra (edición): ' + resExtEdit.error);
+const tabExtCheck = dispatch('obtenerTablero', { token: adminToken }).data;
+const kExtRow = tabExtCheck.calificaciones.find(k => k.id === idExt);
+if (!kExtRow || kExtRow.puntaje !== 9.4 || kExtRow.peso !== 1.5 || kExtRow.observaciones !== 'Actualizada') {
+  throw new Error('Edición de calificación extra no persistió: ' + JSON.stringify(kExtRow));
+}
+if (dispatch('eliminarCalificacionExtra', { token: adminToken, id_calif: 'KROT-' + idRotSinP }).ok) {
+  throw new Error('No debe permitir eliminar un registro KROT-* desde Calificaciones');
+}
+const resExtDel = dispatch('eliminarCalificacionExtra', { token: adminToken, id_calif: idExt });
+if (!resExtDel.ok) throw new Error('Falló eliminarCalificacionExtra: ' + resExtDel.error);
+if (dispatch('obtenerTablero', { token: adminToken }).data.calificaciones.some(k => k.id === idExt)) {
+  throw new Error('La calificación extra eliminada sigue apareciendo en obtenerTablero');
+}
+console.log('✓ 53. guardarCalificacionExtra / eliminarCalificacionExtra y protección de KROT-* verificados');
+
+// 54. registrarEvaluacion por encabezado con ciclo, actualización por id_eval y diferenciación de EVROT-*
+const resEv1 = dispatch('registrarEvaluacion', {
+  token: adminToken,
+  id_usuario: idAna,
+  periodo: 'noviembre',
+  grado: 'R1',
+  temas: 'Indicadores y calidad',
+  fecha_aplicacion: '2026-11-20',
+  resultado: 8.6
+});
+if (!resEv1.ok) throw new Error('Falló registrarEvaluacion: ' + resEv1.error);
+const idEv1 = resEv1.data.id;
+const resEvUpd = dispatch('registrarEvaluacion', {
+  token: adminToken,
+  id_eval: idEv1,
+  id_usuario: idAna,
+  periodo: 'noviembre',
+  grado: 'R1',
+  temas: 'Indicadores y calidad (revisión)',
+  fecha_aplicacion: '2026-11-21',
+  resultado: 9.1
+});
+if (!resEvUpd.ok || resEvUpd.data.id !== idEv1) throw new Error('Falló actualización de registrarEvaluacion por id_eval');
+const tabEv54 = dispatch('obtenerTablero', { token: adminToken }).data;
+const evAcad54 = tabEv54.evaluaciones_trimestrales.find(e => e.id === idEv1);
+const evRot54 = tabEv54.evaluaciones_trimestrales.find(e => e.id.indexOf('EVROT-') === 0);
+if (!evAcad54 || evAcad54.ciclo !== '2026-2027' || Number(evAcad54.resultado) !== 9.1 || evAcad54.es_rotacion !== false) {
+  throw new Error('Evaluación académica con ciclo incorrecta: ' + JSON.stringify(evAcad54));
+}
+if (!evRot54 || evRot54.es_rotacion !== true) {
+  throw new Error('Evaluación EVROT-* debe marcarse con es_rotacion: true: ' + JSON.stringify(evRot54));
+}
+console.log('✓ 54. registrarEvaluacion por encabezado con ciclo y separación de EVROT-* verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (54/54) ---');

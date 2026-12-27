@@ -1028,6 +1028,71 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .sync-pill.ok .sp-dot{background:var(--ok);animation:none}
 .sync-pill.bad .sp-dot{background:var(--bad);animation:none}
 @keyframes spPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
+/* ═══ MÓDULO CALIFICACIONES (FASE 3) ═══ */
+.calif-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);margin-bottom:14px}
+.calif-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.calif-filters select{width:auto;min-width:128px;padding:8px 11px;font-size:13px;font-weight:700}
+.calif-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.calif-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px}
+.calif-kpi{background:var(--card);border:1.5px solid var(--line);border-left:4px solid var(--tile-accent);border-radius:var(--r2);padding:11px 13px;box-shadow:var(--sh)}
+.calif-kpi.ok{border-left-color:var(--ok)}.calif-kpi.warn{border-left-color:var(--warn)}.calif-kpi.bad{border-left-color:var(--bad)}.calif-kpi.gd{border-left-color:var(--gold)}
+.calif-kpi b{display:block;font-size:22px;line-height:1.15;color:var(--title);font-family:'Bricolage Grotesque','Manrope',sans-serif}
+.calif-kpi span{display:block;font-size:11.5px;color:var(--mut);font-weight:600;margin-top:2px}
+.calif-info-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--pale);border:1px solid var(--line);border-radius:var(--r2);padding:9px 12px;margin-bottom:14px;font-size:12px;color:var(--ink)}
+.calif-weights{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.calif-wchip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:700;color:var(--title)}
+.calif-tbl-wrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--sh)}
+table.calif-tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:860px}
+table.calif-tbl th,table.calif-tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+table.calif-tbl th{background:var(--chip);color:var(--title);font-weight:800;font-size:11.5px;white-space:nowrap}
+table.calif-tbl th.tl,table.calif-tbl td.tl{text-align:left}
+table.calif-tbl tbody tr{transition:background .15s;cursor:pointer}
+table.calif-tbl tbody tr:hover{background:var(--pale)}
+table.calif-tbl tbody tr:last-child td{border-bottom:0}
+.calif-res-nm{font-weight:800;color:var(--title);font-size:13px;line-height:1.2}
+.calif-res-sub{font-size:11px;color:var(--mut);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.calif-score{font-weight:800;font-size:13.5px;color:var(--title)}
+.calif-score.mut{color:var(--mut);font-weight:600}
+.calif-sem{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;white-space:nowrap}
+.calif-sem.destacado{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
+.calif-sem.aprobatorio{background:var(--pale);color:var(--navy);border:1px solid var(--line)}
+.calif-sem.riesgo{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
+.calif-sem.pendiente{background:var(--chip);color:var(--mut);border:1px solid var(--line)}
+[data-theme="dark"] .calif-sem.aprobatorio,[data-theme="gray"] .calif-sem.aprobatorio{color:var(--title)}
+.calif-bar-track{width:100%;height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:4px;border:1px solid var(--line)}
+.calif-bar-fill{height:100%;background:var(--navy);border-radius:99px;transition:width .25s}
+.calif-bar-fill.ok{background:var(--ok)}.calif-bar-fill.warn{background:var(--warn)}.calif-bar-fill.bad{background:var(--bad)}
+.calif-hero{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:14px;margin-bottom:14px}
+.calif-hero-score{background:var(--card);border:1.5px solid var(--line);border-top:4px solid var(--navy);border-radius:var(--r);padding:16px;text-align:center;box-shadow:var(--sh);display:flex;flex-direction:column;justify-content:center;gap:6px}
+.calif-hero-score .big{font-size:40px;font-weight:800;line-height:1;color:var(--title);font-family:'Bricolage Grotesque','Manrope',sans-serif}
+.calif-rubros-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+.calif-rubro-card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r2);padding:12px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
+.calif-rubro-card.pend{border-style:dashed;background:var(--pale)}
+.calif-rubro-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.calif-rubro-hd b{font-size:12.5px;color:var(--title);line-height:1.25}
+.calif-rubro-pts{font-size:20px;font-weight:800;color:var(--title);font-family:'Bricolage Grotesque','Manrope',sans-serif;white-space:nowrap}
+.calif-rubro-meta{font-size:11.5px;color:var(--mut);line-height:1.35}
+.calif-evo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:8px}
+.calif-evo-card{background:var(--chip);border:1.5px solid var(--line);border-radius:var(--r2);padding:10px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.calif-evo-card:hover,.calif-evo-card.on{border-color:var(--gold);background:var(--card)}
+.calif-evo-card .ev-val{font-size:20px;font-weight:800;color:var(--title);margin:3px 0}
+.calif-alert{display:flex;gap:10px;align-items:flex-start;background:var(--bad-bg);border:1.5px solid var(--bad);border-radius:var(--r2);padding:10px 12px;color:var(--bad);font-size:12.5px;margin-bottom:12px}
+.calif-warn-box{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);border:1.5px solid var(--warn);border-radius:var(--r2);padding:10px 12px;color:var(--warn);font-size:12.5px;margin-bottom:12px}
+.calif-ced-grid{display:grid;grid-template-columns:1fr 96px 76px 76px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);font-size:12.5px}
+.calif-ced-grid.hd{background:var(--chip);font-weight:800;color:var(--title);font-size:11.5px;border-radius:var(--r2) var(--r2) 0 0}
+.calif-ced-grid input{padding:6px 8px;text-align:center;font-weight:700}
+.calif-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;border-bottom:1.5px solid var(--line);padding-bottom:8px}
+.calif-tab{background:var(--chip);color:var(--mut);border:1.5px solid var(--line);border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s}
+.calif-tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.calif-cfg-row{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;margin-bottom:8px;font-size:13px}
+.calif-cfg-row input{text-align:right;font-weight:700}
+@media(max-width:780px){
+  .calif-hero{grid-template-columns:1fr}
+  .calif-bar{flex-direction:column;align-items:stretch}
+  .calif-filters,.calif-actions{width:100%}
+  .calif-filters select{flex:1;min-width:110px}
+  .calif-ced-grid{grid-template-columns:1fr 72px 54px 54px;font-size:11.5px}
+}
 @media print{
   .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#syncPill,#pwaSplash{display:none!important}
   .main-area,.content{padding:0!important}
@@ -1222,7 +1287,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     </div>
     <div class="sl-nav" id="navBtns"></div>
     <div class="sl-sep">Próximamente</div>
-    <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg></span>Calificaciones</button>
     <button class="nb" disabled><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>Tesis</button>
     <div class="pwa-install-wrap" id="pwaInstallWrap" style="display:none">
       <button type="button" class="pwa-install-btn" id="btnInstallPwa">📲 Instalar aplicación</button>
@@ -1339,6 +1403,10 @@ let rotTipo='todos';
 let rotUser='todos';
 let rotSubVista='mi_calendario';
 let rotVerBajas=false;
+let califCiclo='';
+let califGrado='todos';
+let califTrim='actual'; // 'actual' | 'junio' | 'septiembre' | 'noviembre' | 'febrero' | 'anual'
+let califSubTab='matriz'; // 'matriz' | 'adicionales'
 let mcY=new Date().getFullYear(),mcM=new Date().getMonth();
 let mcSelD=null;
 let temTab='resumen'; // 'resumen' | 'original'
@@ -1588,6 +1656,14 @@ function _restaurarModalDesdeHistorial(mdState){
     openRotacionMd(rot||null,mdState.prefill||{},{_fromPopstate:true});
     return;
   }
+  if(mdState.type==='califDet'&&mdState.uid){
+    openCalifResidenteMd(mdState.uid,mdState.trim||trimestreActualPorFecha(hoyISO()),mdState.tab||'resumen',{_fromPopstate:true});
+    return;
+  }
+  if(mdState.type==='califCfg'){
+    openConfigCalifMd({_fromPopstate:true});
+    return;
+  }
   _closeMdDom();
   _curMdState=null;
 }
@@ -1625,6 +1701,10 @@ function getSnapshot(){
     rotUser,
     rotSubVista,
     rotVerBajas,
+    califCiclo,
+    califGrado,
+    califTrim,
+    califSubTab,
     mcY,
     mcM,
     scrollY:window.scrollY||0
@@ -1687,6 +1767,11 @@ function applySnapshot(snap){
   rotUser=snap.rotUser||'todos';
   rotSubVista=snap.rotSubVista||'mi_calendario';
   rotVerBajas=Boolean(snap.rotVerBajas);
+  if(snap.califCiclo) califCiclo=snap.califCiclo;
+  else if(!califCiclo) califCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  califGrado=snap.califGrado||'todos';
+  califTrim=snap.califTrim||'actual';
+  califSubTab=snap.califSubTab||'matriz';
   if(typeof snap.mcY==='number') mcY=snap.mcY;
   if(typeof snap.mcM==='number') mcM=snap.mcM;
 
@@ -1728,6 +1813,10 @@ function nav(nextView,opts={}){
   if(opts.rotUser!==undefined) rotUser=opts.rotUser;
   if(opts.rotSubVista!==undefined) rotSubVista=opts.rotSubVista;
   if(opts.rotVerBajas!==undefined) rotVerBajas=Boolean(opts.rotVerBajas);
+  if(opts.califCiclo!==undefined) califCiclo=opts.califCiclo;
+  if(opts.califGrado!==undefined) califGrado=opts.califGrado;
+  if(opts.califTrim!==undefined) califTrim=opts.califTrim;
+  if(opts.califSubTab!==undefined) califSubTab=opts.califSubTab;
   if(opts.temTab!==undefined) temTab=opts.temTab;
   if(opts.expTab!==undefined) expTab=opts.expTab;
   if(opts.avTab!==undefined) avTab=opts.avTab;
@@ -1994,7 +2083,10 @@ async function loadDash(preserveState=true,opts={}){
 }
 
 function getNavItems(){
-  const items=[['inicio','Inicio',IC.inicio],['avisos','Avisos',IC.avisos],['clases','Clases',IC.clases],['guardias','Guardias',IC.guardias],['rotaciones','Rotaciones',IC.rotaciones],['solic','Solicitudes',IC.solic]];
+  const items=[['inicio','Inicio',IC.inicio],['avisos','Avisos',IC.avisos],['clases','Clases',IC.clases],['guardias','Guardias',IC.guardias],['rotaciones','Rotaciones',IC.rotaciones]];
+  if(isAdmin()) items.push(['calificaciones','Calificaciones',IC.chart]);
+  else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['calificaciones','Mis Calificaciones',IC.chart]);
+  items.push(['solic','Solicitudes',IC.solic]);
   if(isAdmin()) items.push(['expediente','Expedientes',IC.expediente]);
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['expediente','Mi Expediente',IC.expediente]);
   return items;
@@ -2007,6 +2099,7 @@ const TITLES={
   temario:['Temario Anual','Resumen programado y temario oficial completo'],
   guardias:['Rol de Guardias','SAME, Calidad Hospitalaria, Servicio Rotante y calificaciones'],
   rotaciones:['Rotaciones','Cronograma anual Mar–Feb, sede intrahospitalaria, externas y vacaciones oficiales'],
+  calificaciones:['Calificaciones','Evaluación trimestral oficial ISSSTE León, rubros integrados y boletas'],
   solic:['Solicitudes e Incidencias','Vacaciones, permisos y aprobaciones'],
   expediente:['Expedientes','Datos personales, documentos, evaluaciones y trayectoria'],
   claseDetail:['Detalle de Clase','Presentación, plazos y retroalimentación'],
@@ -2063,7 +2156,7 @@ function renderApp(){
   }).join('');
   $('navBtns').innerHTML=navHtml;
 
-  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
+  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,calificaciones:vCalificaciones,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
   $('viewCont').innerHTML=(fns[view]||vInicio)();
   attachEv();
 }
@@ -2207,6 +2300,7 @@ const AV_MODS={
   clases:'Clases',
   guardias:'Guardias',
   rotaciones:'Rotaciones',
+  calificaciones:'Calificaciones',
   solic:'Solicitudes',
   expediente:'Expedientes',
   evaluaciones:'Evaluaciones',
@@ -2229,6 +2323,7 @@ function openAvisoRef(a){
     nav('guardias');return;
   }
   if(mod==='rotaciones'){nav('rotaciones');return}
+  if(mod==='calificaciones'){nav('calificaciones');return}
   if(mod==='solic'){nav('solic');return}
   if(mod==='expediente'||mod==='evaluaciones'||mod==='disciplina'){
     const tTab=mod==='evaluaciones'?'evaluaciones':(mod==='disciplina'?'disciplina':'documentos');
@@ -2532,6 +2627,7 @@ function openNuevoAvisoMd(){
             <option value="clases">Clases y revisiones</option>
             <option value="guardias">Guardias</option>
             <option value="rotaciones">Rotaciones</option>
+            <option value="calificaciones">Calificaciones</option>
             <option value="solic">Solicitudes e incidencias</option>
             <option value="expediente">Expedientes</option>
             <option value="evaluaciones">Evaluaciones</option>
@@ -5774,7 +5870,7 @@ function imprimirDocumentoInstitucional(titulo,htmlBody){
       .page{margin:0;box-shadow:none;width:100%;min-height:auto;padding:0}
     }
   </style></head><body>
-  <div class="no-print"><span>Cédula Oficial de Evaluación de Rotación · Hospital Regional ISSSTE León</span><button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
+  <div class="no-print"><span>${esc(titulo)} · Hospital Regional ISSSTE León</span><button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
   ${htmlBody}
   </body></html>`);
   w.document.close();
@@ -7157,6 +7253,1214 @@ function openAddAdjunto(){
     </form>`);
 }
 
+/* ══════════════════════════════════════════════════
+   MÓDULO CALIFICACIONES (FASE 3) — ISSSTE LEÓN
+   Basado en EVALUACIONES CALIDAD TRIMESTRAL.pdf
+══════════════════════════════════════════════════ */
+const TRIMESTRES_OFICIALES=[
+  {id:'junio',lbl:'Junio (T1)',corto:'Junio',tCode:'T1',rango:'Mar–May',meses:[3,4,5],mesesRot:[3,4,5,6],mesesDisc:[3,4,5,6]},
+  {id:'septiembre',lbl:'Septiembre (T2)',corto:'Sept.',tCode:'T2',rango:'Jun–Ago',meses:[6,7,8],mesesRot:[7,8,9],mesesDisc:[7,8,9]},
+  {id:'noviembre',lbl:'Noviembre (T3)',corto:'Nov.',tCode:'T3',rango:'Sep–Nov',meses:[9,10,11],mesesRot:[10,11],mesesDisc:[10,11]},
+  {id:'febrero',lbl:'Febrero (T4)',corto:'Feb.',tCode:'T4',rango:'Dic–Feb',meses:[12,1,2],mesesRot:[12,1,2],mesesDisc:[12,1,2]}
+];
+const ESCALA_PAG2_TRIM={Excl:10,Bien:8,Reg:6,Mal:5,Susp:5};
+const EVAL_TRIM_PAG2_ITEMS=[
+  {id:'s1',txt:'Realizó intervenciones para promover el apego a las 6 dimensiones de la calidad y las MISP/AESP'},
+  {id:'s2',txt:'Estableció una adecuada comunicación con el personal gerencial, administrativo, operativo, académico, el paciente y su familia, según sea el caso'},
+  {id:'s3',txt:'Identifica factores de riesgo en relación a los programas prioritarios del servicio en sus proyectos o reportes'},
+  {id:'s4',txt:'Elaboración de presentaciones o material didáctico con recursos varios para pacientes, familiares y colegas'},
+  {id:'s5',txt:'Capaz de expresarse con un lenguaje técnico-académico, en materia de medicina y calidad de la atención clínica'},
+  {id:'s6',txt:'Capaz de manejar audiencia, variando sus técnicas de presentación según sea el tipo de público'},
+  {id:'s7',txt:'Manejó y aplicó voz, vestimenta y actitud ante la audiencia'},
+  {id:'s8',txt:'Es capaz de identificar las causas raíz del problema detectado y argumentar en favor de la solución propuesta'},
+  {id:'s9',txt:'Capaz de comprender y expresar los datos matemáticos/estadísticos utilizados para justificar su abordaje'},
+  {id:'s10',txt:'Capaz de llevar a cabo la sesión clínica en tiempo y puntual'},
+  {id:'s11',txt:'Capaz de manejar la audiencia sin tomar una postura adversarial ni hostil'}
+];
+const CONFIG_CALIF_DEFAULTS_FRONT={
+  ponderacion_evaluacion:0.4,
+  ponderacion_proyecto:0.2,
+  ponderacion_actividades:0.1,
+  ponderacion_sesiones:0.1,
+  ponderacion_competencias:0.2,
+  calificacion_aprobatoria:8,
+  penalizacion_llamada_atencion:0.2,
+  penalizacion_extranamiento:0.5,
+  penalizacion_nota_mala:1.0,
+  penalizacion_maxima:3.0
+};
+
+function getConfigCalifFront(){
+  const raw=(D&&D.config_calificaciones)||{};
+  const cfg=Object.assign({},CONFIG_CALIF_DEFAULTS_FRONT);
+  Object.keys(cfg).forEach(k=>{
+    const v=raw[k];
+    if(v!==undefined&&v!==null&&v!==''&&!isNaN(Number(v))) cfg[k]=Number(v);
+  });
+  return cfg;
+}
+function trimestreActualPorFecha(fechaISO){
+  const f=fechaISO||hoyISO();
+  const m=Number(String(f).slice(5,7))||11;
+  if(m>=3&&m<=6) return 'junio';
+  if(m>=7&&m<=9) return 'septiembre';
+  if(m>=10&&m<=11) return 'noviembre';
+  return 'febrero';
+}
+function trimInfoOficial(periodo){
+  return TRIMESTRES_OFICIALES.find(t=>t.id===periodo)||TRIMESTRES_OFICIALES[0];
+}
+function obtenerCiclosCalifDisponibles(){
+  const set=new Set();
+  const act=(D&&D.ciclo_actual)||calcularCicloResidencia(hoyISO());
+  if(act) set.add(act);
+  if(califCiclo) set.add(califCiclo);
+  ((D&&D.clases)||[]).forEach(c=>{if(c.ciclo) set.add(c.ciclo)});
+  ((D&&D.rotaciones)||[]).forEach(r=>{if(r.ciclo) set.add(r.ciclo)});
+  ((D&&D.evaluaciones_trimestrales)||[]).forEach(e=>{if(e.ciclo) set.add(e.ciclo)});
+  ((D&&D.calificaciones)||[]).forEach(k=>{if(k.periodo&&/^\d{4}-\d{4}$/.test(k.periodo)) set.add(k.periodo)});
+  return Array.from(set).sort().reverse();
+}
+function fmtCalif(n,dec=1){
+  if(n===null||n===undefined||n===''||isNaN(Number(n))) return '—';
+  const v=Number(n);
+  return dec===2?v.toFixed(2).replace(/\.00$/,''):(Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'');
+}
+function semaforoCalif(score,pesoCub,cfg,tieneExpulsion){
+  if(tieneExpulsion) return{key:'riesgo',lbl:'Alerta crítica',emoji:'⛔',cls:'bad'};
+  if(score===null||score===undefined||score===''||pesoCub<=0) return{key:'pendiente',lbl:'Pendiente',emoji:'⏳',cls:'warn'};
+  const n=Number(score);
+  if(n>=9) return{key:'destacado',lbl:'Destacado',emoji:'★',cls:'ok'};
+  if(n>=(cfg.calificacion_aprobatoria||8)) return{key:'aprobatorio',lbl:'Aprobatorio',emoji:'✓',cls:''};
+  return{key:'riesgo',lbl:'En riesgo',emoji:'⚠',cls:'bad'};
+}
+function findBoletaGuardada(uid,ciclo,periodo){
+  return ((D&&D.calificaciones)||[]).find(k=>
+    k.id_usuario===uid&&
+    k.periodo===ciclo&&
+    (String(k.trimestre||'').toLowerCase()===periodo||k.id_referencia==='BOLETA-'+periodo)&&
+    String(k.id||'').indexOf('BOLETA-')===0
+  )||null;
+}
+function periodoDeFecha(fechaISO){
+  const f=String(fechaISO||'');
+  if(!/^\d{4}-\d{2}-\d{2}/.test(f)) return '';
+  const m=Number(f.slice(5,7));
+  if(m>=3&&m<=6) return 'junio';
+  if(m>=7&&m<=9) return 'septiembre';
+  if(m>=10&&m<=11) return 'noviembre';
+  return 'febrero';
+}
+function _avgNums(arr){
+  const clean=arr.filter(v=>typeof v==='number'&&!isNaN(v)&&isFinite(v));
+  if(!clean.length) return null;
+  return Math.round((clean.reduce((s,x)=>s+x,0)/clean.length)*100)/100;
+}
+
+function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
+  const cfg=getConfigCalifFront();
+  const tInfo=trimInfoOficial(periodo);
+  const hoy=hoyISO();
+  const boletaRow=findBoletaGuardada(uid,ciclo,periodo);
+  const boletaDet=(boletaRow&&boletaRow.detalle&&typeof boletaRow.detalle==='object')?boletaRow.detalle:null;
+  const bRub=(boletaDet&&boletaDet.rubros)||{};
+  const sesRub=(boletaDet&&boletaDet.sesiones_rubrica)||{};
+
+  // 1. Exámenes departamentales (Evaluaciones_trimestrales, excluyendo EVROT-*)
+  const evalsAcad=((D&&D.evaluaciones_trimestrales)||[]).filter(e=>
+    e.id_usuario===uid&&
+    !e.es_rotacion&&
+    String(e.id||'').indexOf('EVROT-')!==0&&
+    String(e.periodo||'').toLowerCase()===periodo&&
+    (e.ciclo===ciclo||!e.ciclo)&&
+    e.resultado!==''&&e.resultado!==null&&e.resultado!==undefined&&!isNaN(Number(e.resultado))
+  );
+  const autoExamen=evalsAcad.length?_avgNums(evalsAcad.map(e=>Number(e.resultado))):null;
+  const valExamen=(bRub.examen!==''&&bRub.examen!==undefined&&bRub.examen!==null)?Number(bRub.examen):autoExamen;
+
+  // 2 & 3 & 5. Rotaciones del periodo
+  const rotsUsr=obtenerRotacionesFront().filter(r=>{
+    if(r._uid!==uid||r.ciclo!==ciclo) return false;
+    const fRef=r.fecha_fin||r.fecha_inicio||'';
+    const mesFin=Number(String(fRef).slice(5,7))||0;
+    return tInfo.mesesRot.includes(mesFin);
+  });
+  const proysRot=rotsUsr.map(r=>((D&&D.proyectos_rotacion)||[]).find(p=>p.id_rotacion===r.id_rotacion)).filter(Boolean);
+  const m1={A:10,B:9,C:8,D:7,E:6},m2={Excl:10,Bien:8,Reg:6,Mal:5,Susp:5};
+  const desempVals=[],compVals=[],c1Vals=[],rotFinVals=[];
+  rotsUsr.forEach(r=>{
+    const ev=parseEvalRot(r);
+    const c1=ev.cedula1||{};
+    const c2=ev.cedula2||{};
+    Object.values(c1).forEach(v=>{if(m1[v]!==undefined) c1Vals.push(m1[v])});
+    if(!Object.keys(c1).length&&r.calif_cedula1!==''&&!isNaN(Number(r.calif_cedula1))) c1Vals.push(Number(r.calif_cedula1));
+    EVAL_ROT_CEDULA2_DESEMP.forEach(it=>{if(m2[c2[it.id]]!==undefined) desempVals.push(m2[c2[it.id]])});
+    EVAL_ROT_CEDULA2_COMP.forEach(it=>{if(m2[c2[it.id]]!==undefined) compVals.push(m2[c2[it.id]])});
+    if(r.calificacion_final!==''&&r.calificacion_final!==null&&!isNaN(Number(r.calificacion_final))) rotFinVals.push(Number(r.calificacion_final));
+  });
+  const autoProyecto=desempVals.length?_avgNums(desempVals):(rotFinVals.length?_avgNums(rotFinVals):null);
+  const valProyecto=(bRub.proyecto!==''&&bRub.proyecto!==undefined&&bRub.proyecto!==null)?Number(bRub.proyecto):autoProyecto;
+
+  const autoComp=compVals.length?_avgNums(compVals):(rotFinVals.length?_avgNums(rotFinVals):null);
+  const valComp=(bRub.competencias!==''&&bRub.competencias!==undefined&&bRub.competencias!==null)?Number(bRub.competencias):autoComp;
+
+  // Guardias del periodo (para complementar Rubro 3)
+  const guardiasTrim=((D&&D.guardias)||[]).filter(g=>{
+    if(g.id_usuario!==uid||!g.fecha) return false;
+    if(calcularCicloResidencia(g.fecha)!==ciclo) return false;
+    const mG=Number(String(g.fecha).slice(5,7))||0;
+    return tInfo.meses.includes(mG)||tInfo.mesesDisc.includes(mG);
+  });
+  const guardiasEval=guardiasTrim.filter(g=>{
+    const est=estadoGuardia(g).label;
+    return est==='Cumplida'||est==='No cumplida';
+  });
+  const guardiasCumpl=guardiasEval.filter(g=>estadoGuardia(g).label==='Cumplida').length;
+  const promGuardias=guardiasEval.length?Math.round((guardiasCumpl/guardiasEval.length)*1000)/100:null;
+
+  // Extras en Calificaciones (excluyendo BOLETA-* y KROT-*)
+  const extrasUsr=((D&&D.calificaciones)||[]).filter(k=>
+    k.id_usuario===uid&&
+    k.periodo===ciclo&&
+    String(k.id||'').indexOf('BOLETA-')!==0&&
+    String(k.id||'').indexOf('KROT-')!==0&&
+    (String(k.trimestre||'').toLowerCase()===periodo||!k.trimestre)&&
+    k.puntaje!==null&&!isNaN(Number(k.puntaje))
+  );
+  const extrasAct=extrasUsr.filter(k=>['guardia','tarea'].includes(String(k.actividad||'').toLowerCase()));
+  const partesAct=[];
+  if(c1Vals.length) partesAct.push(_avgNums(c1Vals));
+  if(promGuardias!==null) partesAct.push(promGuardias);
+  extrasAct.forEach(k=>partesAct.push(Number(k.puntaje)));
+  const autoAct=partesAct.length?_avgNums(partesAct):(rotFinVals.length?_avgNums(rotFinVals):null);
+  const valAct=(bRub.actividades!==''&&bRub.actividades!==undefined&&bRub.actividades!==null)?Number(bRub.actividades):autoAct;
+
+  // 4. Clases (vespertinas con rúbrica + cumplimiento de matutinas) + Página 2 oficial
+  const clasesTrim=((D&&D.clases)||[]).filter(c=>
+    c.id_expone===uid&&
+    c.ciclo===ciclo&&
+    (c.trimestre===tInfo.tCode||(!c.trimestre&&tInfo.meses.includes(Number(String(c.fecha||c.mes_proyectado||'').slice(5,7)))))
+  );
+  const vespCalif=clasesTrim.filter(c=>c.modalidad!=='matutina'&&(c.equivalente_10!==null||c.calificacion_final!==null));
+  const promVesp=vespCalif.length?_avgNums(vespCalif.map(c=>c.equivalente_10!==null?Number(c.equivalente_10):Number(c.calificacion_final)/10)):null;
+  const matVenc=clasesTrim.filter(c=>c.modalidad==='matutina'&&(c.estatus==='concluida'||c.estatus==='no impartida'||(c.fecha&&c.fecha<=hoy)));
+  const matImp=matVenc.filter(c=>c.impartida==='sí'||c.estatus==='concluida').length;
+  const promMat=matVenc.length?Math.round((matImp/matVenc.length)*1000)/100:null;
+  let promClases=null;
+  if(promVesp!==null&&promMat!==null) promClases=Math.round((promVesp*0.8+promMat*0.2)*100)/100;
+  else if(promVesp!==null) promClases=promVesp;
+  else if(promMat!==null) promClases=promMat;
+
+  const pag2Vals=Object.keys(sesRub).map(k=>ESCALA_PAG2_TRIM[sesRub[k]]).filter(v=>typeof v==='number');
+  const promPag2=pag2Vals.length?_avgNums(pag2Vals):null;
+  let autoSesiones=null;
+  if(promClases!==null&&promPag2!==null) autoSesiones=Math.round(((promClases+promPag2)/2)*100)/100;
+  else if(promPag2!==null) autoSesiones=promPag2;
+  else if(promClases!==null) autoSesiones=promClases;
+  const valSesiones=(bRub.sesiones!==''&&bRub.sesiones!==undefined&&bRub.sesiones!==null)?Number(bRub.sesiones):autoSesiones;
+
+  // Amonestaciones del periodo (Historial_disciplinario)
+  const sancionesTrim=((D&&D.historial_disciplinario)||[]).filter(h=>{
+    if(h.id_usuario!==uid) return false;
+    if(!h.fecha) return false;
+    return calcularCicloResidencia(h.fecha)===ciclo&&periodoDeFecha(h.fecha)===periodo;
+  });
+  let cntLlam=0,cntExt=0,cntNota=0,tieneExpulsion=false;
+  sancionesTrim.forEach(s=>{
+    const t=String(s.sancion||'').trim().toLowerCase();
+    if(t==='llamada de atención') cntLlam++;
+    else if(t==='extrañamiento') cntExt++;
+    else if(t==='nota mala') cntNota++;
+    else if(t==='expulsión') tieneExpulsion=true;
+  });
+  const penBruta=(cntLlam*cfg.penalizacion_llamada_atencion)+(cntExt*cfg.penalizacion_extranamiento)+(cntNota*cfg.penalizacion_nota_mala);
+  const penalizacion=Math.round(((cfg.penalizacion_maxima>0)?Math.min(penBruta,cfg.penalizacion_maxima):penBruta)*100)/100;
+
+  const rubros=[
+    {k:'examen',num:1,bloque:'Aprendizaje teórico en aula y auto dirigido',titulo:'Examen Departamental',corto:'Examen',peso:cfg.ponderacion_evaluacion,valor:valExamen,auto:autoExamen,manual:(bRub.examen!==''&&bRub.examen!==undefined&&bRub.examen!==null),fuente:evalsAcad.length?`${evalsAcad.length} examen(es) registrado(s)`:'Sin examen registrado'},
+    {k:'proyecto',num:2,bloque:'Aprendizaje en práctica clínica',titulo:'Proyecto de rotación / proyecto de mejora',corto:'Proyecto',peso:cfg.ponderacion_proyecto,valor:valProyecto,auto:autoProyecto,manual:(bRub.proyecto!==''&&bRub.proyecto!==undefined&&bRub.proyecto!==null),fuente:rotsUsr.length?`${rotsUsr.length} rotación(es) · ${proysRot.length} proyecto(s)`:'Sin rotación cerrada en periodo'},
+    {k:'actividades',num:3,bloque:'Aprendizaje en práctica clínica',titulo:'Actividades diarias del servicio y complementarias',corto:'Activ. diarias',peso:cfg.ponderacion_actividades,valor:valAct,auto:autoAct,manual:(bRub.actividades!==''&&bRub.actividades!==undefined&&bRub.actividades!==null),fuente:[c1Vals.length?`Céd. 1 (${c1Vals.length})`:'',guardiasEval.length?`Guardias ${guardiasCumpl}/${guardiasEval.length}`:'',extrasAct.length?`Extras (${extrasAct.length})`:''].filter(Boolean).join(' · ')||'Sin registros aún'},
+    {k:'sesiones',num:4,bloque:'Aprendizaje en práctica clínica',titulo:'Participación en sesiones de comités y casos clínicos',corto:'Sesiones',peso:cfg.ponderacion_sesiones,valor:valSesiones,auto:autoSesiones,manual:(bRub.sesiones!==''&&bRub.sesiones!==undefined&&bRub.sesiones!==null),fuente:[vespCalif.length?`Vesp. ${vespCalif.length}`:'',matVenc.length?`Mat. ${matImp}/${matVenc.length}`:'',pag2Vals.length?`Pág. 2 (${pag2Vals.length}/11)`:''].filter(Boolean).join(' · ')||'Sin clases evaluadas aún'},
+    {k:'competencias',num:5,bloque:'Aprendizaje en práctica clínica',titulo:'Adquisición de habilidades, destreza o competencias',corto:'Competencias',peso:cfg.ponderacion_competencias,valor:valComp,auto:autoComp,manual:(bRub.competencias!==''&&bRub.competencias!==undefined&&bRub.competencias!==null),fuente:compVals.length?`Céd. 2 Comp. (${compVals.length})`:(rotFinVals.length?'Promedio rotación':'Sin evaluación de competencias')}
+  ];
+
+  let sumaPond=0,pesoCub=0;
+  const rubrosPendientes=[];
+  rubros.forEach(rb=>{
+    rb.aporte=(rb.valor!==null&&!isNaN(rb.valor))?Math.round(rb.valor*rb.peso*100)/100:null;
+    if(rb.valor!==null&&!isNaN(rb.valor)){
+      sumaPond+=rb.valor*rb.peso;
+      pesoCub+=rb.peso;
+    } else {
+      rubrosPendientes.push(rb.corto);
+    }
+  });
+  const baseBruta=pesoCub>0?Math.round((sumaPond/pesoCub)*100)/100:null;
+  const finalAlCorte=baseBruta!==null?Math.round(Math.max(0,baseBruta-penalizacion)*100)/100:null;
+  const definitivo=(pesoCub>=0.995)?finalAlCorte:null;
+  const sem=semaforoCalif(finalAlCorte,pesoCub,cfg,tieneExpulsion);
+
+  return{
+    uid,ciclo,periodo,tInfo,cfg,rubros,
+    pesoCubierto:Math.round(pesoCub*1000)/1000,
+    pctCubierto:Math.min(100,Math.round(pesoCub*100)),
+    puntajeBase:baseBruta,
+    puntajeFinal:finalAlCorte,
+    puntajeDefinitivo:definitivo,
+    rubrosPendientes,
+    semaforo:sem,
+    sanciones:sancionesTrim,
+    cntLlam,cntExt,cntNota,tieneExpulsion,
+    penalizacion,
+    boletaRow,boletaDet,
+    sesionesRubrica:sesRub,
+    promPag2,
+    evalsAcad,rotsUsr,proysRot,clasesTrim,guardiasTrim,extrasUsr
+  };
+}
+
+function calcularCalifResidenteAnual(uid,ciclo){
+  const cfg=getConfigCalifFront();
+  const trims=TRIMESTRES_OFICIALES.map(t=>calcularCalifResidenteTrimestre(uid,ciclo,t.id));
+  const conNota=trims.filter(t=>t.puntajeFinal!==null);
+  const promAnual=conNota.length?_avgNums(conNota.map(t=>t.puntajeFinal)):null;
+  const totalSanc=trims.reduce((s,t)=>s+t.sanciones.length,0);
+  const tieneExp=trims.some(t=>t.tieneExpulsion);
+  const pctCob=Math.round(trims.reduce((s,t)=>s+t.pctCubierto,0)/4);
+  const sem=semaforoCalif(promAnual,conNota.length>0?1:0,cfg,tieneExp);
+  return{uid,ciclo,trims,promAnual,totalSanc,tieneExp,pctCob,semaforo:sem,conNota:conNota.length};
+}
+
+function getResidentesCalif(){
+  return (D.usuarios||[])
+    .filter(u=>['R1','R2','R3'].includes(u.rol)&&u.estado==='activo')
+    .sort((a,b)=>{
+      const ord={R3:0,R2:1,R1:2};
+      if((ord[a.rol]??9)!==(ord[b.rol]??9)) return (ord[a.rol]??9)-(ord[b.rol]??9);
+      return String(a.nombre||'').localeCompare(String(b.nombre||''));
+    });
+}
+
+function vCalificaciones(){
+  if(!califCiclo) califCiclo=(D&&D.ciclo_actual)||calcularCicloResidencia(hoyISO());
+  const activeTrim=califTrim==='actual'?trimestreActualPorFecha(hoyISO()):califTrim;
+  const cfg=getConfigCalifFront();
+  const ciclos=obtenerCiclosCalifDisponibles();
+  const admin=isAdmin();
+
+  if(!admin){
+    return vCalificacionesResidente(D.usuario,califCiclo,activeTrim,cfg,ciclos);
+  }
+
+  const esAnual=(califTrim==='anual');
+  const resList=getResidentesCalif().filter(u=>califGrado==='todos'||u.rol===califGrado);
+  const rows=resList.map(u=>esAnual?{u,anual:calcularCalifResidenteAnual(u.id,califCiclo)}:{u,calc:calcularCalifResidenteTrimestre(u.id,califCiclo,activeTrim)});
+
+  const conProm=rows.map(r=>esAnual?r.anual.promAnual:r.calc.puntajeFinal).filter(v=>v!==null);
+  const promGrupo=conProm.length?_avgNums(conProm):null;
+  const cntDest=rows.filter(r=>(esAnual?r.anual.semaforo.key:r.calc.semaforo.key)==='destacado').length;
+  const cntAprob=rows.filter(r=>(esAnual?r.anual.semaforo.key:r.calc.semaforo.key)==='aprobatorio').length;
+  const cntRiesgo=rows.filter(r=>(esAnual?r.anual.semaforo.key:r.calc.semaforo.key)==='riesgo').length;
+  const cntSanc=rows.reduce((s,r)=>s+(esAnual?r.anual.totalSanc:r.calc.sanciones.length),0);
+
+  let h=`<div class="calif-bar">
+    <div class="calif-filters">
+      <select id="califCicloSel" aria-label="Ciclo Mar-Feb">${ciclos.map(c=>`<option value="${esc(c)}" ${c===califCiclo?'selected':''}>Ciclo ${esc(c)}</option>`).join('')}</select>
+      <select id="califGradoSel" aria-label="Grado">
+        <option value="todos" ${califGrado==='todos'?'selected':''}>Todos (R1–R3)</option>
+        <option value="R1" ${califGrado==='R1'?'selected':''}>R1</option>
+        <option value="R2" ${califGrado==='R2'?'selected':''}>R2</option>
+        <option value="R3" ${califGrado==='R3'?'selected':''}>R3</option>
+      </select>
+      <select id="califTrimSel" aria-label="Periodo trimestral">
+        ${TRIMESTRES_OFICIALES.map(t=>`<option value="${t.id}" ${activeTrim===t.id&&!esAnual?'selected':''}>${esc(t.lbl)} · ${t.rango}</option>`).join('')}
+        <option value="anual" ${esAnual?'selected':''}>Acumulado anual (Mar–Feb)</option>
+      </select>
+    </div>
+    <div class="calif-actions">
+      <button type="button" class="btn btn-gh btn-sm" id="btnCalifCfg">⚙ Ponderaciones y sanciones</button>
+      <button type="button" class="btn btn-gh btn-sm" id="btnCalifNewExtra">+ Registrar calificación</button>
+      <button type="button" class="btn btn-nv btn-sm" id="btnCalifActa">${IC.print} Acta trimestral</button>
+    </div>
+  </div>`;
+
+  h+=`<div class="calif-kpis">
+    <div class="calif-kpi"><b>${fmtCalif(promGrupo)}</b><span>Promedio grupal</span></div>
+    <div class="calif-kpi ok"><b>${cntDest}</b><span>Destacados (≥ 9.0)</span></div>
+    <div class="calif-kpi gd"><b>${cntAprob}</b><span>Aprobatorios (${cfg.calificacion_aprobatoria}–8.9)</span></div>
+    <div class="calif-kpi bad"><b>${cntRiesgo}</b><span>En riesgo (&lt; ${cfg.calificacion_aprobatoria} / alerta)</span></div>
+    <div class="calif-kpi warn"><b>${cntSanc}</b><span>Amonestaciones en el corte</span></div>
+  </div>`;
+
+  h+=`<div class="calif-info-strip">
+    <div class="calif-weights">
+      <b style="color:var(--title);font-size:11.5px">Constantes oficiales:</b>
+      <span class="calif-wchip">1. Examen ${Math.round(cfg.ponderacion_evaluacion*100)}%</span>
+      <span class="calif-wchip">2. Proyecto ${Math.round(cfg.ponderacion_proyecto*100)}%</span>
+      <span class="calif-wchip">3. Activ. ${Math.round(cfg.ponderacion_actividades*100)}%</span>
+      <span class="calif-wchip">4. Sesiones ${Math.round(cfg.ponderacion_sesiones*100)}%</span>
+      <span class="calif-wchip">5. Competencias ${Math.round(cfg.ponderacion_competencias*100)}%</span>
+    </div>
+    <span style="color:var(--mut);font-size:11.5px">Mín. aprobatorio: <b>${cfg.calificacion_aprobatoria}</b> · Descuentos: −${cfg.penalizacion_llamada_atencion} / −${cfg.penalizacion_extranamiento} / −${cfg.penalizacion_nota_mala}</span>
+  </div>`;
+
+  h+=`<div class="calif-tabs">
+    <button type="button" class="calif-tab ${califSubTab==='matriz'?'on':''}" data-calif-sub="matriz">Matriz de calificaciones (${rows.length})</button>
+    <button type="button" class="calif-tab ${califSubTab==='adicionales'?'on':''}" data-calif-sub="adicionales">Registros adicionales</button>
+  </div>`;
+
+  if(califSubTab==='adicionales'){
+    const extras=((D&&D.calificaciones)||[]).filter(k=>k.periodo===califCiclo&&String(k.id||'').indexOf('BOLETA-')!==0);
+    h+=`<div class="card" style="padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div><h3 style="font-size:15px;color:var(--title)">Registros en hoja Calificaciones (${esc(califCiclo)})</h3><small style="color:var(--mut)">Incluye KROT-* sincronizados desde Rotaciones y registros adicionales KEXT-*.</small></div>
+        <button type="button" class="btn btn-nv btn-sm" id="btnCalifNewExtraTab">+ Nuevo registro</button>
+      </div>`;
+    if(!extras.length){
+      h+=`<p style="color:var(--mut);font-size:13px">Sin registros adicionales en este ciclo.</p>`;
+    } else {
+      h+=`<div class="calif-tbl-wrap" style="box-shadow:none"><table class="calif-tbl" style="min-width:680px">
+        <thead><tr><th class="tl">Residente</th><th>Trimestre</th><th>Actividad</th><th class="tl">Referencia</th><th>Puntaje</th><th>Peso</th><th>Acciones</th></tr></thead><tbody>
+        ${extras.map(k=>{
+          const usr=(D.usuarios||[]).find(u=>u.id===k.id_usuario);
+          const esRot=String(k.id||'').indexOf('KROT-')===0;
+          return`<tr>
+            <td class="tl"><b>${esc(usr?usr.nombre:k.id_usuario)}</b><br><small style="color:var(--mut)">${esc(k.id)}</small></td>
+            <td>${esc(k.trimestre||'Anual')}</td>
+            <td>${pill(k.actividad,esRot?'b':'gd')}</td>
+            <td class="tl">${esc(k.id_referencia||'—')}${k.observaciones?`<br><small style="color:var(--mut)">${esc(k.observaciones)}</small>`:''}</td>
+            <td class="calif-score">${fmtCalif(k.puntaje,2)}</td>
+            <td>${esc(k.peso)}</td>
+            <td>${esRot?`<span style="font-size:11px;color:var(--mut)">Desde Rotaciones</span>`:`<button type="button" class="btn btn-gh btn-sm" data-calif-edit-ext="${esc(k.id)}">Editar</button> <button type="button" class="btn btn-bd btn-sm" data-calif-del-ext="${esc(k.id)}">✕</button>`}</td>
+          </tr>`;
+        }).join('')}
+        </tbody></table></div>`;
+    }
+    h+=`</div>`;
+    return h;
+  }
+
+  if(!rows.length){
+    return h+`<section class="card"><p style="color:var(--mut)">No hay residentes activos para los filtros seleccionados.</p></section>`;
+  }
+
+  if(esAnual){
+    h+=`<div class="calif-tbl-wrap"><table class="calif-tbl">
+      <thead><tr>
+        <th class="tl">Residente</th>
+        ${TRIMESTRES_OFICIALES.map(t=>`<th>${esc(t.corto)}<br><small style="font-weight:500;color:var(--mut)">${t.tCode}</small></th>`).join('')}
+        <th>Amonest.</th>
+        <th>Promedio anual</th>
+        <th>Semáforo</th>
+        <th>Acciones</th>
+      </tr></thead><tbody>
+      ${rows.map(({u,anual})=>`<tr data-calif-open="${esc(u.id)}" data-calif-trim="${esc(trimestreActualPorFecha(hoyISO()))}">
+        <td class="tl"><div class="calif-res-nm">${esc(u.nombre)}</div><div class="calif-res-sub"><span class="pill b" style="font-size:10px">${esc(u.rol)}</span><span>Avance ${anual.pctCob}%</span></div></td>
+        ${anual.trims.map(t=>`<td class="calif-score ${t.puntajeFinal===null?'mut':''}">${fmtCalif(t.puntajeFinal)}</td>`).join('')}
+        <td>${anual.totalSanc?`<span class="pill bad">${anual.totalSanc}</span>`:'<span style="color:var(--mut)">0</span>'}</td>
+        <td><div class="calif-score">${fmtCalif(anual.promAnual)}</div><div class="calif-bar-track"><div class="calif-bar-fill ${anual.semaforo.cls}" style="width:${anual.pctCob}%"></div></div></td>
+        <td><span class="calif-sem ${anual.semaforo.key}">${anual.semaforo.emoji} ${esc(anual.semaforo.lbl)}</span></td>
+        <td onclick="event.stopPropagation()"><button type="button" class="btn btn-gh btn-sm" data-calif-open="${esc(u.id)}" data-calif-trim="${esc(trimestreActualPorFecha(hoyISO()))}">Ver</button></td>
+      </tr>`).join('')}
+      </tbody></table></div>`;
+    return h;
+  }
+
+  h+=`<div class="calif-tbl-wrap"><table class="calif-tbl">
+    <thead><tr>
+      <th class="tl">Residente</th>
+      <th>1. Examen<br><small style="font-weight:500;color:var(--mut)">${Math.round(cfg.ponderacion_evaluacion*100)}%</small></th>
+      <th>2. Proyecto<br><small style="font-weight:500;color:var(--mut)">${Math.round(cfg.ponderacion_proyecto*100)}%</small></th>
+      <th>3. Activ.<br><small style="font-weight:500;color:var(--mut)">${Math.round(cfg.ponderacion_actividades*100)}%</small></th>
+      <th>4. Sesiones<br><small style="font-weight:500;color:var(--mut)">${Math.round(cfg.ponderacion_sesiones*100)}%</small></th>
+      <th>5. Compet.<br><small style="font-weight:500;color:var(--mut)">${Math.round(cfg.ponderacion_competencias*100)}%</small></th>
+      <th>Amonest.</th>
+      <th>Al corte</th>
+      <th>Semáforo</th>
+      <th>Boleta</th>
+    </tr></thead><tbody>
+    ${rows.map(({u,calc})=>`<tr data-calif-open="${esc(u.id)}" data-calif-trim="${esc(activeTrim)}">
+      <td class="tl">
+        <div class="calif-res-nm">${esc(u.nombre)}</div>
+        <div class="calif-res-sub"><span class="pill b" style="font-size:10px">${esc(u.rol)}</span><span>${calc.boletaRow?'Boleta guardada':'Cálculo en vivo'}</span><span>· ${calc.pctCubierto}% eval.</span></div>
+      </td>
+      ${calc.rubros.map(rb=>`<td class="calif-score ${rb.valor===null?'mut':''}" title="${esc(rb.fuente)}">${fmtCalif(rb.valor)}</td>`).join('')}
+      <td>${calc.sanciones.length?`<span class="pill bad" title="Descuento aplicado: -${calc.penalizacion} pts">${calc.sanciones.length} (−${calc.penalizacion})</span>`:'<span style="color:var(--mut)">0</span>'}</td>
+      <td><div class="calif-score">${fmtCalif(calc.puntajeFinal)}</div><div class="calif-bar-track"><div class="calif-bar-fill ${calc.semaforo.cls}" style="width:${calc.pctCubierto}%"></div></div></td>
+      <td><span class="calif-sem ${calc.semaforo.key}">${calc.semaforo.emoji} ${esc(calc.semaforo.lbl)}</span></td>
+      <td onclick="event.stopPropagation()" style="white-space:nowrap">
+        <button type="button" class="btn btn-gh btn-sm" data-calif-open="${esc(u.id)}" data-calif-trim="${esc(activeTrim)}" title="Abrir detalle y cédula">Detalle</button>
+        <button type="button" class="btn btn-nv btn-sm" data-calif-print="${esc(u.id)}" data-calif-trim="${esc(activeTrim)}" title="Imprimir boleta oficial 2 páginas">${IC.print}</button>
+      </td>
+    </tr>`).join('')}
+    </tbody></table></div>`;
+  return h;
+}
+
+function vCalificacionesResidente(me,ciclo,activeTrim,cfg,ciclos){
+  const esAnual=(califTrim==='anual');
+  const anual=calcularCalifResidenteAnual(me.id,ciclo);
+  const calc=calcularCalifResidenteTrimestre(me.id,ciclo,activeTrim);
+  const scoreShow=esAnual?anual.promAnual:calc.puntajeFinal;
+  const semShow=esAnual?anual.semaforo:calc.semaforo;
+  const pctShow=esAnual?anual.pctCob:calc.pctCubierto;
+
+  let h=`<div class="calif-bar">
+    <div class="calif-filters">
+      <select id="califCicloSel" aria-label="Ciclo Mar-Feb">${ciclos.map(c=>`<option value="${esc(c)}" ${c===ciclo?'selected':''}>Ciclo ${esc(c)}</option>`).join('')}</select>
+      <select id="califTrimSel" aria-label="Periodo trimestral">
+        ${TRIMESTRES_OFICIALES.map(t=>`<option value="${t.id}" ${activeTrim===t.id&&!esAnual?'selected':''}>${esc(t.lbl)} · ${t.rango}</option>`).join('')}
+        <option value="anual" ${esAnual?'selected':''}>Resumen anual (Mar–Feb)</option>
+      </select>
+    </div>
+    <div class="calif-actions">
+      <button type="button" class="btn btn-nv btn-sm" data-calif-print="${esc(me.id)}" data-calif-trim="${esc(activeTrim)}">${IC.print} Imprimir mi boleta oficial</button>
+    </div>
+  </div>`;
+
+  if(!esAnual&&calc.tieneExpulsion){
+    h+=`<div class="calif-alert">${IC.warn}<div><b>Alerta disciplinaria crítica:</b> Se registra un evento de nivel expulsión en este periodo. Consulta a la Profesora Titular y revisa tu expediente disciplinario.</div></div>`;
+  } else if(!esAnual&&calc.sanciones.length){
+    h+=`<div class="calif-warn-box">${IC.warn}<div><b>Amonestaciones en ${esc(calc.tInfo.lbl)}:</b> Tienes <b>${calc.sanciones.length}</b> registro(s) disciplinario(s) con un ajuste de <b>−${calc.penalizacion} pts</b> en tu calificación al corte.</div></div>`;
+  }
+
+  h+=`<div class="calif-hero">
+    <div class="calif-hero-score">
+      <small style="color:var(--mut);font-weight:700">${esAnual?'Promedio anual acumulado':esc(calc.tInfo.lbl)+' · '+esc(ciclo)}</small>
+      <div class="big">${fmtCalif(scoreShow)}</div>
+      <div><span class="calif-sem ${semShow.key}">${semShow.emoji} ${esc(semShow.lbl)}</span></div>
+      <div class="calif-bar-track" style="margin-top:8px"><div class="calif-bar-fill ${semShow.cls}" style="width:${pctShow}%"></div></div>
+      <small style="color:var(--mut)">${pctShow}% de rubros evaluados · Mínimo aprobatorio: <b>${cfg.calificacion_aprobatoria}</b></small>
+    </div>
+    <div class="card" style="padding:14px">
+      <h3 style="font-size:15px;color:var(--title);margin-bottom:4px">Evolución por trimestre · Ciclo ${esc(ciclo)}</h3>
+      <small style="color:var(--mut)">Toca cualquier trimestre para ver el detalle de tus rubros y calificaciones.</small>
+      <div class="calif-evo-grid">
+        ${anual.trims.map(t=>`<div class="calif-evo-card ${!esAnual&&t.periodo===activeTrim?'on':''}" data-calif-pick-trim="${t.periodo}">
+          <div style="font-size:11.5px;font-weight:700;color:var(--mut)">${esc(t.tInfo.corto)} (${t.tInfo.tCode})</div>
+          <div class="ev-val">${fmtCalif(t.puntajeFinal)}</div>
+          <span class="calif-sem ${t.semaforo.key}" style="font-size:10px;padding:2px 7px">${t.pctCubierto}% eval.</span>
+        </div>`).join('')}
+      </div>
+      ${!esAnual&&calc.rubrosPendientes.length?`<div style="margin-top:10px;font-size:12px;color:var(--mut)"><b>Pendiente por calificar en este trimestre:</b> ${esc(calc.rubrosPendientes.join(', '))}.</div>`:''}
+    </div>
+  </div>`;
+
+  if(!esAnual){
+    h+=`<div class="calif-rubros-grid">
+      ${calc.rubros.map(rb=>`<div class="calif-rubro-card ${rb.valor===null?'pend':''}">
+        <div class="calif-rubro-hd">
+          <b>${rb.num}. ${esc(rb.titulo)}</b>
+          <div class="calif-rubro-pts">${fmtCalif(rb.valor)}</div>
+        </div>
+        <div class="calif-rubro-meta">Peso oficial: <b>${Math.round(rb.peso*100)}%</b> · Aporte: <b>${rb.aporte!==null?rb.aporte+' pts':'Pendiente'}</b><br>${esc(rb.fuente)}</div>
+        <div style="margin-top:auto;padding-top:4px">
+          ${rb.k==='examen'?`<button type="button" class="btn btn-gh btn-sm" data-calif-nav="eval">Ver evaluaciones →</button>`:''}
+          ${rb.k==='sesiones'?`<button type="button" class="btn btn-gh btn-sm" data-calif-nav="clases" data-tcode="${rb.k==='sesiones'?calc.tInfo.tCode:''}">Ver mis clases →</button>`:''}
+          ${['proyecto','actividades','competencias'].includes(rb.k)?`<button type="button" class="btn btn-gh btn-sm" data-calif-nav="rotaciones">Ver mis rotaciones →</button>`:''}
+        </div>
+      </div>`).join('')}
+    </div>`;
+    if(calc.sanciones.length){
+      h+=`<div class="card" style="padding:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+          <h3 style="font-size:14.5px;color:var(--title)">Amonestaciones del periodo (${calc.sanciones.length})</h3>
+          <button type="button" class="btn btn-gh btn-sm" data-calif-nav="disc">Ver en mi expediente →</button>
+        </div>
+        ${calc.sanciones.map(s=>`<div style="padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px;display:flex;justify-content:space-between;gap:8px">
+          <span><b>${esc(s.sancion)}</b> (#${esc(s.numero_en_nivel)}) · ${esc(s.observacion||'Sin observación')}</span>
+          <small style="color:var(--mut);white-space:nowrap">${fDate(s.fecha)}</small>
+        </div>`).join('')}
+      </div>`;
+    }
+  }
+  return h;
+}
+
+function openCalifResidenteMd(uid,periodo,tab='resumen',mdOpts={}){
+  const u=(D.usuarios||[]).find(x=>x.id===uid);
+  if(!u) return;
+  const ciclo=califCiclo||D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  const calc=calcularCalifResidenteTrimestre(uid,ciclo,periodo);
+  const admin=isAdmin();
+  const activeTab=(!admin&&tab!=='resumen')?'resumen':tab;
+  const boletaDet=calc.boletaDet||{};
+  const profTit=(D.usuarios||[]).find(x=>x.rol==='titular');
+  const r3List=(D.usuarios||[]).filter(x=>x.rol==='R3'&&x.estado==='activo');
+
+  window._califDraft={
+    uid,ciclo,periodo,
+    sesiones_rubrica:Object.assign({},calc.sesionesRubrica||{})
+  };
+
+  let body=`<div class="md-top">
+    <div>
+      <h3>${esc(u.nombre)}</h3>
+      <div style="font-size:12px;color:var(--mut)">${esc(u.rol)} · ${esc(calc.tInfo.lbl)} · Ciclo ${esc(ciclo)}</div>
+    </div>
+    <button type="button" class="md-close" id="closeMd">✕</button>
+  </div>`;
+
+  body+=`<div class="calif-tabs">
+    <button type="button" class="calif-tab ${activeTab==='resumen'?'on':''}" data-cmd-tab="resumen">Resumen y vínculos</button>
+    ${admin?`<button type="button" class="calif-tab ${activeTab==='cedula'?'on':''}" data-cmd-tab="cedula">Cédula oficial (Págs. 1–2)</button>
+    <button type="button" class="calif-tab ${activeTab==='registros'?'on':''}" data-cmd-tab="registros">Exámenes y extras</button>`:''}
+  </div>`;
+
+  if(activeTab==='resumen'){
+    body+=`<div class="calif-kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+      <div class="calif-kpi ${calc.semaforo.cls}"><b>${fmtCalif(calc.puntajeFinal)}</b><span>Al corte (${calc.pctCubierto}% eval.)</span></div>
+      <div class="calif-kpi"><b>${fmtCalif(calc.puntajeBase)}</b><span>Base ponderada</span></div>
+      <div class="calif-kpi warn"><b>−${calc.penalizacion}</b><span>Descuento sanciones (${calc.sanciones.length})</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px">
+      ${calc.rubros.map(rb=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;background:var(--chip);border:1px solid var(--line);border-radius:var(--r2)">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:800;font-size:12.5px;color:var(--title)">${rb.num}. ${esc(rb.titulo)} <small style="color:var(--mut)">(${Math.round(rb.peso*100)}%)</small></div>
+          <div style="font-size:11.5px;color:var(--mut)">${esc(rb.fuente)}${rb.manual?' · <b>Ajustado en cédula</b>':''}</div>
+        </div>
+        <div style="text-align:right;white-space:nowrap">
+          <div class="calif-score">${fmtCalif(rb.valor)}</div>
+          <small style="color:var(--mut)">${rb.aporte!==null?'+'+rb.aporte+' pts':'pendiente'}</small>
+        </div>
+      </div>`).join('')}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
+      <button type="button" class="btn btn-gh btn-sm" data-calif-jump="clases" data-uid="${esc(uid)}" data-tcode="${calc.tInfo.tCode}">Clases (${calc.clasesTrim.length}) →</button>
+      <button type="button" class="btn btn-gh btn-sm" data-calif-jump="rotaciones" data-uid="${esc(uid)}">Rotaciones (${calc.rotsUsr.length}) →</button>
+      <button type="button" class="btn btn-gh btn-sm" data-calif-jump="eval" data-uid="${esc(uid)}">Evaluaciones (${calc.evalsAcad.length}) →</button>
+      <button type="button" class="btn btn-gh btn-sm" data-calif-jump="disc" data-uid="${esc(uid)}">Amonestaciones (${calc.sanciones.length}) →</button>
+    </div>
+    <div class="md-actions">
+      <button type="button" class="btn btn-nv" id="btnPrintCedulaMd">${IC.print} Imprimir Cédula Oficial (2 págs)</button>
+      ${admin?`<button type="button" class="btn btn-gh" data-cmd-tab="cedula">Capturar / ajustar cédula</button>`:''}
+      <button type="button" class="btn btn-gh" id="closeMd">Cerrar</button>
+    </div>`;
+  } else if(activeTab==='cedula'){
+    const defProf=boletaDet.profesor_evalua||D.usuario.nombre||'';
+    const defTit=boletaDet.profesor_titular||(profTit?profTit.nombre:'Dra. María de la Luz Lozano Sánchez');
+    const defServ=boletaDet.servicio||(calc.rotsUsr[0]?`${calc.rotsUsr[0].servicio} (${calc.rotsUsr[0].hospital})`:'Calidad de la Atención Clínica');
+    const defResM=boletaDet.residente_mayor_jerarquia||(r3List[0]?r3List[0].nombre:'');
+    const defF=boletaDet.fecha_evaluacion||hoyISO();
+    const defObs=boletaDet.observaciones||'';
+    const valsIni={
+      examen:calc.rubros[0].valor!==null?calc.rubros[0].valor:'',
+      proyecto:calc.rubros[1].valor!==null?calc.rubros[1].valor:'',
+      actividades:calc.rubros[2].valor!==null?calc.rubros[2].valor:'',
+      sesiones:calc.rubros[3].valor!==null?calc.rubros[3].valor:'',
+      competencias:calc.rubros[4].valor!==null?calc.rubros[4].valor:''
+    };
+    body+=`<form id="formBoletaTrim">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <small style="color:var(--mut)">Prellenado automático desde Exámenes, Clases, Rotaciones y Guardias. Puedes ajustar cualquier rubro.</small>
+        <button type="button" class="btn btn-gh btn-sm" id="btnPrefillAuto">↺ Restablecer desde módulos</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+        <div class="fld"><label>Profesor que evalúa</label><input id="btProfEval" value="${esc(defProf)}"></div>
+        <div class="fld"><label>Servicio</label><input id="btServicio" value="${esc(defServ)}"></div>
+        <div class="fld"><label>Profesor titular / evaluador</label><input id="btProfTit" value="${esc(defTit)}"></div>
+        <div class="fld"><label>Fecha de evaluación</label><input id="btFecha" type="date" value="${esc(defF)}"></div>
+      </div>
+      <div style="border:1.5px solid var(--line);border-radius:var(--r2);overflow:hidden;margin-bottom:10px">
+        <div class="calif-ced-grid hd"><div>Rubro oficial (ISSSTE León)</div><div>Calif. 0–10</div><div>Const.</div><div>Total</div></div>
+        ${calc.rubros.map(rb=>`<div class="calif-ced-grid">
+          <div><b>${rb.num}. ${esc(rb.titulo)}</b><br><small style="color:var(--mut)">${esc(rb.fuente)}</small></div>
+          <input type="number" step="0.1" min="0" max="10" data-bt-rub="${rb.k}" data-bt-w="${rb.peso}" value="${valsIni[rb.k]!==''?esc(valsIni[rb.k]):''}" placeholder="0–10">
+          <div style="text-align:center;font-weight:700">${rb.peso}</div>
+          <div style="text-align:center;font-weight:800" id="btTot_${rb.k}">—</div>
+        </div>`).join('')}
+        <div class="calif-ced-grid" style="background:var(--pale);border-bottom:0">
+          <div style="font-weight:800;color:var(--title)">Total ponderado <small style="color:var(--mut)">(descuento sanciones: −${calc.penalizacion})</small></div>
+          <div></div>
+          <div style="text-align:center;font-weight:700">1.0</div>
+          <div style="text-align:center;font-size:15px;font-weight:800;color:var(--title)" id="btTotalFinal">—</div>
+        </div>
+      </div>
+      <details class="rot-eval-sec" style="margin-bottom:10px">
+        <summary class="rot-eval-sec-hd" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center">
+          <b>Página 2 · Presentaciones y Sesiones Clínicas (11 reactivos)</b>
+          <span class="pill b" id="btPag2Badge" style="font-size:10.5px">${Object.keys(calc.sesionesRubrica||{}).length}/11 · Prom: ${fmtCalif(calc.promPag2)}</span>
+        </summary>
+        <div style="padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--chip);border-bottom:1px solid var(--line);font-size:11.5px">
+          <span>Escala oficial: Excl.=10 · Bien=8 · Reg.=6 · Mal/Susp.=5</span>
+          <button type="button" class="btn btn-gh btn-sm" id="btnFillPag2Excl">Marcar todos Excl.</button>
+        </div>
+        ${EVAL_TRIM_PAG2_ITEMS.map((it,idx)=>`<div class="rot-eval-row">
+          <div class="rot-eval-txt">${idx+1}. ${esc(it.txt)}</div>
+          <div class="rot-eval-btns">${['Excl','Bien','Reg','Mal','Susp'].map(op=>`<button type="button" class="rot-eval-btn ${(calc.sesionesRubrica||{})[it.id]===op?'on':''}" data-bt-s="${it.id}" data-bt-v="${op}">${op}</button>`).join('')}</div>
+        </div>`).join('')}
+        <div class="fld" style="padding:8px 10px">
+          <label>Residente mayor jerarquía (firma Pág. 2)</label>
+          <input id="btResMayor" value="${esc(defResM)}" placeholder="Nombre del R3 o residente mayor jerarquía">
+        </div>
+      </details>
+      <div class="fld" style="margin-bottom:10px"><label>Observaciones</label><textarea id="btObs" rows="2" placeholder="Observaciones para la boleta oficial…">${esc(defObs)}</textarea></div>
+      <div class="md-actions">
+        <button type="submit" class="btn btn-nv" id="btnSaveBoleta">Guardar cédula trimestral</button>
+        <button type="button" class="btn btn-gh" id="btnPrintCedulaMd">${IC.print} Imprimir 2 págs</button>
+        <button type="button" class="btn btn-gh" id="closeMd">Cerrar</button>
+      </div>
+    </form>`;
+  } else if(activeTab==='registros'){
+    body+=`<div style="margin-bottom:12px">
+      <h4 style="font-size:13.5px;color:var(--title);margin-bottom:6px">Exámenes en Evaluaciones_trimestrales (${calc.evalsAcad.length})</h4>
+      ${calc.evalsAcad.length?calc.evalsAcad.map(e=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:var(--chip);border:1px solid var(--line);border-radius:var(--r2);margin-bottom:5px;font-size:12.5px">
+        <span><b>${esc(e.resultado)}/10</b> · ${esc(e.temas||'Examen')} <small style="color:var(--mut)">(${fDate(e.fecha_aplicacion)})</small></span>
+        <button type="button" class="btn btn-bd btn-sm" data-calif-del-eval="${esc(e.id)}">✕</button>
+      </div>`).join(''):`<p style="color:var(--mut);font-size:12.5px">Sin exámenes registrados en ${esc(calc.tInfo.lbl)}.</p>`}
+    </div>
+    <div style="margin-bottom:12px">
+      <h4 style="font-size:13.5px;color:var(--title);margin-bottom:6px">Calificaciones adicionales (${calc.extrasUsr.length})</h4>
+      ${calc.extrasUsr.length?calc.extrasUsr.map(k=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:var(--chip);border:1px solid var(--line);border-radius:var(--r2);margin-bottom:5px;font-size:12.5px">
+        <span><b>${fmtCalif(k.puntaje,2)}/10</b> · ${esc(k.actividad)} ${k.id_referencia?'· '+esc(k.id_referencia):''} ${k.observaciones?`<small style="color:var(--mut)">(${esc(k.observaciones)})</small>`:''}</span>
+        <button type="button" class="btn btn-bd btn-sm" data-calif-del-ext="${esc(k.id)}">✕</button>
+      </div>`).join(''):`<p style="color:var(--mut);font-size:12.5px">Sin registros adicionales en este trimestre.</p>`}
+    </div>
+    <div class="card" style="padding:11px;background:var(--pale)">
+      <div style="font-size:13px;font-weight:800;color:var(--title);margin-bottom:8px">+ Agregar calificación adicional al periodo</div>
+      <form id="formCalifExtraMd" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="fld"><label>Actividad</label>
+          <select id="ceAct"><option value="tarea">tarea</option><option value="clase">clase</option><option value="evaluación">evaluación</option><option value="guardia">guardia</option><option value="tesis">tesis</option><option value="rotación">rotación</option></select>
+        </div>
+        <div class="fld"><label>Puntaje (0–10)</label><input id="cePts" type="number" step="0.1" min="0" max="10" required></div>
+        <div class="fld"><label>Referencia</label><input id="ceRef" placeholder="Ej. Tarea KPI / Examen parcial"></div>
+        <div class="fld"><label>Observaciones</label><input id="ceObs" placeholder="Opcional"></div>
+        <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end">
+          <button type="submit" class="btn btn-nv btn-sm">Guardar registro</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  openMd(body,'wide',{mdState:{type:'califDet',uid,trim:periodo,tab:activeTab},replace:Boolean(mdOpts.replace),_fromPopstate:Boolean(mdOpts._fromPopstate)});
+
+  document.querySelectorAll('[data-cmd-tab]').forEach(b=>{
+    b.onclick=()=>openCalifResidenteMd(uid,periodo,b.dataset.cmdTab,{replace:true});
+  });
+  const btnPr=$('btnPrintCedulaMd');
+  if(btnPr) btnPr.onclick=()=>imprimirCedulaTrimestralOficial(uid,ciclo,periodo);
+  document.querySelectorAll('[data-calif-jump]').forEach(b=>{
+    b.onclick=()=>{
+      const t=b.dataset.califJump,targetUid=b.dataset.uid;
+      closeMd();
+      if(t==='clases') nav('clases',{clsCiclo:ciclo,clsTrim:b.dataset.tcode||'todos',clsGrado:u.rol});
+      else if(t==='rotaciones') nav('rotaciones',{rotCiclo:ciclo,rotUser:targetUid,rotSubVista:'matriz'});
+      else if(t==='eval') nav('expediente',{expUserId:targetUid,expTab:'evaluaciones'});
+      else if(t==='disc') nav('expediente',{expUserId:targetUid,expTab:'disciplina'});
+    };
+  });
+  document.querySelectorAll('[data-calif-del-eval]').forEach(b=>{
+    b.onclick=()=>{
+      if(!confirm('¿Eliminar este examen trimestral?')) return;
+      const evId=b.dataset.califDelEval;
+      optimisticSync({
+        busyText:'Eliminando examen…',
+        applyLocal:d=>{d.evaluaciones_trimestrales=(d.evaluaciones_trimestrales||[]).filter(e=>e.id!==evId)},
+        runApi:()=>api('eliminarEvaluacion',{id_eval:evId}),
+        reopenModal:()=>openCalifResidenteMd(uid,periodo,'registros',{replace:true})
+      });
+    };
+  });
+  document.querySelectorAll('[data-calif-del-ext]').forEach(b=>{
+    b.onclick=()=>{
+      if(!confirm('¿Eliminar este registro de calificación?')) return;
+      const kId=b.dataset.califDelExt;
+      optimisticSync({
+        busyText:'Eliminando calificación…',
+        applyLocal:d=>{d.calificaciones=(d.calificaciones||[]).filter(k=>k.id!==kId)},
+        runApi:()=>api('eliminarCalificacionExtra',{id_calif:kId}),
+        reopenModal:()=>openCalifResidenteMd(uid,periodo,'registros',{replace:true})
+      });
+    };
+  });
+
+  if(activeTab==='cedula'){
+    const recalcBoleta=()=>{
+      let sumP=0,wCub=0;
+      document.querySelectorAll('[data-bt-rub]').forEach(inp=>{
+        const k=inp.dataset.btRub,w=Number(inp.dataset.btW)||0;
+        const v=inp.value===''?null:Number(inp.value);
+        const totEl=$('btTot_'+k);
+        if(v!==null&&!isNaN(v)){
+          const t=Math.round(v*w*100)/100;
+          if(totEl) totEl.textContent=t.toFixed(2);
+          sumP+=v*w;wCub+=w;
+        } else {
+          if(totEl) totEl.textContent='—';
+        }
+      });
+      const finEl=$('btTotalFinal');
+      if(finEl){
+        if(wCub>0){
+          const base=sumP/wCub;
+          const fin=Math.max(0,base-calc.penalizacion);
+          finEl.textContent=fin.toFixed(2);
+        } else finEl.textContent='—';
+      }
+    };
+    const updatePag2Badge=()=>{
+      const sMap=window._califDraft.sesiones_rubrica||{};
+      const vals=Object.values(sMap).map(x=>ESCALA_PAG2_TRIM[x]).filter(v=>typeof v==='number');
+      const avg=vals.length?Math.round((vals.reduce((a,b)=>a+b,0)/vals.length)*10)/10:null;
+      const bd=$('btPag2Badge');
+      if(bd) bd.textContent=`${vals.length}/11 · Prom: ${avg!==null?avg:'—'}`;
+      const sesInp=document.querySelector('[data-bt-rub="sesiones"]');
+      if(sesInp&&avg!==null){sesInp.value=avg;recalcBoleta();}
+    };
+    recalcBoleta();
+    document.querySelectorAll('[data-bt-rub]').forEach(inp=>{inp.oninput=recalcBoleta});
+    document.querySelectorAll('[data-bt-s]').forEach(btn=>{
+      btn.onclick=()=>{
+        const k=btn.dataset.btS,v=btn.dataset.btV;
+        window._califDraft.sesiones_rubrica[k]=v;
+        btn.parentElement.querySelectorAll('.rot-eval-btn').forEach(x=>x.classList.toggle('on',x===btn));
+        updatePag2Badge();
+      };
+    });
+    const bFill=$('btnFillPag2Excl');
+    if(bFill) bFill.onclick=()=>{
+      EVAL_TRIM_PAG2_ITEMS.forEach(it=>{window._califDraft.sesiones_rubrica[it.id]='Excl'});
+      document.querySelectorAll('[data-bt-s]').forEach(b=>b.classList.toggle('on',b.dataset.btV==='Excl'));
+      updatePag2Badge();
+    };
+    const bPre=$('btnPrefillAuto');
+    if(bPre) bPre.onclick=()=>{
+      calc.rubros.forEach(rb=>{
+        const inp=document.querySelector(`[data-bt-rub="${rb.k}"]`);
+        if(inp) inp.value=rb.auto!==null?rb.auto:'';
+      });
+      recalcBoleta();
+      toast('Rubros restablecidos desde los módulos.',true);
+    };
+    const formB=$('formBoletaTrim');
+    if(formB) formB.onsubmit=e=>{
+      e.preventDefault();
+      const rubros={};
+      document.querySelectorAll('[data-bt-rub]').forEach(inp=>{
+        rubros[inp.dataset.btRub]=inp.value===''?'':Number(inp.value);
+      });
+      const payload={
+        id_usuario:uid,ciclo,periodo,
+        grado:u.rol,
+        rubros,
+        penalizacion:calc.penalizacion,
+        sesiones_rubrica:Object.assign({},window._califDraft.sesiones_rubrica||{}),
+        profesor_evalua:$('btProfEval').value.trim(),
+        servicio:$('btServicio').value.trim(),
+        profesor_titular:$('btProfTit').value.trim(),
+        fecha_evaluacion:$('btFecha').value||hoyISO(),
+        residente_mayor_jerarquia:($('btResMayor')&&$('btResMayor').value.trim())||'',
+        observaciones:$('btObs').value.trim()
+      };
+      optimisticSync({
+        closeModal:true,
+        instantToast:'Cédula trimestral guardada.',
+        busyText:'Guardando cédula trimestral…',
+        applyLocal:d=>{
+          const idC='BOLETA-'+ciclo+'-'+periodo+'-'+uid;
+          d.calificaciones=(d.calificaciones||[]).filter(k=>k.id!==idC);
+          d.calificaciones.push({
+            id:idC,id_usuario:uid,periodo:ciclo,trimestre:periodo,actividad:'evaluación',
+            id_referencia:'BOLETA-'+periodo,puntaje:null,peso:1,observaciones:payload.observaciones,
+            detalle:{rubros,sesiones_rubrica:payload.sesiones_rubrica,profesor_evalua:payload.profesor_evalua,servicio:payload.servicio,profesor_titular:payload.profesor_titular,fecha_evaluacion:payload.fecha_evaluacion,residente_mayor_jerarquia:payload.residente_mayor_jerarquia,observaciones:payload.observaciones}
+          });
+        },
+        runApi:()=>api('guardarBoletaTrimestral',payload)
+      });
+    };
+  }
+  if(activeTab==='registros'){
+    const fEx=$('formCalifExtraMd');
+    if(fEx) fEx.onsubmit=e=>{
+      e.preventDefault();
+      const payload={
+        id_usuario:uid,periodo:ciclo,trimestre:periodo,
+        actividad:$('ceAct').value,puntaje:Number($('cePts').value),
+        peso:1,id_referencia:$('ceRef').value.trim(),observaciones:$('ceObs').value.trim()
+      };
+      optimisticSync({
+        busyText:'Guardando calificación…',
+        applyLocal:d=>{
+          d.calificaciones=(d.calificaciones||[]);
+          d.calificaciones.push(Object.assign({id:'KEXT-TMP-'+Date.now()},payload));
+        },
+        runApi:()=>api('guardarCalificacionExtra',payload),
+        reopenModal:()=>openCalifResidenteMd(uid,periodo,'registros',{replace:true})
+      });
+    };
+  }
+}
+
+function openConfigCalifMd(mdOpts={}){
+  if(!isAdmin()){toast('Solo Titular y Adjuntos pueden configurar ponderaciones.',false);return}
+  const cfg=getConfigCalifFront();
+  openMd(`<div class="md-top"><h3>Ponderaciones y Penalizaciones</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
+    <p class="md-sub">Se guardan en la hoja <b>Config</b> de Google Sheets y aplican a todo el tablero. Por defecto coinciden con el formato oficial ISSSTE León.</p>
+    <form id="formConfigCalif">
+      <div style="font-weight:800;font-size:13px;color:var(--title);margin-bottom:8px">Pesos de los 5 rubros oficiales (deben sumar 100%)</div>
+      <div class="calif-cfg-row"><label>1. Examen Departamental (%)</label><input id="cfgW1" type="number" step="1" min="0" max="100" value="${Math.round(cfg.ponderacion_evaluacion*100)}"></div>
+      <div class="calif-cfg-row"><label>2. Proyecto de rotación / mejora (%)</label><input id="cfgW2" type="number" step="1" min="0" max="100" value="${Math.round(cfg.ponderacion_proyecto*100)}"></div>
+      <div class="calif-cfg-row"><label>3. Actividades diarias y compl. (%)</label><input id="cfgW3" type="number" step="1" min="0" max="100" value="${Math.round(cfg.ponderacion_actividades*100)}"></div>
+      <div class="calif-cfg-row"><label>4. Participación en sesiones (%)</label><input id="cfgW4" type="number" step="1" min="0" max="100" value="${Math.round(cfg.ponderacion_sesiones*100)}"></div>
+      <div class="calif-cfg-row"><label>5. Habilidades y competencias (%)</label><input id="cfgW5" type="number" step="1" min="0" max="100" value="${Math.round(cfg.ponderacion_competencias*100)}"></div>
+      <div style="text-align:right;font-size:12.5px;margin-bottom:12px">Suma actual: <b id="cfgWSuma">100%</b> <button type="button" class="btn btn-gh btn-sm" id="btnCfgReset" style="margin-left:8px">Restaurar oficial (40/20/10/10/20)</button></div>
+      <div style="border-top:1px solid var(--line);padding-top:10px;margin-bottom:10px">
+        <div class="calif-cfg-row"><label>Calificación mínima aprobatoria</label><input id="cfgAprob" type="number" step="0.1" min="1" max="10" value="${cfg.calificacion_aprobatoria}"></div>
+        <div style="font-weight:800;font-size:13px;color:var(--title);margin:8px 0">Descuento por amonestación (pts en escala 0–10)</div>
+        <div class="calif-cfg-row"><label>Llamada de atención (c/u)</label><input id="cfgPenL" type="number" step="0.1" min="0" max="10" value="${cfg.penalizacion_llamada_atencion}"></div>
+        <div class="calif-cfg-row"><label>Extrañamiento (c/u)</label><input id="cfgPenE" type="number" step="0.1" min="0" max="10" value="${cfg.penalizacion_extranamiento}"></div>
+        <div class="calif-cfg-row"><label>Nota mala (c/u)</label><input id="cfgPenN" type="number" step="0.1" min="0" max="10" value="${cfg.penalizacion_nota_mala}"></div>
+        <div class="calif-cfg-row"><label>Tope máximo trimestral (0 = sin tope)</label><input id="cfgPenMax" type="number" step="0.1" min="0" max="10" value="${cfg.penalizacion_maxima}"></div>
+      </div>
+      <div class="md-actions">
+        <button type="submit" class="btn btn-nv" id="btnSaveCfgCalif">Guardar configuración</button>
+        <button type="button" class="btn btn-gh" id="closeMd">Cancelar</button>
+      </div>
+    </form>`,'',{mdState:{type:'califCfg'},_fromPopstate:Boolean(mdOpts._fromPopstate)});
+
+  const updSuma=()=>{
+    const s=['cfgW1','cfgW2','cfgW3','cfgW4','cfgW5'].reduce((a,id)=>a+(Number($(id).value)||0),0);
+    const el=$('cfgWSuma');
+    if(el){el.textContent=s+'%';el.style.color=Math.abs(s-100)<=0.5?'var(--ok)':'var(--bad)';}
+  };
+  ['cfgW1','cfgW2','cfgW3','cfgW4','cfgW5'].forEach(id=>{$(id).oninput=updSuma});
+  updSuma();
+  $('btnCfgReset').onclick=()=>{
+    $('cfgW1').value=40;$('cfgW2').value=20;$('cfgW3').value=10;$('cfgW4').value=10;$('cfgW5').value=20;
+    updSuma();
+  };
+  $('formConfigCalif').onsubmit=e=>{
+    e.preventDefault();
+    const s=['cfgW1','cfgW2','cfgW3','cfgW4','cfgW5'].reduce((a,id)=>a+(Number($(id).value)||0),0);
+    if(Math.abs(s-100)>0.5){toast('Las 5 ponderaciones deben sumar 100% (actual: '+s+'%).',false);return}
+    const payload={
+      en_porcentaje:true,
+      ponderacion_evaluacion:Number($('cfgW1').value),
+      ponderacion_proyecto:Number($('cfgW2').value),
+      ponderacion_actividades:Number($('cfgW3').value),
+      ponderacion_sesiones:Number($('cfgW4').value),
+      ponderacion_competencias:Number($('cfgW5').value),
+      calificacion_aprobatoria:Number($('cfgAprob').value),
+      penalizacion_llamada_atencion:Number($('cfgPenL').value),
+      penalizacion_extranamiento:Number($('cfgPenE').value),
+      penalizacion_nota_mala:Number($('cfgPenN').value),
+      penalizacion_maxima:Number($('cfgPenMax').value)
+    };
+    optimisticSync({
+      closeModal:true,
+      instantToast:'Ponderaciones actualizadas.',
+      busyText:'Guardando configuración en Config…',
+      applyLocal:d=>{
+        d.config_calificaciones={
+          ponderacion_evaluacion:payload.ponderacion_evaluacion/100,
+          ponderacion_proyecto:payload.ponderacion_proyecto/100,
+          ponderacion_actividades:payload.ponderacion_actividades/100,
+          ponderacion_sesiones:payload.ponderacion_sesiones/100,
+          ponderacion_competencias:payload.ponderacion_competencias/100,
+          calificacion_aprobatoria:payload.calificacion_aprobatoria,
+          penalizacion_llamada_atencion:payload.penalizacion_llamada_atencion,
+          penalizacion_extranamiento:payload.penalizacion_extranamiento,
+          penalizacion_nota_mala:payload.penalizacion_nota_mala,
+          penalizacion_maxima:payload.penalizacion_maxima
+        };
+      },
+      runApi:()=>api('guardarConfigCalificaciones',payload)
+    });
+  };
+}
+
+function openCalifExtraMd(prefill={}){
+  if(!isAdmin()) return;
+  const resList=getResidentesCalif();
+  const defTrim=prefill.trimestre||(califTrim==='actual'||califTrim==='anual'?trimestreActualPorFecha(hoyISO()):califTrim);
+  const defCiclo=prefill.periodo||califCiclo||D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  openMd(`<div class="md-top"><h3>${prefill.id?'Editar calificación':'Registrar calificación adicional'}</h3><button type="button" class="md-close" id="closeMd">✕</button></div>
+    <p class="md-sub">Guarda un Examen Departamental en <b>Evaluaciones_trimestrales</b> o un registro adicional en <b>Calificaciones</b>.</p>
+    <form id="formCalifExtraGlobal">
+      <div class="fld"><label>Residente <span class="req-star">*</span></label>
+        <select id="cgUsr" required>${resList.map(u=>`<option value="${esc(u.id)}" ${prefill.id_usuario===u.id?'selected':''}>${esc(u.nombre)} (${u.rol})</option>`).join('')}</select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="fld"><label>Tipo de registro</label>
+          <select id="cgTipo">
+            <option value="examen">Examen Departamental</option>
+            <option value="tarea" ${prefill.actividad==='tarea'?'selected':''}>Tarea (Calificaciones)</option>
+            <option value="clase" ${prefill.actividad==='clase'?'selected':''}>Clase (Calificaciones)</option>
+            <option value="guardia" ${prefill.actividad==='guardia'?'selected':''}>Guardia (Calificaciones)</option>
+            <option value="tesis" ${prefill.actividad==='tesis'?'selected':''}>Tesis (Calificaciones)</option>
+            <option value="evaluación" ${prefill.actividad==='evaluación'?'selected':''}>Evaluación extra</option>
+          </select>
+        </div>
+        <div class="fld"><label>Periodo trimestral</label>
+          <select id="cgTrim">${TRIMESTRES_OFICIALES.map(t=>`<option value="${t.id}" ${defTrim===t.id?'selected':''}>${esc(t.lbl)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="fld"><label>Calificación (0–10) <span class="req-star">*</span></label><input id="cgPts" type="number" step="0.1" min="0" max="10" value="${prefill.puntaje!==undefined?esc(prefill.puntaje):''}" required></div>
+        <div class="fld"><label>Fecha</label><input id="cgFecha" type="date" value="${esc(hoyISO())}"></div>
+      </div>
+      <div class="fld"><label>Temas / Referencia</label><input id="cgRef" value="${esc(prefill.id_referencia||'')}" placeholder="Ej. Temas vistos T1 o actividad"></div>
+      <div class="fld"><label>Observaciones</label><input id="cgObs" value="${esc(prefill.observaciones||'')}" placeholder="Opcional"></div>
+      <div class="md-actions">
+        <button type="submit" class="btn btn-nv">${prefill.id?'Actualizar':'Guardar calificación'}</button>
+        <button type="button" class="btn btn-gh" id="closeMd">Cancelar</button>
+      </div>
+    </form>`);
+  $('formCalifExtraGlobal').onsubmit=e=>{
+    e.preventDefault();
+    const uid=$('cgUsr').value;
+    const u=resList.find(x=>x.id===uid);
+    const tipo=$('cgTipo').value;
+    const trim=$('cgTrim').value;
+    const pts=Number($('cgPts').value);
+    const ref=$('cgRef').value.trim();
+    const obs=$('cgObs').value.trim();
+    const fecha=$('cgFecha').value||hoyISO();
+    if(tipo==='examen'&&!prefill.id){
+      optimisticSync({
+        closeModal:true,
+        instantToast:'Examen departamental registrado.',
+        busyText:'Guardando examen…',
+        applyLocal:d=>{
+          d.evaluaciones_trimestrales=(d.evaluaciones_trimestrales||[]);
+          d.evaluaciones_trimestrales.push({id:'EV-TMP-'+Date.now(),periodo:trim,grado:u?u.rol:'R1',temas:ref||'Examen Departamental',fecha_aplicacion:fecha,ciclo:defCiclo,id_usuario:uid,resultado:pts,es_rotacion:false});
+        },
+        runApi:()=>api('registrarEvaluacion',{id_usuario:uid,periodo:trim,grado:u?u.rol:'R1',temas:ref||'Examen Departamental',fecha_aplicacion:fecha,ciclo:defCiclo,resultado:pts})
+      });
+    } else {
+      const payload={id_calif:prefill.id||'',id_usuario:uid,periodo:defCiclo,trimestre:trim,actividad:tipo==='examen'?'evaluación':tipo,puntaje:pts,peso:1,id_referencia:ref,observaciones:obs};
+      optimisticSync({
+        closeModal:true,
+        instantToast:'Calificación guardada.',
+        busyText:'Guardando calificación…',
+        applyLocal:d=>{
+          d.calificaciones=(d.calificaciones||[]);
+          if(prefill.id) d.calificaciones=d.calificaciones.map(k=>k.id===prefill.id?Object.assign({},k,payload):k);
+          else d.calificaciones.push(Object.assign({id:'KEXT-TMP-'+Date.now()},payload));
+        },
+        runApi:()=>api('guardarCalificacionExtra',payload)
+      });
+    }
+  };
+}
+
+function imprimirCedulaTrimestralOficial(uid,ciclo,periodo){
+  const u=(D.usuarios||[]).find(x=>x.id===uid);
+  if(!u) return;
+  const calc=calcularCalifResidenteTrimestre(uid,ciclo,periodo);
+  const det=calc.boletaDet||{};
+  const baseUrl=new URL('./',window.location.href).href;
+  const logoIssste=baseUrl+'assets/logo-issste-icon.png';
+  const logoEsp=baseUrl+'assets/logo-especialidad.png';
+  const prof=(D.usuarios||[]).find(x=>x.rol==='titular');
+  const nomTit=det.profesor_titular||(prof?prof.nombre:'Dra. María de la Luz Lozano Sánchez');
+  const profEval=det.profesor_evalua||'';
+  const servicio=det.servicio||(calc.rotsUsr[0]?`${calc.rotsUsr[0].servicio} (${calc.rotsUsr[0].hospital})`:'Calidad de la Atención Clínica');
+  const fechaEval=det.fecha_evaluacion?fDate(det.fecha_evaluacion):fDate(hoyISO());
+  const resMayor=det.residente_mayor_jerarquia||'';
+  const sMap=calc.sesionesRubrica||{};
+  const cols=['Excl','Bien','Reg','Mal','Susp'];
+  const mk=(val,col)=>val===col?'X':'';
+
+  const hdrCed=`<div class="ced-hdr">
+    <img src="${logoIssste}" alt="ISSSTE">
+    <div class="ced-hdr-mid">
+      <h1>HOSPITAL REGIONAL ISSSTE LEÓN</h1>
+      <p>Cédula de supervisión de Médico residente y responsabilidades hospitalarias.<br>Esta cédula evalúa estancia, comportamiento, apego al trabajo diario y orientación recibida.</p>
+    </div>
+    <img src="${logoEsp}" alt="Calidad">
+  </div>`;
+  const footCed=`<div class="ced-foot">Calle Pradera No. 1101 Colonia Azteca León, Guanajuato C.P. 37520<br>Tel: 477 7 11 53 76 Ext. 1104 · Email: c.ensenanzahrleon@gmail.com</div>`;
+  const metaCed=`<div class="ced-meta">
+    <div class="line"><span>Nombre del profesor que evalúa:</span><span class="fld-u">${esc(profEval)}</span></div>
+    <div class="line"><span>Servicio:</span><span class="fld-u">${esc(servicio)} · ${esc(calc.tInfo.lbl)} (${esc(ciclo)})</span></div>
+    <div class="line"><span>Nombre del alumno:</span><span class="fld-u">${esc(u.nombre)}</span><span>Grado:</span><span class="fld-u" style="max-width:75px;text-align:center">${esc(u.rol)}</span></div>
+    <div class="line"><span>Nombre del profesor titular o evaluador:</span><span class="fld-u">${esc(nomTit)}</span><span>Fecha:</span><span class="fld-u" style="max-width:130px;text-align:center">${esc(fechaEval)}</span></div>
+  </div>`;
+
+  const r1=calc.rubros[0];
+  const r2a5=calc.rubros.slice(1);
+  const obsExtra=calc.sanciones.length?` Ajuste disciplinario aplicado: −${calc.penalizacion} pts (${calc.sanciones.length} amonestación(es) en el periodo).`:'';
+  const obsTxt=(det.observaciones||'')+obsExtra;
+
+  const pag1=`<div class="page">
+    ${hdrCed}${metaCed}
+    <table class="ced" style="font-size:11px;margin-top:14px">
+      <tr><th style="width:54%;text-align:center;padding:8px">Servicio</th><th style="width:16%">Calificación<br>0-10</th><th style="width:15%">Constante *</th><th style="width:15%">Total</th></tr>
+      <tr><td colspan="4" style="font-style:italic;font-weight:700;background:#FAFAFA;padding:6px">Aprendizaje teórico en aula y auto dirigido.</td></tr>
+      <tr>
+        <td style="padding:10px 8px">1. ${esc(r1.titulo)}.</td>
+        <td style="text-align:center;font-weight:800;font-size:12.5px">${fmtCalif(r1.valor,2)}</td>
+        <td style="text-align:center;font-style:italic;font-weight:700">${r1.peso}</td>
+        <td style="text-align:center;font-weight:800">${r1.aporte!==null?r1.aporte.toFixed(2):''}</td>
+      </tr>
+      <tr><td colspan="4" style="font-style:italic;font-weight:700;background:#FAFAFA;padding:6px">Aprendizaje en práctica clínica</td></tr>
+      ${r2a5.map(rb=>`<tr>
+        <td style="padding:10px 8px">${rb.num}. ${esc(rb.titulo)}.</td>
+        <td style="text-align:center;font-weight:800;font-size:12.5px">${fmtCalif(rb.valor,2)}</td>
+        <td style="text-align:center;font-style:italic;font-weight:700">${rb.peso}</td>
+        <td style="text-align:center;font-weight:800">${rb.aporte!==null?rb.aporte.toFixed(2):''}</td>
+      </tr>`).join('')}
+      <tr>
+        <td colspan="3" style="text-align:right;font-weight:800;font-style:italic;padding:8px 10px">Total${calc.penalizacion>0?' (con ajuste disciplinario −'+calc.penalizacion+')':''}</td>
+        <td style="text-align:center;font-weight:900;font-size:13.5px;background:#F3F4F6">${fmtCalif(calc.puntajeFinal,2)}</td>
+      </tr>
+    </table>
+    <div style="font-size:11px;font-weight:700;margin:8px 0 18px">* Multiplicar por esta constante, la calificación obtenida por alumno</div>
+    <div style="font-size:11.5px;margin-bottom:44px">
+      <b>Observaciones:</b>
+      <div style="min-height:66px;border:1px solid #CBD5E1;border-radius:3px;padding:7px 9px;margin-top:5px;line-height:1.45">${esc(obsTxt.trim())}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:46px;text-align:center;font-size:10.5px">
+      <div style="border-top:1px solid #111827;padding-top:5px;font-weight:700;font-style:italic">Coordinador</div>
+      <div style="border-top:1px solid #111827;padding-top:5px;font-weight:700;font-style:italic">${esc(profEval||'Profesor')}<br><small style="font-weight:400">Profesor</small></div>
+      <div style="border-top:1px solid #111827;padding-top:5px;font-weight:700;font-style:italic">${esc(u.nombre)}<br><small style="font-weight:400">Alumno</small></div>
+    </div>
+    <div style="margin-top:42px">${footCed}</div>
+  </div>`;
+
+  const pag2=`<div class="page">
+    ${hdrCed}${metaCed}
+    <table class="ced" style="font-size:10.5px;margin-top:12px">
+      <tr><th rowspan="2" style="width:65%">PRESENTACIONES Y SESIONES CLÍNICAS</th><th colspan="5">DESEMPEÑO DEL ALUMNO</th></tr>
+      <tr><th>Excl.</th><th>Bien</th><th>Reg.</th><th>Mal</th><th>Susp</th></tr>
+      ${EVAL_TRIM_PAG2_ITEMS.map(it=>`<tr>
+        <td style="padding:7px 7px">${esc(it.txt)}</td>
+        ${cols.map(c=>`<td class="mk">${mk(sMap[it.id],c)}</td>`).join('')}
+      </tr>`).join('')}
+    </table>
+    <div class="ced-scale">Excl. = 10, Bien = 8, Reg. = 6, Mal y Susp. = 5</div>
+    ${calc.promPag2!==null?`<div class="ced-resumen"><span><b>Reactivos evaluados:</b> ${Object.keys(sMap).length}/11</span><span><b>Promedio Presentaciones y Sesiones:</b> ${fmtCalif(calc.promPag2,2)} / 10</span></div>`:''}
+    <div class="ced-firmas" style="margin-top:48px">
+      <div>${esc(profEval||'Profesor')}<br><small style="font-weight:400">Profesor</small></div>
+      <div>${esc(resMayor||'Residente mayor jerarquía')}<br><small style="font-weight:400">Residente mayor jerarquía</small></div>
+    </div>
+    <div style="margin-top:42px">${footCed}</div>
+  </div>`;
+
+  imprimirDocumentoInstitucional(`Boleta Oficial ${calc.tInfo.lbl} - ${u.nombre}`,pag1+pag2);
+}
+
+function imprimirActaTrimestralGrupal(ciclo,periodo,grado){
+  const tInfo=trimInfoOficial(periodo);
+  const cfg=getConfigCalifFront();
+  const prof=(D.usuarios||[]).find(x=>x.rol==='titular');
+  const nomTit=prof?prof.nombre:'Dra. María de la Luz Lozano Sánchez';
+  const ccp=typeof obtenerCoordEnsenanzaDir==='function'?obtenerCoordEnsenanzaDir():'Coordinación de Enseñanza';
+  const resList=getResidentesCalif().filter(u=>grado==='todos'||u.rol===grado);
+  const filasHtml=resList.map(u=>{
+    const c=calcularCalifResidenteTrimestre(u.id,ciclo,periodo);
+    return`<tr>
+      <td style="text-align:left"><b>${esc(u.nombre)}</b></td>
+      <td style="text-align:center">${esc(u.rol)}</td>
+      ${c.rubros.map(rb=>`<td style="text-align:center">${fmtCalif(rb.valor)}</td>`).join('')}
+      <td style="text-align:center">${c.sanciones.length?`−${c.penalizacion}`:'0'}</td>
+      <td style="text-align:center;font-weight:700">${fmtCalif(c.puntajeFinal)}</td>
+      <td style="text-align:center">${esc(c.semaforo.lbl)}</td>
+    </tr>`;
+  }).join('');
+
+  const body=`<div>
+    <div class="of-hdr">
+      <div class="up">HOSPITAL REGIONAL LEÓN</div>
+      <div class="up">ESPECIALIDAD EN CALIDAD DE LA ATENCIÓN CLÍNICA</div>
+      <div class="up">ACTA CONCENTRADA DE CALIFICACIONES · ${esc(tInfo.lbl.toUpperCase())}</div>
+      <div>Ciclo académico Mar–Feb ${esc(ciclo)} · Grado: ${grado==='todos'?'R1–R3':esc(grado)}</div>
+      <div>León, Guanajuato., a ${esc(fFechaLargaOficio(hoyISO()))}</div>
+    </div>
+    <div class="of-body">
+      <p>Se emite el concentrado de evaluaciones trimestrales conforme al formato oficial institucional (Examen Departamental ${Math.round(cfg.ponderacion_evaluacion*100)}%, Proyecto de rotación/mejora ${Math.round(cfg.ponderacion_proyecto*100)}%, Actividades diarias ${Math.round(cfg.ponderacion_actividades*100)}%, Participación en sesiones ${Math.round(cfg.ponderacion_sesiones*100)}%, Habilidades y competencias ${Math.round(cfg.ponderacion_competencias*100)}%; mínimo aprobatorio ${cfg.calificacion_aprobatoria}).</p>
+      <table class="of-table" style="font-size:10.5px">
+        <thead><tr>
+          <th style="width:27%">Residente</th>
+          <th style="width:6%;text-align:center">Gr.</th>
+          <th style="width:8%;text-align:center">Ex.</th>
+          <th style="width:8%;text-align:center">Proy.</th>
+          <th style="width:8%;text-align:center">Act.</th>
+          <th style="width:8%;text-align:center">Ses.</th>
+          <th style="width:8%;text-align:center">Comp.</th>
+          <th style="width:7%;text-align:center">Aj.</th>
+          <th style="width:8%;text-align:center">Final</th>
+          <th style="width:12%;text-align:center">Estatus</th>
+        </tr></thead>
+        <tbody>${filasHtml||`<tr><td colspan="10" style="text-align:center">Sin residentes registrados.</td></tr>`}</tbody>
+      </table>
+    </div>
+    <div class="of-firma">
+      <div class="at">ATENTAMENTE</div>
+      <div class="nom">
+        <div><b>${esc(nomTit)}</b></div>
+        <div>PROFESORA TITULAR DEL CURSO</div>
+        <div>ESPECIALIDAD EN CALIDAD DE LA ATENCIÓN CLÍNICA</div>
+      </div>
+    </div>
+  </div>
+  <div class="of-ccp">C.c.p. ${esc(ccp)}</div>`;
+  imprimirOficioMembretado(`Acta Trimestral ${tInfo.lbl} ${ciclo}`,body);
+}
+
+function attachCalifEvents(vc){
+  if(view!=='calificaciones') return;
+  const cicS=$('califCicloSel');
+  if(cicS) cicS.onchange=()=>pushStep(()=>{califCiclo=cicS.value});
+  const grS=$('califGradoSel');
+  if(grS) grS.onchange=()=>pushStep(()=>{califGrado=grS.value});
+  const trS=$('califTrimSel');
+  if(trS) trS.onchange=()=>pushStep(()=>{califTrim=trS.value});
+  const bCfg=$('btnCalifCfg');
+  if(bCfg) bCfg.onclick=()=>openConfigCalifMd();
+  const bNew=$('btnCalifNewExtra');
+  if(bNew) bNew.onclick=()=>openCalifExtraMd();
+  const bNew2=$('btnCalifNewExtraTab');
+  if(bNew2) bNew2.onclick=()=>openCalifExtraMd();
+  const bActa=$('btnCalifActa');
+  if(bActa) bActa.onclick=()=>{
+    const tr=califTrim==='actual'||califTrim==='anual'?trimestreActualPorFecha(hoyISO()):califTrim;
+    imprimirActaTrimestralGrupal(califCiclo||D.ciclo_actual,tr,califGrado);
+  };
+  vc.querySelectorAll('[data-calif-sub]').forEach(b=>{
+    b.onclick=()=>pushStep(()=>{califSubTab=b.dataset.califSub});
+  });
+  vc.querySelectorAll('[data-calif-pick-trim]').forEach(el=>{
+    el.onclick=()=>pushStep(()=>{califTrim=el.dataset.califPickTrim});
+  });
+  vc.querySelectorAll('[data-calif-open]').forEach(el=>{
+    el.onclick=()=>openCalifResidenteMd(el.dataset.califOpen,el.dataset.califTrim,'resumen');
+  });
+  vc.querySelectorAll('[data-calif-print]').forEach(el=>{
+    el.onclick=e=>{
+      e.stopPropagation();
+      imprimirCedulaTrimestralOficial(el.dataset.califPrint,califCiclo||D.ciclo_actual,el.dataset.califTrim);
+    };
+  });
+  vc.querySelectorAll('[data-calif-nav]').forEach(el=>{
+    el.onclick=()=>{
+      const t=el.dataset.califNav;
+      if(t==='clases') nav('clases',{clsCiclo:califCiclo||D.ciclo_actual,clsTrim:el.dataset.tcode||'todos'});
+      else if(t==='rotaciones') nav('rotaciones',{rotCiclo:califCiclo||D.ciclo_actual,rotUser:D.usuario.id});
+      else if(t==='eval') nav('expediente',{expUserId:D.usuario.id,expTab:'evaluaciones'});
+      else if(t==='disc') nav('expediente',{expUserId:D.usuario.id,expTab:'disciplina'});
+    };
+  });
+  vc.querySelectorAll('[data-calif-edit-ext]').forEach(el=>{
+    el.onclick=()=>{
+      const k=((D&&D.calificaciones)||[]).find(x=>x.id===el.dataset.califEditExt);
+      if(k) openCalifExtraMd(k);
+    };
+  });
+  vc.querySelectorAll('[data-calif-del-ext]').forEach(el=>{
+    el.onclick=()=>{
+      if(!confirm('¿Eliminar este registro de calificación?')) return;
+      const kId=el.dataset.califDelExt;
+      optimisticSync({
+        busyText:'Eliminando calificación…',
+        applyLocal:d=>{d.calificaciones=(d.calificaciones||[]).filter(k=>k.id!==kId)},
+        runApi:()=>api('eliminarCalificacionExtra',{id_calif:kId})
+      });
+    };
+  });
+}
+
 function vExpediente(){
   const admin=isAdmin();const me=D.usuario;
   const esRotantePropio=me.rol==='rotante';
@@ -7588,6 +8892,7 @@ function vExpediente(){
 ══════════════════════════════ */
 function attachEv(){
   const vc=$('viewCont');if(!vc) return;
+  attachCalifEvents(vc);
 
   // Avisos y chat interno
   const bna=$('btnNuevoAviso'),bna2=$('btnNuevoAvisoEmpty'),bna3=$('btnNuevoAvisoCenter');

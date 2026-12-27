@@ -148,6 +148,10 @@ function doPost(e) {
       eliminarDocumentoExpediente,
       registrarEvaluacion,
       eliminarEvaluacion,
+      guardarConfigCalificaciones,
+      guardarBoletaTrimestral,
+      guardarCalificacionExtra,
+      eliminarCalificacionExtra,
       registrarSancion,
       eliminarSancion,
       registrarTokenPush,
@@ -220,7 +224,7 @@ function fechaHoraActualISO() {
 }
 
 /* ---------- AVISOS, CHAT INTERNO Y NOTIFICACIONES ---------- */
-const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'expediente', 'evaluaciones', 'disciplina'];
+const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'calificaciones', 'expediente', 'evaluaciones', 'disciplina'];
 
 function parsearDestinatarios(destStr) {
   if (Array.isArray(destStr)) {
@@ -445,8 +449,8 @@ function crearAviso(d) {
         const destEtq = formatearEtiquetaDestinatario(destFinal, mapaUsr);
         const modEtqMap = {
           general: 'General', clases: 'Clases', guardias: 'Guardias',
-          solic: 'Solicitudes', rotaciones: 'Rotaciones', expediente: 'Expedientes',
-          evaluaciones: 'Evaluaciones', disciplina: 'Disciplina'
+          solic: 'Solicitudes', rotaciones: 'Rotaciones', calificaciones: 'Calificaciones',
+          expediente: 'Expedientes', evaluaciones: 'Evaluaciones', disciplina: 'Disciplina'
         };
         const asuntoMail = (prioridad === 'urgente' ? '[URGENTE] ' : '') + titulo;
         avisar(
@@ -1537,15 +1541,47 @@ function obtenerTablero(d) {
 
   const evaluacionesTrimestrales = filas('Evaluaciones_trimestrales')
     .filter(r => !esEjemplo(r.id_eval) && (esAdmin || r.id_usuario === u.id_usuario))
-    .map(r => ({
-      id: r.id_eval,
-      periodo: r.periodo,
-      grado: r.grado,
-      temas: r.temas || '',
-      fecha_aplicacion: normalizarFechaISO(r.fecha_aplicacion),
-      id_usuario: r.id_usuario,
-      resultado: r.resultado
-    }));
+    .map(r => {
+      const fAp = normalizarFechaISO(r.fecha_aplicacion);
+      return {
+        id: r.id_eval,
+        periodo: r.periodo,
+        grado: r.grado,
+        temas: r.temas || '',
+        fecha_aplicacion: fAp,
+        ciclo: String(r.ciclo || '').trim() || calcularCicloResidencia(fAp || hoyISO),
+        id_usuario: r.id_usuario,
+        resultado: r.resultado,
+        es_rotacion: String(r.id_eval || '').indexOf('EVROT-') === 0
+      };
+    });
+
+  const calificacionesLista = hoja('Calificaciones')
+    ? filas('Calificaciones')
+        .filter(r => !esEjemplo(r.id_calif) && (esAdmin || r.id_usuario === u.id_usuario))
+        .map(r => {
+          let det = null;
+          if (r.detalle_json) {
+            try { det = JSON.parse(String(r.detalle_json)); } catch (_) { det = null; }
+          }
+          const ptRaw = r.puntaje;
+          const psRaw = r.peso;
+          return {
+            id: r.id_calif,
+            id_usuario: r.id_usuario,
+            periodo: String(r.periodo || '').trim(),
+            trimestre: String(r.trimestre || '').trim().toLowerCase(),
+            actividad: String(r.actividad || '').trim(),
+            id_referencia: String(r.id_referencia || '').trim(),
+            puntaje: (ptRaw !== '' && ptRaw !== null && ptRaw !== undefined && !isNaN(Number(ptRaw))) ? Number(ptRaw) : null,
+            peso: (psRaw !== '' && psRaw !== null && psRaw !== undefined && !isNaN(Number(psRaw))) ? Number(psRaw) : 1,
+            observaciones: String(r.observaciones || '').trim(),
+            detalle: det,
+            actualizado_por: r.actualizado_por || '',
+            actualizado_en: r.actualizado_en || ''
+          };
+        })
+    : [];
 
   const historialDisciplinario = puedeVerExpediente
     ? filas('Historial_disciplinario')
@@ -1762,6 +1798,9 @@ function obtenerTablero(d) {
     expediente_resumen: expedienteResumen,
     catalogo_expediente: CATALOGO_EXPEDIENTE,
     evaluaciones_trimestrales: evaluacionesTrimestrales,
+    calificaciones: calificacionesLista,
+    config_calificaciones: obtenerConfigCalificaciones(),
+    escalera_sanciones: obtenerEscaleraSanciones(),
     historial_disciplinario: historialDisciplinario,
     categorias_retro: categoriasRetro,
     recursos: recursos
@@ -5788,6 +5827,422 @@ function notificarExpedientesIncompletosProgramado() {
   return enviados;
 }
 
+const CONFIG_CALIF_DEFAULTS = {
+  ponderacion_evaluacion: 0.4,
+  ponderacion_proyecto: 0.2,
+  ponderacion_actividades: 0.1,
+  ponderacion_sesiones: 0.1,
+  ponderacion_competencias: 0.2,
+  calificacion_aprobatoria: 8,
+  penalizacion_llamada_atencion: 0.2,
+  penalizacion_extranamiento: 0.5,
+  penalizacion_nota_mala: 1.0,
+  penalizacion_maxima: 3.0
+};
+
+const COLUMNAS_EXTRA_CALIFICACIONES = ['trimestre', 'observaciones', 'detalle_json', 'actualizado_por', 'actualizado_en'];
+const PERIODOS_TRIMESTRALES_VALIDOS = ['junio', 'septiembre', 'noviembre', 'febrero'];
+const ACTIVIDADES_CALIF_VALIDAS = ['clase', 'tarea', 'evaluación', 'rotación', 'guardia', 'tesis'];
+const ESCALA_PAG2_TRIM = { Excl: 10, Bien: 8, Reg: 6, Mal: 5, Susp: 5 };
+
+function obtenerConfigCalificaciones() {
+  const cfg = Object.assign({}, CONFIG_CALIF_DEFAULTS);
+  try {
+    if (!hoja('Config')) return cfg;
+    const rows = filas('Config');
+    const keys = Object.keys(CONFIG_CALIF_DEFAULTS);
+    rows.forEach(r => {
+      const k = String(r.parametro || '').trim();
+      if (!keys.includes(k)) return;
+      const raw = r.valor;
+      if (raw === '' || raw === null || raw === undefined) return;
+      const num = Number(raw);
+      if (!isNaN(num) && isFinite(num)) cfg[k] = num;
+    });
+  } catch (_) {}
+  return cfg;
+}
+
+function obtenerEscaleraSanciones() {
+  const fallback = [
+    { orden: 1, sancion: 'llamada de atención', cantidad_para_escalar: 3, nota: 'Por las mismas observaciones' },
+    { orden: 2, sancion: 'extrañamiento', cantidad_para_escalar: 3, nota: '' },
+    { orden: 3, sancion: 'nota mala', cantidad_para_escalar: 3, nota: '' },
+    { orden: 4, sancion: 'expulsión', cantidad_para_escalar: '', nota: 'Reprobar un año completo también lo causa' }
+  ];
+  try {
+    if (!hoja('Escalera_sanciones')) return fallback;
+    const rows = filas('Escalera_sanciones')
+      .filter(r => String(r.sancion || '').trim())
+      .map(r => ({
+        orden: Number(r.orden) || 0,
+        sancion: String(r.sancion || '').trim().toLowerCase(),
+        cantidad_para_escalar: r.cantidad_para_escalar === '' || r.cantidad_para_escalar === null || r.cantidad_para_escalar === undefined ? '' : Number(r.cantidad_para_escalar),
+        nota: String(r.nota || '').trim()
+      }))
+      .sort((a, b) => a.orden - b.orden);
+    return rows.length ? rows : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function guardarConfigCalificaciones(d) {
+  admin(d.token);
+  const wKeys = [
+    'ponderacion_evaluacion',
+    'ponderacion_proyecto',
+    'ponderacion_actividades',
+    'ponderacion_sesiones',
+    'ponderacion_competencias'
+  ];
+  const rawW = {};
+  let enPct = Boolean(d.en_porcentaje);
+  wKeys.forEach(k => {
+    const val = d[k] !== undefined && d[k] !== '' && d[k] !== null ? Number(d[k]) : CONFIG_CALIF_DEFAULTS[k];
+    if (isNaN(val) || !isFinite(val) || val < 0) {
+      throw new Error('Ponderación inválida en ' + k);
+    }
+    rawW[k] = val;
+    if (val > 1) enPct = true;
+  });
+  const weights = {};
+  let suma = 0;
+  wKeys.forEach(k => {
+    weights[k] = enPct ? Number((rawW[k] / 100).toFixed(4)) : Number(rawW[k].toFixed(4));
+    suma += weights[k];
+  });
+  if (Math.abs(suma - 1) > 0.005) {
+    throw new Error('La suma de las 5 ponderaciones debe ser exactamente 100% (actual: ' + (suma * 100).toFixed(1) + '%).');
+  }
+
+  const aprob = d.calificacion_aprobatoria !== undefined && d.calificacion_aprobatoria !== ''
+    ? Number(d.calificacion_aprobatoria)
+    : CONFIG_CALIF_DEFAULTS.calificacion_aprobatoria;
+  if (isNaN(aprob) || aprob < 1 || aprob > 10) {
+    throw new Error('La calificación mínima aprobatoria debe estar entre 1 y 10.');
+  }
+
+  const penKeys = [
+    'penalizacion_llamada_atencion',
+    'penalizacion_extranamiento',
+    'penalizacion_nota_mala',
+    'penalizacion_maxima'
+  ];
+  const penalties = {};
+  penKeys.forEach(k => {
+    const v = d[k] !== undefined && d[k] !== '' && d[k] !== null ? Number(d[k]) : CONFIG_CALIF_DEFAULTS[k];
+    if (isNaN(v) || !isFinite(v) || v < 0 || v > 10) {
+      throw new Error('Valor de penalización inválido en ' + k + ' (debe estar entre 0 y 10).');
+    }
+    penalties[k] = Number(v.toFixed(2));
+  });
+
+  const descripciones = {
+    ponderacion_evaluacion: 'Rubro 1 oficial: Peso del Examen Departamental',
+    ponderacion_proyecto: 'Rubro 2 oficial: Peso del proyecto de rotación / mejora',
+    ponderacion_actividades: 'Rubro 3 oficial: Peso de actividades diarias y complementarias',
+    ponderacion_sesiones: 'Rubro 4 oficial: Peso de participación en sesiones de comités y casos clínicos',
+    ponderacion_competencias: 'Rubro 5 oficial: Peso de habilidades, destreza o competencias del área',
+    calificacion_aprobatoria: 'Mínimo aprobatorio',
+    penalizacion_llamada_atencion: 'Descuento por cada llamada de atención en el periodo (pts escala 0-10)',
+    penalizacion_extranamiento: 'Descuento por cada extrañamiento en el periodo (pts escala 0-10)',
+    penalizacion_nota_mala: 'Descuento por cada nota mala en el periodo (pts escala 0-10)',
+    penalizacion_maxima: 'Tope máximo de descuento por amonestaciones en un trimestre (0 = sin tope)'
+  };
+
+  return conBloqueo(() => {
+    wKeys.forEach(k => guardarConfigParametro(k, weights[k], descripciones[k]));
+    guardarConfigParametro('ponderacion_clase', weights.ponderacion_sesiones, 'Peso de clases en la calificación del trimestre');
+    guardarConfigParametro('calificacion_aprobatoria', aprob, descripciones.calificacion_aprobatoria);
+    penKeys.forEach(k => guardarConfigParametro(k, penalties[k], descripciones[k]));
+    return {
+      mensaje: 'Configuración de ponderaciones y penalizaciones guardada.',
+      config_calificaciones: obtenerConfigCalificaciones()
+    };
+  });
+}
+
+function guardarBoletaTrimestral(d) {
+  const a = admin(d.token);
+  if (!d.id_usuario) throw new Error('ID de residente requerido');
+  const periodo = String(d.periodo || '').trim().toLowerCase();
+  if (!PERIODOS_TRIMESTRALES_VALIDOS.includes(periodo)) {
+    throw new Error('Periodo inválido (junio, septiembre, noviembre, febrero)');
+  }
+  const fechaEval = normalizarFechaISO(d.fecha_evaluacion) || fechaHoyISO();
+  const ciclo = String(d.ciclo || '').trim() || calcularCicloResidencia(fechaEval);
+  const cfg = obtenerConfigCalificaciones();
+
+  const rubrosIn = d.rubros || {};
+  const parseRubro = (v, label) => {
+    if (v === '' || v === null || v === undefined) return '';
+    const n = Number(v);
+    if (isNaN(n) || !isFinite(n) || n < 0 || n > 10) {
+      throw new Error('Calificación inválida en ' + label + ' (debe estar entre 0 y 10).');
+    }
+    return Number(n.toFixed(2));
+  };
+  const rubros = {
+    examen: parseRubro(rubrosIn.examen, 'Examen Departamental'),
+    proyecto: parseRubro(rubrosIn.proyecto, 'Proyecto de rotación/mejora'),
+    actividades: parseRubro(rubrosIn.actividades, 'Actividades diarias y complementarias'),
+    sesiones: parseRubro(rubrosIn.sesiones, 'Participación en sesiones y casos clínicos'),
+    competencias: parseRubro(rubrosIn.competencias, 'Habilidades, destreza o competencias')
+  };
+
+  // Página 2: 11 reactivos oficiales (Presentaciones y Sesiones Clínicas)
+  const sesRaw = d.sesiones_rubrica && typeof d.sesiones_rubrica === 'object' ? d.sesiones_rubrica : {};
+  const sesRub = {};
+  let sumS = 0, cntS = 0;
+  for (let i = 1; i <= 11; i++) {
+    const key = 's' + i;
+    const val = String(sesRaw[key] || '').trim();
+    if (val && Object.prototype.hasOwnProperty.call(ESCALA_PAG2_TRIM, val)) {
+      sesRub[key] = val;
+      sumS += ESCALA_PAG2_TRIM[val];
+      cntS++;
+    }
+  }
+  const promPag2 = cntS > 0 ? Number((sumS / cntS).toFixed(2)) : '';
+  if (rubros.sesiones === '' && promPag2 !== '') {
+    rubros.sesiones = promPag2;
+  }
+
+  // Cálculo ponderado con constantes vigentes
+  const mapPeso = [
+    ['examen', cfg.ponderacion_evaluacion],
+    ['proyecto', cfg.ponderacion_proyecto],
+    ['actividades', cfg.ponderacion_actividades],
+    ['sesiones', cfg.ponderacion_sesiones],
+    ['competencias', cfg.ponderacion_competencias]
+  ];
+  let sumaPon = 0, pesoCub = 0;
+  mapPeso.forEach(([k, w]) => {
+    if (rubros[k] !== '' && w > 0) {
+      sumaPon += rubros[k] * w;
+      pesoCub += w;
+    }
+  });
+  let puntajeBase = pesoCub > 0 ? Number((sumaPon / pesoCub).toFixed(2)) : '';
+  const penInput = (d.penalizacion !== undefined && d.penalizacion !== '' && d.penalizacion !== null && !isNaN(Number(d.penalizacion)))
+    ? Math.max(0, Number(d.penalizacion))
+    : 0;
+  let puntajeFinal = puntajeBase;
+  if (d.puntaje_final !== undefined && d.puntaje_final !== '' && d.puntaje_final !== null) {
+    const pf = Number(d.puntaje_final);
+    if (isNaN(pf) || pf < 0 || pf > 10) throw new Error('El puntaje final debe estar entre 0 y 10.');
+    puntajeFinal = Number(pf.toFixed(2));
+  } else if (puntajeBase !== '') {
+    puntajeFinal = Number(Math.max(0, puntajeBase - penInput).toFixed(2));
+  }
+
+  const ahoraTS = fechaHoraActualISO();
+  const idCalif = 'BOLETA-' + ciclo + '-' + periodo + '-' + d.id_usuario;
+  const detalleObj = {
+    tipo: 'boleta_trimestral_oficial',
+    ciclo: ciclo,
+    periodo: periodo,
+    rubros: rubros,
+    ponderaciones: {
+      evaluacion: cfg.ponderacion_evaluacion,
+      proyecto: cfg.ponderacion_proyecto,
+      actividades: cfg.ponderacion_actividades,
+      sesiones: cfg.ponderacion_sesiones,
+      competencias: cfg.ponderacion_competencias
+    },
+    peso_cubierto: Number(pesoCub.toFixed(4)),
+    puntaje_base: puntajeBase,
+    penalizacion: Number(penInput.toFixed(2)),
+    puntaje_final: puntajeFinal,
+    sesiones_rubrica: sesRub,
+    promedio_pag2: promPag2,
+    reactivos_pag2: cntS,
+    servicio: String(d.servicio || '').trim(),
+    profesor_evalua: String(d.profesor_evalua || a.nombre || '').trim(),
+    profesor_titular: String(d.profesor_titular || '').trim(),
+    residente_mayor_jerarquia: String(d.residente_mayor_jerarquia || '').trim(),
+    fecha_evaluacion: fechaEval,
+    observaciones: String(d.observaciones || '').trim(),
+    temas_examen: String(d.temas_examen || '').trim(),
+    actualizado_por: a.id_usuario,
+    actualizado_en: ahoraTS
+  };
+
+  return conBloqueo(() => {
+    const colsCal = ['id_calif', 'id_usuario', 'periodo', 'actividad', 'id_referencia', 'puntaje', 'peso'].concat(COLUMNAS_EXTRA_CALIFICACIONES);
+    const exCal = filas('Calificaciones').find(x => x.id_calif === idCalif);
+    const rowData = {
+      id_calif: idCalif,
+      id_usuario: d.id_usuario,
+      periodo: ciclo,
+      trimestre: periodo,
+      actividad: 'evaluación',
+      id_referencia: 'BOLETA-' + periodo,
+      puntaje: puntajeFinal !== '' ? puntajeFinal : '',
+      peso: 1,
+      observaciones: detalleObj.observaciones,
+      detalle_json: JSON.stringify(detalleObj),
+      actualizado_por: a.id_usuario,
+      actualizado_en: ahoraTS
+    };
+    if (exCal) {
+      actualizar('Calificaciones', exCal._fila, rowData);
+    } else {
+      agregarFilaPorEncabezado('Calificaciones', colsCal, rowData);
+    }
+
+    // Sincronizar Examen Departamental en Evaluaciones_trimestrales sin colisionar con EVROT-*
+    if (rubros.examen !== '' && d.sincronizar_examen !== false) {
+      const uRes = filas('Usuarios').find(x => x.id_usuario === d.id_usuario);
+      const gradoValido = [d.grado, uRes && uRes.grado, uRes && uRes.rol]
+        .map(g => String(g || '').trim().toUpperCase())
+        .find(g => ['R1', 'R2', 'R3'].includes(g)) || '';
+      if (gradoValido && hoja('Evaluaciones_trimestrales')) {
+        const idEvEx = 'EVEX-' + ciclo + '-' + periodo + '-' + d.id_usuario;
+        const exEv = filas('Evaluaciones_trimestrales').find(x => x.id_eval === idEvEx);
+        const evData = {
+          id_eval: idEvEx,
+          periodo: periodo,
+          grado: gradoValido,
+          temas: detalleObj.temas_examen || ('Examen Departamental · ' + periodo + ' (' + ciclo + ')'),
+          fecha_aplicacion: fechaEval,
+          id_usuario: d.id_usuario,
+          resultado: rubros.examen,
+          ciclo: ciclo
+        };
+        if (exEv) {
+          actualizar('Evaluaciones_trimestrales', exEv._fila, evData);
+        } else {
+          agregarFilaPorEncabezado('Evaluaciones_trimestrales', ['id_eval', 'periodo', 'grado', 'temas', 'fecha_aplicacion', 'id_usuario', 'resultado', 'ciclo'], evData);
+        }
+      }
+    }
+
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'calificaciones',
+      ref_id: d.id_usuario,
+      destinatario: d.id_usuario,
+      titulo: 'Cédula trimestral actualizada (' + periodo + ' · ' + ciclo + ')',
+      mensaje: a.nombre + ' guardó tu Cédula Oficial de Evaluación del periodo ' + periodo + ' (' + ciclo + ')' +
+        (puntajeFinal !== '' ? ': ' + puntajeFinal + '/10' : '') +
+        (detalleObj.observaciones ? ' · ' + detalleObj.observaciones : '.'),
+      prioridad: (puntajeFinal !== '' && puntajeFinal < cfg.calificacion_aprobatoria) ? 'urgente' : 'normal',
+      id_autor: a.id_usuario
+    });
+
+    return {
+      mensaje: 'Cédula trimestral guardada correctamente.',
+      id_calif: idCalif,
+      boleta: detalleObj,
+      puntaje: puntajeFinal
+    };
+  });
+}
+
+function guardarCalificacionExtra(d) {
+  const a = admin(d.token);
+  if (!d.id_usuario) throw new Error('ID de residente requerido');
+  const actividad = String(d.actividad || '').trim().toLowerCase();
+  if (!ACTIVIDADES_CALIF_VALIDAS.includes(actividad)) {
+    throw new Error('Actividad inválida (' + ACTIVIDADES_CALIF_VALIDAS.join(', ') + ')');
+  }
+  if (d.puntaje === undefined || d.puntaje === null || String(d.puntaje).trim() === '') {
+    throw new Error('El puntaje es obligatorio');
+  }
+  const puntaje = Number(d.puntaje);
+  if (isNaN(puntaje) || !isFinite(puntaje) || puntaje < 0 || puntaje > 10) {
+    throw new Error('El puntaje debe estar entre 0 y 10');
+  }
+  const peso = (d.peso !== undefined && d.peso !== null && String(d.peso).trim() !== '') ? Number(d.peso) : 1;
+  if (isNaN(peso) || !isFinite(peso) || peso <= 0) {
+    throw new Error('El peso debe ser un número mayor que 0');
+  }
+  const hoy = fechaHoyISO();
+  const periodo = String(d.periodo || '').trim() || calcularCicloResidencia(hoy);
+  let trimestre = String(d.trimestre || '').trim().toLowerCase();
+  if (trimestre && !PERIODOS_TRIMESTRALES_VALIDOS.includes(trimestre)) {
+    throw new Error('Trimestre inválido (junio, septiembre, noviembre, febrero)');
+  }
+  if (!trimestre) {
+    const mes = Number(hoy.slice(5, 7)) || 11;
+    trimestre = (mes >= 3 && mes <= 6) ? 'junio' : (mes >= 7 && mes <= 9) ? 'septiembre' : (mes >= 10 && mes <= 11) ? 'noviembre' : 'febrero';
+  }
+  const idRef = String(d.id_referencia || '').trim();
+  const obs = String(d.observaciones || '').trim();
+  const ahoraTS = fechaHoraActualISO();
+
+  return conBloqueo(() => {
+    const colsCal = ['id_calif', 'id_usuario', 'periodo', 'actividad', 'id_referencia', 'puntaje', 'peso'].concat(COLUMNAS_EXTRA_CALIFICACIONES);
+    let idCalif = String(d.id_calif || '').trim();
+    if (idCalif) {
+      if (idCalif.indexOf('KROT-') === 0) {
+        throw new Error('Las calificaciones de rotación (KROT-*) se editan desde el módulo de Rotaciones.');
+      }
+      const ex = filas('Calificaciones').find(x => x.id_calif === idCalif);
+      if (!ex) throw new Error('Registro de calificación no encontrado');
+      actualizar('Calificaciones', ex._fila, {
+        id_usuario: d.id_usuario,
+        periodo: periodo,
+        trimestre: trimestre,
+        actividad: actividad,
+        id_referencia: idRef,
+        puntaje: Number(puntaje.toFixed(2)),
+        peso: Number(peso.toFixed(2)),
+        observaciones: obs,
+        actualizado_por: a.id_usuario,
+        actualizado_en: ahoraTS
+      });
+    } else {
+      idCalif = 'KEXT-' + Date.now();
+      agregarFilaPorEncabezado('Calificaciones', colsCal, {
+        id_calif: idCalif,
+        id_usuario: d.id_usuario,
+        periodo: periodo,
+        trimestre: trimestre,
+        actividad: actividad,
+        id_referencia: idRef,
+        puntaje: Number(puntaje.toFixed(2)),
+        peso: Number(peso.toFixed(2)),
+        observaciones: obs,
+        detalle_json: '',
+        actualizado_por: a.id_usuario,
+        actualizado_en: ahoraTS
+      });
+    }
+
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'calificaciones',
+      ref_id: d.id_usuario,
+      destinatario: d.id_usuario,
+      titulo: 'Calificación registrada (' + actividad + ' · ' + trimestre + ')',
+      mensaje: a.nombre + ' registró "' + actividad + '"' + (idRef ? ' (' + idRef + ')' : '') + ': ' + Number(puntaje.toFixed(2)) + '/10' + (obs ? ' · ' + obs : '.'),
+      prioridad: 'normal',
+      id_autor: a.id_usuario
+    });
+
+    return { mensaje: 'Calificación registrada.', id_calif: idCalif };
+  });
+}
+
+function eliminarCalificacionExtra(d) {
+  admin(d.token);
+  const idCalif = String(d.id_calif || '').trim();
+  if (!idCalif) throw new Error('ID de calificación requerido');
+  if (idCalif.indexOf('KROT-') === 0) {
+    throw new Error('Las calificaciones de rotación (KROT-*) se gestionan desde el módulo de Rotaciones.');
+  }
+  return conBloqueo(() => {
+    const ex = filas('Calificaciones').find(x => x.id_calif === idCalif);
+    if (!ex) throw new Error('Registro de calificación no encontrado');
+    hoja('Calificaciones').deleteRow(ex._fila);
+    delete _MEM_FILAS['Calificaciones'];
+    return 'Calificación eliminada.';
+  });
+}
+
 function registrarEvaluacion(d) {
   const a = admin(d.token);
   if (!d.id_usuario) throw new Error('ID de residente requerido');
@@ -5800,17 +6255,30 @@ function registrarEvaluacion(d) {
   if (d.resultado === undefined || String(d.resultado).trim() === '') {
     throw new Error('El resultado es obligatorio');
   }
+  const fechaAp = normalizarFechaISO(d.fecha_aplicacion) || fechaHoyISO();
+  const cicloVal = String(d.ciclo || '').trim() || calcularCicloResidencia(fechaAp);
   return conBloqueo(() => {
-    const idEval = 'EV' + Date.now();
-    hoja('Evaluaciones_trimestrales').appendRow([
-      idEval,
-      periodo,
-      grado,
-      d.temas || '',
-      d.fecha_aplicacion || fechaHoyISO(),
-      d.id_usuario,
-      d.resultado
-    ]);
+    let idEval = String(d.id_eval || '').trim();
+    const rowEv = {
+      periodo: periodo,
+      grado: grado,
+      temas: d.temas || '',
+      fecha_aplicacion: fechaAp,
+      id_usuario: d.id_usuario,
+      resultado: d.resultado,
+      ciclo: cicloVal
+    };
+    if (idEval) {
+      const ex = filas('Evaluaciones_trimestrales').find(x => x.id_eval === idEval);
+      if (ex) {
+        actualizar('Evaluaciones_trimestrales', ex._fila, rowEv);
+      } else {
+        agregarFilaPorEncabezado('Evaluaciones_trimestrales', ['id_eval', 'periodo', 'grado', 'temas', 'fecha_aplicacion', 'id_usuario', 'resultado', 'ciclo'], Object.assign({ id_eval: idEval }, rowEv));
+      }
+    } else {
+      idEval = 'EV' + Date.now();
+      agregarFilaPorEncabezado('Evaluaciones_trimestrales', ['id_eval', 'periodo', 'grado', 'temas', 'fecha_aplicacion', 'id_usuario', 'resultado', 'ciclo'], Object.assign({ id_eval: idEval }, rowEv));
+    }
     registrarAvisoSistema({
       tipo: 'sistema',
       modulo: 'evaluaciones',
@@ -5832,6 +6300,7 @@ function eliminarEvaluacion(d) {
     const ev = filas('Evaluaciones_trimestrales').find(x => x.id_eval === d.id_eval);
     if (!ev) throw new Error('Evaluación no encontrada');
     hoja('Evaluaciones_trimestrales').deleteRow(ev._fila);
+    delete _MEM_FILAS['Evaluaciones_trimestrales'];
     return 'Evaluación eliminada.';
   });
 }
