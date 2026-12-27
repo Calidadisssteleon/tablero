@@ -1086,6 +1086,20 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 .calif-tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .calif-cfg-row{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;margin-bottom:8px;font-size:13px}
 .calif-cfg-row input{text-align:right;font-weight:700}
+.calif-parcial{font-size:10.5px;color:var(--mut);font-weight:600;margin-top:2px;white-space:nowrap}
+.calif-miss-tag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn);border-radius:99px;padding:1px 7px;margin-top:3px;white-space:nowrap}
+.calif-cell-link{cursor:pointer;border-radius:8px;transition:background .15s,box-shadow .15s}
+.calif-cell-link:hover{background:var(--chip);box-shadow:inset 0 0 0 1px var(--gold)}
+.calif-cell-miss{color:var(--mut);font-weight:700;font-size:15px}
+.calif-cell-miss-sub{display:block;font-size:9.5px;color:var(--mut);font-weight:600;line-height:1.1;margin-top:1px}
+.calif-rub-item{display:flex;flex-direction:column;gap:7px;padding:10px 12px;background:var(--chip);border:1px solid var(--line);border-radius:var(--r2)}
+.calif-rub-item.miss{border-style:dashed;background:var(--pale)}
+.calif-rub-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.calif-link-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;font-size:11.5px;font-weight:700;color:var(--title);background:var(--card);border:1px solid var(--line);border-radius:99px;cursor:pointer;transition:border-color .15s,background .15s;text-decoration:none}
+.calif-link-btn:hover{border-color:var(--gold);background:var(--pale)}
+.calif-link-btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.calif-link-btn.primary:hover{background:var(--navy-h)}
+.calif-legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11.5px;color:var(--mut);margin-bottom:10px}
 @media(max-width:780px){
   .calif-hero{grid-template-columns:1fr}
   .calif-bar{flex-direction:column;align-items:stretch}
@@ -7326,13 +7340,19 @@ function fmtCalif(n,dec=1){
   const v=Number(n);
   return dec===2?v.toFixed(2).replace(/\.00$/,''):(Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'');
 }
-function semaforoCalif(score,pesoCub,cfg,tieneExpulsion){
-  if(tieneExpulsion) return{key:'riesgo',lbl:'Alerta crítica',emoji:'⛔',cls:'bad'};
-  if(score===null||score===undefined||score===''||pesoCub<=0) return{key:'pendiente',lbl:'Pendiente',emoji:'⏳',cls:'warn'};
+function semaforoCalif(score,pesoCub,cfg,tieneExpulsion,rubrosPendientes){
+  if(tieneExpulsion) return{key:'riesgo',lbl:'Alerta crítica',emoji:'⛔',cls:'bad',completo:true};
+  const pendArr=Array.isArray(rubrosPendientes)?rubrosPendientes:[];
+  if(pesoCub<=0) return{key:'pendiente',lbl:'Sin calificar',emoji:'⏳',cls:'warn',completo:false};
+  if(pesoCub<0.995||pendArr.length>0){
+    const pct=Math.min(99,Math.round(pesoCub*100));
+    return{key:'pendiente',lbl:`Incompleto (${pct}%)`,emoji:'⏳',cls:'warn',completo:false};
+  }
+  if(score===null||score===undefined||score==='') return{key:'pendiente',lbl:'Sin calificar',emoji:'⏳',cls:'warn',completo:false};
   const n=Number(score);
-  if(n>=9) return{key:'destacado',lbl:'Destacado',emoji:'★',cls:'ok'};
-  if(n>=(cfg.calificacion_aprobatoria||8)) return{key:'aprobatorio',lbl:'Aprobatorio',emoji:'✓',cls:''};
-  return{key:'riesgo',lbl:'En riesgo',emoji:'⚠',cls:'bad'};
+  if(n>=9) return{key:'destacado',lbl:'Destacado',emoji:'★',cls:'ok',completo:true};
+  if(n>=(cfg.calificacion_aprobatoria||8)) return{key:'aprobatorio',lbl:'Aprobatorio',emoji:'✓',cls:'',completo:true};
+  return{key:'riesgo',lbl:'En riesgo',emoji:'⚠',cls:'bad',completo:true};
 }
 function findBoletaGuardada(uid,ciclo,periodo){
   return ((D&&D.calificaciones)||[]).find(k=>
@@ -7378,7 +7398,7 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
   const autoExamen=evalsAcad.length?_avgNums(evalsAcad.map(e=>Number(e.resultado))):null;
   const valExamen=(bRub.examen!==''&&bRub.examen!==undefined&&bRub.examen!==null)?Number(bRub.examen):autoExamen;
 
-  // 2 & 3 & 5. Rotaciones del periodo
+  // 2 & 3 & 5. Rotaciones del periodo (sin heredar calificacion_final si no se evaluó el sub-rubro)
   const rotsUsr=obtenerRotacionesFront().filter(r=>{
     if(r._uid!==uid||r.ciclo!==ciclo) return false;
     const fRef=r.fecha_fin||r.fecha_inicio||'';
@@ -7387,7 +7407,7 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
   });
   const proysRot=rotsUsr.map(r=>((D&&D.proyectos_rotacion)||[]).find(p=>p.id_rotacion===r.id_rotacion)).filter(Boolean);
   const m1={A:10,B:9,C:8,D:7,E:6},m2={Excl:10,Bien:8,Reg:6,Mal:5,Susp:5};
-  const desempVals=[],compVals=[],c1Vals=[],rotFinVals=[];
+  const desempVals=[],compVals=[],c1Vals=[];
   rotsUsr.forEach(r=>{
     const ev=parseEvalRot(r);
     const c1=ev.cedula1||{};
@@ -7396,15 +7416,14 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
     if(!Object.keys(c1).length&&r.calif_cedula1!==''&&!isNaN(Number(r.calif_cedula1))) c1Vals.push(Number(r.calif_cedula1));
     EVAL_ROT_CEDULA2_DESEMP.forEach(it=>{if(m2[c2[it.id]]!==undefined) desempVals.push(m2[c2[it.id]])});
     EVAL_ROT_CEDULA2_COMP.forEach(it=>{if(m2[c2[it.id]]!==undefined) compVals.push(m2[c2[it.id]])});
-    if(r.calificacion_final!==''&&r.calificacion_final!==null&&!isNaN(Number(r.calificacion_final))) rotFinVals.push(Number(r.calificacion_final));
   });
-  const autoProyecto=desempVals.length?_avgNums(desempVals):(rotFinVals.length?_avgNums(rotFinVals):null);
+  const autoProyecto=desempVals.length?_avgNums(desempVals):null;
   const valProyecto=(bRub.proyecto!==''&&bRub.proyecto!==undefined&&bRub.proyecto!==null)?Number(bRub.proyecto):autoProyecto;
 
-  const autoComp=compVals.length?_avgNums(compVals):(rotFinVals.length?_avgNums(rotFinVals):null);
+  const autoComp=compVals.length?_avgNums(compVals):null;
   const valComp=(bRub.competencias!==''&&bRub.competencias!==undefined&&bRub.competencias!==null)?Number(bRub.competencias):autoComp;
 
-  // Guardias del periodo (para complementar Rubro 3)
+  // Guardias del periodo: SOLO referencia informativa (NO asigna calificación automática de 10)
   const guardiasTrim=((D&&D.guardias)||[]).filter(g=>{
     if(g.id_usuario!==uid||!g.fecha) return false;
     if(calcularCicloResidencia(g.fecha)!==ciclo) return false;
@@ -7416,7 +7435,6 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
     return est==='Cumplida'||est==='No cumplida';
   });
   const guardiasCumpl=guardiasEval.filter(g=>estadoGuardia(g).label==='Cumplida').length;
-  const promGuardias=guardiasEval.length?Math.round((guardiasCumpl/guardiasEval.length)*1000)/100:null;
 
   // Extras en Calificaciones (excluyendo BOLETA-* y KROT-*)
   const extrasUsr=((D&&D.calificaciones)||[]).filter(k=>
@@ -7430,12 +7448,11 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
   const extrasAct=extrasUsr.filter(k=>['guardia','tarea'].includes(String(k.actividad||'').toLowerCase()));
   const partesAct=[];
   if(c1Vals.length) partesAct.push(_avgNums(c1Vals));
-  if(promGuardias!==null) partesAct.push(promGuardias);
   extrasAct.forEach(k=>partesAct.push(Number(k.puntaje)));
-  const autoAct=partesAct.length?_avgNums(partesAct):(rotFinVals.length?_avgNums(rotFinVals):null);
+  const autoAct=partesAct.length?_avgNums(partesAct):null;
   const valAct=(bRub.actividades!==''&&bRub.actividades!==undefined&&bRub.actividades!==null)?Number(bRub.actividades):autoAct;
 
-  // 4. Clases (vespertinas con rúbrica + cumplimiento de matutinas) + Página 2 oficial
+  // 4. Clases: SOLO vespertinas calificadas con rúbrica y/o Página 2 oficial (matutinas = referencia informativa, NO 10 automático)
   const clasesTrim=((D&&D.clases)||[]).filter(c=>
     c.id_expone===uid&&
     c.ciclo===ciclo&&
@@ -7445,18 +7462,13 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
   const promVesp=vespCalif.length?_avgNums(vespCalif.map(c=>c.equivalente_10!==null?Number(c.equivalente_10):Number(c.calificacion_final)/10)):null;
   const matVenc=clasesTrim.filter(c=>c.modalidad==='matutina'&&(c.estatus==='concluida'||c.estatus==='no impartida'||(c.fecha&&c.fecha<=hoy)));
   const matImp=matVenc.filter(c=>c.impartida==='sí'||c.estatus==='concluida').length;
-  const promMat=matVenc.length?Math.round((matImp/matVenc.length)*1000)/100:null;
-  let promClases=null;
-  if(promVesp!==null&&promMat!==null) promClases=Math.round((promVesp*0.8+promMat*0.2)*100)/100;
-  else if(promVesp!==null) promClases=promVesp;
-  else if(promMat!==null) promClases=promMat;
 
   const pag2Vals=Object.keys(sesRub).map(k=>ESCALA_PAG2_TRIM[sesRub[k]]).filter(v=>typeof v==='number');
   const promPag2=pag2Vals.length?_avgNums(pag2Vals):null;
   let autoSesiones=null;
-  if(promClases!==null&&promPag2!==null) autoSesiones=Math.round(((promClases+promPag2)/2)*100)/100;
+  if(promVesp!==null&&promPag2!==null) autoSesiones=Math.round(((promVesp+promPag2)/2)*100)/100;
   else if(promPag2!==null) autoSesiones=promPag2;
-  else if(promClases!==null) autoSesiones=promClases;
+  else if(promVesp!==null) autoSesiones=promVesp;
   const valSesiones=(bRub.sesiones!==''&&bRub.sesiones!==undefined&&bRub.sesiones!==null)?Number(bRub.sesiones):autoSesiones;
 
   // Amonestaciones del periodo (Historial_disciplinario)
@@ -7477,35 +7489,40 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
   const penalizacion=Math.round(((cfg.penalizacion_maxima>0)?Math.min(penBruta,cfg.penalizacion_maxima):penBruta)*100)/100;
 
   const rubros=[
-    {k:'examen',num:1,bloque:'Aprendizaje teórico en aula y auto dirigido',titulo:'Examen Departamental',corto:'Examen',peso:cfg.ponderacion_evaluacion,valor:valExamen,auto:autoExamen,manual:(bRub.examen!==''&&bRub.examen!==undefined&&bRub.examen!==null),fuente:evalsAcad.length?`${evalsAcad.length} examen(es) registrado(s)`:'Sin examen registrado'},
-    {k:'proyecto',num:2,bloque:'Aprendizaje en práctica clínica',titulo:'Proyecto de rotación / proyecto de mejora',corto:'Proyecto',peso:cfg.ponderacion_proyecto,valor:valProyecto,auto:autoProyecto,manual:(bRub.proyecto!==''&&bRub.proyecto!==undefined&&bRub.proyecto!==null),fuente:rotsUsr.length?`${rotsUsr.length} rotación(es) · ${proysRot.length} proyecto(s)`:'Sin rotación cerrada en periodo'},
-    {k:'actividades',num:3,bloque:'Aprendizaje en práctica clínica',titulo:'Actividades diarias del servicio y complementarias',corto:'Activ. diarias',peso:cfg.ponderacion_actividades,valor:valAct,auto:autoAct,manual:(bRub.actividades!==''&&bRub.actividades!==undefined&&bRub.actividades!==null),fuente:[c1Vals.length?`Céd. 1 (${c1Vals.length})`:'',guardiasEval.length?`Guardias ${guardiasCumpl}/${guardiasEval.length}`:'',extrasAct.length?`Extras (${extrasAct.length})`:''].filter(Boolean).join(' · ')||'Sin registros aún'},
-    {k:'sesiones',num:4,bloque:'Aprendizaje en práctica clínica',titulo:'Participación en sesiones de comités y casos clínicos',corto:'Sesiones',peso:cfg.ponderacion_sesiones,valor:valSesiones,auto:autoSesiones,manual:(bRub.sesiones!==''&&bRub.sesiones!==undefined&&bRub.sesiones!==null),fuente:[vespCalif.length?`Vesp. ${vespCalif.length}`:'',matVenc.length?`Mat. ${matImp}/${matVenc.length}`:'',pag2Vals.length?`Pág. 2 (${pag2Vals.length}/11)`:''].filter(Boolean).join(' · ')||'Sin clases evaluadas aún'},
-    {k:'competencias',num:5,bloque:'Aprendizaje en práctica clínica',titulo:'Adquisición de habilidades, destreza o competencias',corto:'Competencias',peso:cfg.ponderacion_competencias,valor:valComp,auto:autoComp,manual:(bRub.competencias!==''&&bRub.competencias!==undefined&&bRub.competencias!==null),fuente:compVals.length?`Céd. 2 Comp. (${compVals.length})`:(rotFinVals.length?'Promedio rotación':'Sin evaluación de competencias')}
+    {k:'examen',num:1,bloque:'Aprendizaje teórico en aula y auto dirigido',titulo:'Examen Departamental',corto:'Examen',peso:cfg.ponderacion_evaluacion,valor:valExamen,auto:autoExamen,manual:(bRub.examen!==''&&bRub.examen!==undefined&&bRub.examen!==null),fuente:evalsAcad.length?`${evalsAcad.length} examen(es) registrado(s)`:'Falta por calificar · Sin examen registrado'},
+    {k:'proyecto',num:2,bloque:'Aprendizaje en práctica clínica',titulo:'Proyecto de rotación / proyecto de mejora',corto:'Proyecto',peso:cfg.ponderacion_proyecto,valor:valProyecto,auto:autoProyecto,manual:(bRub.proyecto!==''&&bRub.proyecto!==undefined&&bRub.proyecto!==null),fuente:desempVals.length?`Céd. 2 Desempeño (${desempVals.length} reactivos) · ${proysRot.length} proyecto(s)`:(rotsUsr.length?`Falta por evaluar · ${rotsUsr.length} rotación(es), ${proysRot.length} proyecto(s)`:'Falta por calificar · Sin rotación en periodo')},
+    {k:'actividades',num:3,bloque:'Aprendizaje en práctica clínica',titulo:'Actividades diarias del servicio y complementarias',corto:'Activ. diarias',peso:cfg.ponderacion_actividades,valor:valAct,auto:autoAct,manual:(bRub.actividades!==''&&bRub.actividades!==undefined&&bRub.actividades!==null),fuente:[c1Vals.length?`Céd. 1 (${c1Vals.length} reactivos)`:'',extrasAct.length?`Extras (${extrasAct.length})`:'',guardiasEval.length?`Ref. guardias ${guardiasCumpl}/${guardiasEval.length} (no califica automático)`:''].filter(Boolean).join(' · ')||'Falta por calificar · Sin Cédula 1 ni registro'},
+    {k:'sesiones',num:4,bloque:'Aprendizaje en práctica clínica',titulo:'Participación en sesiones de comités y casos clínicos',corto:'Sesiones',peso:cfg.ponderacion_sesiones,valor:valSesiones,auto:autoSesiones,manual:(bRub.sesiones!==''&&bRub.sesiones!==undefined&&bRub.sesiones!==null),fuente:[vespCalif.length?`Vesp. calificadas: ${vespCalif.length}`:'',pag2Vals.length?`Pág. 2 (${pag2Vals.length}/11)`:'',matVenc.length?`Ref. matutinas ${matImp}/${matVenc.length} (no califica automático)`:''].filter(Boolean).join(' · ')||(clasesTrim.length?`Falta por calificar · ${clasesTrim.length} clase(s) sin rúbrica`:'Falta por calificar · Sin clases evaluadas')},
+    {k:'competencias',num:5,bloque:'Aprendizaje en práctica clínica',titulo:'Adquisición de habilidades, destreza o competencias',corto:'Competencias',peso:cfg.ponderacion_competencias,valor:valComp,auto:autoComp,manual:(bRub.competencias!==''&&bRub.competencias!==undefined&&bRub.competencias!==null),fuente:compVals.length?`Céd. 2 Competencias (${compVals.length} reactivos)`:(rotsUsr.length?`Falta por evaluar · ${rotsUsr.length} rotación(es) sin Cédula 2`:'Falta por calificar · Sin evaluación de competencias')}
   ];
 
   let sumaPond=0,pesoCub=0;
   const rubrosPendientes=[];
   rubros.forEach(rb=>{
-    rb.aporte=(rb.valor!==null&&!isNaN(rb.valor))?Math.round(rb.valor*rb.peso*100)/100:null;
-    if(rb.valor!==null&&!isNaN(rb.valor)){
+    rb.faltante=(rb.valor===null||isNaN(rb.valor));
+    rb.aporte=!rb.faltante?Math.round(rb.valor*rb.peso*100)/100:null;
+    if(!rb.faltante){
       sumaPond+=rb.valor*rb.peso;
       pesoCub+=rb.peso;
-    } else {
+    } else if(rb.peso>0){
       rubrosPendientes.push(rb.corto);
     }
   });
   const baseBruta=pesoCub>0?Math.round((sumaPond/pesoCub)*100)/100:null;
-  const finalAlCorte=baseBruta!==null?Math.round(Math.max(0,baseBruta-penalizacion)*100)/100:null;
-  const definitivo=(pesoCub>=0.995)?finalAlCorte:null;
-  const sem=semaforoCalif(finalAlCorte,pesoCub,cfg,tieneExpulsion);
+  const finalParcial=baseBruta!==null?Math.round(Math.max(0,baseBruta-penalizacion)*100)/100:null;
+  const completo=(pesoCub>=0.995&&rubrosPendientes.length===0);
+  const definitivo=completo?finalParcial:null;
+  const sem=semaforoCalif(definitivo,pesoCub,cfg,tieneExpulsion,rubrosPendientes);
 
   return{
     uid,ciclo,periodo,tInfo,cfg,rubros,
+    completo,
     pesoCubierto:Math.round(pesoCub*1000)/1000,
     pctCubierto:Math.min(100,Math.round(pesoCub*100)),
+    rubrosCalificados:rubros.length-rubrosPendientes.length,
     puntajeBase:baseBruta,
-    puntajeFinal:finalAlCorte,
+    puntajeParcial:finalParcial,
+    puntajeFinal:definitivo,
     puntajeDefinitivo:definitivo,
     rubrosPendientes,
     semaforo:sem,
@@ -7515,20 +7532,25 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
     boletaRow,boletaDet,
     sesionesRubrica:sesRub,
     promPag2,
-    evalsAcad,rotsUsr,proysRot,clasesTrim,guardiasTrim,extrasUsr
+    evalsAcad,rotsUsr,proysRot,clasesTrim,guardiasTrim,guardiasEval,guardiasCumpl,extrasUsr
   };
 }
 
 function calcularCalifResidenteAnual(uid,ciclo){
   const cfg=getConfigCalifFront();
   const trims=TRIMESTRES_OFICIALES.map(t=>calcularCalifResidenteTrimestre(uid,ciclo,t.id));
-  const conNota=trims.filter(t=>t.puntajeFinal!==null);
-  const promAnual=conNota.length?_avgNums(conNota.map(t=>t.puntajeFinal)):null;
+  const completos=trims.filter(t=>t.completo&&t.puntajeDefinitivo!==null);
+  const promAnual=completos.length===4?_avgNums(completos.map(t=>t.puntajeDefinitivo)):null;
+  const promParcial=completos.length?_avgNums(completos.map(t=>t.puntajeDefinitivo)):null;
   const totalSanc=trims.reduce((s,t)=>s+t.sanciones.length,0);
   const tieneExp=trims.some(t=>t.tieneExpulsion);
   const pctCob=Math.round(trims.reduce((s,t)=>s+t.pctCubierto,0)/4);
-  const sem=semaforoCalif(promAnual,conNota.length>0?1:0,cfg,tieneExp);
-  return{uid,ciclo,trims,promAnual,totalSanc,tieneExp,pctCob,semaforo:sem,conNota:conNota.length};
+  const sem=tieneExp
+    ?{key:'riesgo',lbl:'Alerta crítica',emoji:'⛔',cls:'bad',completo:true}
+    :(completos.length===4
+      ?semaforoCalif(promAnual,1,cfg,false,[])
+      :{key:'pendiente',lbl:`Incompleto (${completos.length}/4)`,emoji:'⏳',cls:'warn',completo:false});
+  return{uid,ciclo,trims,promAnual,promParcial,totalSanc,tieneExp,pctCob,semaforo:sem,conNota:completos.length};
 }
 
 function getResidentesCalif(){
@@ -7539,6 +7561,155 @@ function getResidentesCalif(){
       if((ord[a.rol]??9)!==(ord[b.rol]??9)) return (ord[a.rol]??9)-(ord[b.rol]??9);
       return String(a.nombre||'').localeCompare(String(b.nombre||''));
     });
+}
+
+function _irAGuardiasPeriodo(calc){
+  const gRef=calc.guardiasTrim.find(g=>estadoGuardia(g).label==='Por calificar')||calc.guardiasTrim[0];
+  if(gRef&&gRef.fecha){
+    const dt=parseLocal(gRef.fecha);
+    if(dt){
+      if($('md').classList.contains('on')) closeMd();
+      nav('guardias',{calY:dt.getFullYear(),calM:dt.getMonth(),calSel:{d:dt.getDate(),m:dt.getMonth(),y:dt.getFullYear()},guardFilter:'mes'});
+      return;
+    }
+  }
+  if($('md').classList.contains('on')) closeMd();
+  nav('guardias',{guardFilter:'mes'});
+}
+
+function irARubroCalif(uid,ciclo,periodo,rubroKey,opts={}){
+  const calc=calcularCalifResidenteTrimestre(uid,ciclo,periodo);
+  const u=(D.usuarios||[]).find(x=>x.id===uid);
+  const admin=isAdmin();
+  if(opts.rotId){
+    openSeguimientoRotacionMd(opts.rotId,opts.rotTab||'cierre');
+    return;
+  }
+  if(opts.claseId){
+    if($('md').classList.contains('on')) closeMd();
+    openClaseDetail(opts.claseId);
+    return;
+  }
+  if(rubroKey==='examen'){
+    if(admin&&!opts.verExpediente){
+      if(calc.evalsAcad.length) openCalifResidenteMd(uid,periodo,'registros',{replace:$('md').classList.contains('on')});
+      else openCalifExtraMd({id_usuario:uid,periodo:ciclo,trimestre:periodo,actividad:'examen'});
+    } else {
+      if($('md').classList.contains('on')) closeMd();
+      nav('expediente',{expUserId:uid,expTab:'evaluaciones'});
+    }
+    return;
+  }
+  if(rubroKey==='proyecto'){
+    if(calc.rotsUsr.length){
+      const targetRot=calc.rotsUsr.find(r=>!calc.proysRot.some(p=>p.id_rotacion===r.id_rotacion))||calc.rotsUsr[0];
+      openSeguimientoRotacionMd(targetRot.id_rotacion,opts.rotTab||'proyecto');
+    } else {
+      if($('md').classList.contains('on')) closeMd();
+      nav('rotaciones',{rotCiclo:ciclo,rotUser:uid,rotSubVista:'matriz'});
+    }
+    return;
+  }
+  if(rubroKey==='actividades'){
+    if(opts.verGuardias){
+      _irAGuardiasPeriodo(calc);
+      return;
+    }
+    if(calc.rotsUsr.length){
+      openSeguimientoRotacionMd(calc.rotsUsr[0].id_rotacion,'cierre');
+    } else if(calc.guardiasTrim.length){
+      _irAGuardiasPeriodo(calc);
+    } else if(admin){
+      openCalifResidenteMd(uid,periodo,'cedula',{replace:$('md').classList.contains('on'),focusRubro:'actividades'});
+    } else {
+      if($('md').classList.contains('on')) closeMd();
+      nav('guardias');
+    }
+    return;
+  }
+  if(rubroKey==='sesiones'){
+    if(opts.openPag2&&admin){
+      openCalifResidenteMd(uid,periodo,'cedula',{replace:$('md').classList.contains('on'),openPag2:true});
+      return;
+    }
+    if(calc.clasesTrim.length){
+      const pendCls=calc.clasesTrim.find(c=>c.modalidad!=='matutina'&&c.equivalente_10===null&&c.calificacion_final===null)||calc.clasesTrim[0];
+      if($('md').classList.contains('on')) closeMd();
+      openClaseDetail(pendCls.id);
+    } else if(admin&&!opts.verListaClases){
+      openCalifResidenteMd(uid,periodo,'cedula',{replace:$('md').classList.contains('on'),openPag2:true});
+    } else {
+      if($('md').classList.contains('on')) closeMd();
+      nav('clases',{clsCiclo:ciclo,clsTrim:calc.tInfo.tCode,clsGrado:u?u.rol:'todos'});
+    }
+    return;
+  }
+  if(rubroKey==='competencias'){
+    if(calc.rotsUsr.length){
+      openSeguimientoRotacionMd(calc.rotsUsr[0].id_rotacion,'cierre');
+    } else {
+      if($('md').classList.contains('on')) closeMd();
+      nav('rotaciones',{rotCiclo:ciclo,rotUser:uid,rotSubVista:'matriz'});
+    }
+  }
+}
+
+function renderLinksRubroCalif(calc,rb,opts={}){
+  const admin=isAdmin();
+  const isResView=Boolean(opts.residenteView);
+  const links=[];
+  const mkBtn=(txt,attrs,primary=false)=>`<button type="button" class="calif-link-btn ${primary?'primary':''}" ${attrs}>${txt}</button>`;
+
+  if(rb.k==='examen'){
+    if(admin&&!isResView){
+      links.push(mkBtn(rb.faltante?'+ Capturar examen →':'Editar / ver examen →',`data-rjump-k="examen" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}"`,rb.faltante));
+    }
+    links.push(mkBtn(`Expediente · Evaluaciones (${calc.evalsAcad.length}) →`,`data-rjump-k="examen" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-exp="1"`));
+  } else if(rb.k==='proyecto'){
+    if(calc.rotsUsr.length){
+      calc.rotsUsr.forEach(r=>{
+        const lblServ=r.servicio||r.id_rotacion;
+        links.push(mkBtn(`Proyecto: ${esc(lblServ)} →`,`data-rjump-k="proyecto" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-rot="${esc(r.id_rotacion)}" data-rjump-rottab="proyecto"`,rb.faltante&&!isResView));
+        links.push(mkBtn(`Evaluar Céd. 2 (${esc(lblServ)}) →`,`data-rjump-k="proyecto" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-rot="${esc(r.id_rotacion)}" data-rjump-rottab="cierre"`));
+      });
+    } else {
+      links.push(mkBtn('Ir a Rotaciones →',`data-rjump-k="proyecto" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}"`));
+    }
+  } else if(rb.k==='actividades'){
+    if(calc.rotsUsr.length){
+      calc.rotsUsr.forEach(r=>{
+        links.push(mkBtn(`Evaluar Céd. 1 (${esc(r.servicio||r.id_rotacion)}) →`,`data-rjump-k="actividades" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-rot="${esc(r.id_rotacion)}" data-rjump-rottab="cierre"`,rb.faltante&&!isResView));
+      });
+    }
+    links.push(mkBtn(`Guardias (${calc.guardiasCumpl}/${calc.guardiasEval.length} ref.) →`,`data-rjump-k="actividades" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-guard="1"`));
+    if(admin&&!isResView){
+      links.push(mkBtn('Calificar en cédula',`data-rjump-ced="1" data-rjump-focus="actividades"`));
+    }
+  } else if(rb.k==='sesiones'){
+    const clsOrdenadas=calc.clasesTrim.slice().sort((a,b)=>{
+      const pa=(a.modalidad!=='matutina'&&a.equivalente_10===null&&a.calificacion_final===null)?0:1;
+      const pb=(b.modalidad!=='matutina'&&b.equivalente_10===null&&b.calificacion_final===null)?0:1;
+      return pa-pb;
+    });
+    clsOrdenadas.slice(0,2).forEach(c=>{
+      const estTag=(c.modalidad!=='matutina'&&c.equivalente_10===null&&c.calificacion_final===null)?' (sin calif.)':'';
+      const temaCorto=String(c.tema||'Clase').length>26?String(c.tema||'Clase').slice(0,25)+'…':String(c.tema||'Clase');
+      links.push(mkBtn(`${esc(temaCorto)}${estTag} →`,`data-rjump-k="sesiones" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-cls="${esc(c.id)}"`,rb.faltante&&!isResView&&estTag!==''));
+    });
+    links.push(mkBtn(`Ver Clases (${calc.clasesTrim.length}) →`,`data-rjump-k="sesiones" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-clslist="1"`));
+    if(admin&&!isResView){
+      links.push(mkBtn('Llenar Pág. 2 (11 react.) →',`data-rjump-ced="1" data-rjump-pag2="1"`));
+    }
+  } else if(rb.k==='competencias'){
+    if(calc.rotsUsr.length){
+      calc.rotsUsr.forEach(r=>{
+        links.push(mkBtn(`Evaluar Céd. 2 (${esc(r.servicio||r.id_rotacion)}) →`,`data-rjump-k="competencias" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-rot="${esc(r.id_rotacion)}" data-rjump-rottab="cierre"`,rb.faltante&&!isResView));
+      });
+    } else {
+      links.push(mkBtn('Ir a Rotaciones →',`data-rjump-k="competencias" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}"`));
+    }
+  }
+  return `<div class="calif-rub-links">${links.join('')}</div>`;
 }
 
 function vCalificaciones(){
@@ -7556,11 +7727,12 @@ function vCalificaciones(){
   const resList=getResidentesCalif().filter(u=>califGrado==='todos'||u.rol===califGrado);
   const rows=resList.map(u=>esAnual?{u,anual:calcularCalifResidenteAnual(u.id,califCiclo)}:{u,calc:calcularCalifResidenteTrimestre(u.id,califCiclo,activeTrim)});
 
-  const conProm=rows.map(r=>esAnual?r.anual.promAnual:r.calc.puntajeFinal).filter(v=>v!==null);
-  const promGrupo=conProm.length?_avgNums(conProm):null;
+  const conDef=rows.map(r=>esAnual?r.anual.promAnual:r.calc.puntajeDefinitivo).filter(v=>v!==null);
+  const promGrupo=conDef.length?_avgNums(conDef):null;
   const cntDest=rows.filter(r=>(esAnual?r.anual.semaforo.key:r.calc.semaforo.key)==='destacado').length;
   const cntAprob=rows.filter(r=>(esAnual?r.anual.semaforo.key:r.calc.semaforo.key)==='aprobatorio').length;
   const cntRiesgo=rows.filter(r=>(esAnual?r.anual.semaforo.key:r.calc.semaforo.key)==='riesgo').length;
+  const cntIncomp=rows.filter(r=>(esAnual?r.anual.semaforo.key:r.calc.semaforo.key)==='pendiente').length;
   const cntSanc=rows.reduce((s,r)=>s+(esAnual?r.anual.totalSanc:r.calc.sanciones.length),0);
 
   let h=`<div class="calif-bar">
@@ -7585,8 +7757,9 @@ function vCalificaciones(){
   </div>`;
 
   h+=`<div class="calif-kpis">
-    <div class="calif-kpi"><b>${fmtCalif(promGrupo)}</b><span>Promedio grupal</span></div>
-    <div class="calif-kpi ok"><b>${cntDest}</b><span>Destacados (≥ 9.0)</span></div>
+    <div class="calif-kpi"><b>${fmtCalif(promGrupo)}</b><span>${conDef.length?'Promedio completos ('+conDef.length+')':'Promedio (sin completos)'}</span></div>
+    <div class="calif-kpi warn"><b>${cntIncomp}</b><span>Incompletos (faltan rubros)</span></div>
+    <div class="calif-kpi ok"><b>${cntDest}</b><span>Destacados (≥ 9.0 · 100%)</span></div>
     <div class="calif-kpi gd"><b>${cntAprob}</b><span>Aprobatorios (${cfg.calificacion_aprobatoria}–8.9)</span></div>
     <div class="calif-kpi bad"><b>${cntRiesgo}</b><span>En riesgo (&lt; ${cfg.calificacion_aprobatoria} / alerta)</span></div>
     <div class="calif-kpi warn"><b>${cntSanc}</b><span>Amonestaciones en el corte</span></div>
@@ -7602,6 +7775,12 @@ function vCalificaciones(){
       <span class="calif-wchip">5. Competencias ${Math.round(cfg.ponderacion_competencias*100)}%</span>
     </div>
     <span style="color:var(--mut);font-size:11.5px">Mín. aprobatorio: <b>${cfg.calificacion_aprobatoria}</b> · Descuentos: −${cfg.penalizacion_llamada_atencion} / −${cfg.penalizacion_extranamiento} / −${cfg.penalizacion_nota_mala}</span>
+  </div>`;
+
+  h+=`<div class="calif-legend">
+    <span><b>—</b> = Falta por calificar (no se asigna 10 automático)</span>
+    <span><b>↗ Clic en cualquier celda</b> = te lleva directo al apartado para evaluar</span>
+    <span><b>Semáforo</b> = se activa solo al documentar el 100% de los rubros</span>
   </div>`;
 
   h+=`<div class="calif-tabs">
@@ -7655,10 +7834,10 @@ function vCalificaciones(){
         <th>Acciones</th>
       </tr></thead><tbody>
       ${rows.map(({u,anual})=>`<tr data-calif-open="${esc(u.id)}" data-calif-trim="${esc(trimestreActualPorFecha(hoyISO()))}">
-        <td class="tl"><div class="calif-res-nm">${esc(u.nombre)}</div><div class="calif-res-sub"><span class="pill b" style="font-size:10px">${esc(u.rol)}</span><span>Avance ${anual.pctCob}%</span></div></td>
-        ${anual.trims.map(t=>`<td class="calif-score ${t.puntajeFinal===null?'mut':''}">${fmtCalif(t.puntajeFinal)}</td>`).join('')}
+        <td class="tl"><div class="calif-res-nm">${esc(u.nombre)}</div><div class="calif-res-sub"><span class="pill b" style="font-size:10px">${esc(u.rol)}</span><span>${anual.conNota}/4 trim. completos · ${anual.pctCob}%</span></div></td>
+        ${anual.trims.map(t=>`<td class="calif-score calif-cell-link ${t.puntajeDefinitivo===null?'mut':''}" data-calif-open="${esc(u.id)}" data-calif-trim="${esc(t.periodo)}" onclick="event.stopPropagation()" title="${t.completo?'Trimestre completo':'Incompleto ('+t.pctCubierto+'%) — clic para completar'}">${t.puntajeDefinitivo!==null?fmtCalif(t.puntajeDefinitivo):`<span class="calif-cell-miss">—</span><span class="calif-cell-miss-sub">${t.pctCubierto}%</span>`}</td>`).join('')}
         <td>${anual.totalSanc?`<span class="pill bad">${anual.totalSanc}</span>`:'<span style="color:var(--mut)">0</span>'}</td>
-        <td><div class="calif-score">${fmtCalif(anual.promAnual)}</div><div class="calif-bar-track"><div class="calif-bar-fill ${anual.semaforo.cls}" style="width:${anual.pctCob}%"></div></div></td>
+        <td><div class="calif-score ${anual.promAnual===null?'mut':''}">${fmtCalif(anual.promAnual)}</div>${anual.promAnual===null&&anual.promParcial!==null?`<div class="calif-parcial">Parcial: ${fmtCalif(anual.promParcial)}</div>`:''}<div class="calif-bar-track"><div class="calif-bar-fill ${anual.semaforo.cls}" style="width:${anual.pctCob}%"></div></div></td>
         <td><span class="calif-sem ${anual.semaforo.key}">${anual.semaforo.emoji} ${esc(anual.semaforo.lbl)}</span></td>
         <td onclick="event.stopPropagation()"><button type="button" class="btn btn-gh btn-sm" data-calif-open="${esc(u.id)}" data-calif-trim="${esc(trimestreActualPorFecha(hoyISO()))}">Ver</button></td>
       </tr>`).join('')}
@@ -7675,21 +7854,25 @@ function vCalificaciones(){
       <th>4. Sesiones<br><small style="font-weight:500;color:var(--mut)">${Math.round(cfg.ponderacion_sesiones*100)}%</small></th>
       <th>5. Compet.<br><small style="font-weight:500;color:var(--mut)">${Math.round(cfg.ponderacion_competencias*100)}%</small></th>
       <th>Amonest.</th>
-      <th>Al corte</th>
+      <th>Calif. final</th>
       <th>Semáforo</th>
       <th>Boleta</th>
     </tr></thead><tbody>
     ${rows.map(({u,calc})=>`<tr data-calif-open="${esc(u.id)}" data-calif-trim="${esc(activeTrim)}">
       <td class="tl">
         <div class="calif-res-nm">${esc(u.nombre)}</div>
-        <div class="calif-res-sub"><span class="pill b" style="font-size:10px">${esc(u.rol)}</span><span>${calc.boletaRow?'Boleta guardada':'Cálculo en vivo'}</span><span>· ${calc.pctCubierto}% eval.</span></div>
+        <div class="calif-res-sub"><span class="pill b" style="font-size:10px">${esc(u.rol)}</span><span>${calc.boletaRow?'Boleta guardada':'En vivo'}</span><span>· ${calc.rubrosCalificados}/5 rubros (${calc.pctCubierto}%)</span></div>
       </td>
-      ${calc.rubros.map(rb=>`<td class="calif-score ${rb.valor===null?'mut':''}" title="${esc(rb.fuente)}">${fmtCalif(rb.valor)}</td>`).join('')}
+      ${calc.rubros.map(rb=>`<td class="calif-score calif-cell-link ${rb.faltante?'mut':''}" data-calif-cell-jump="${esc(rb.k)}" data-calif-uid="${esc(u.id)}" data-calif-trim="${esc(activeTrim)}" onclick="event.stopPropagation()" title="${esc(rb.fuente)} · Clic para ir al apartado">${rb.faltante?`<span class="calif-cell-miss">—</span><span class="calif-cell-miss-sub">Ir ↗</span>`:fmtCalif(rb.valor)}</td>`).join('')}
       <td>${calc.sanciones.length?`<span class="pill bad" title="Descuento aplicado: -${calc.penalizacion} pts">${calc.sanciones.length} (−${calc.penalizacion})</span>`:'<span style="color:var(--mut)">0</span>'}</td>
-      <td><div class="calif-score">${fmtCalif(calc.puntajeFinal)}</div><div class="calif-bar-track"><div class="calif-bar-fill ${calc.semaforo.cls}" style="width:${calc.pctCubierto}%"></div></div></td>
+      <td>
+        <div class="calif-score ${calc.puntajeDefinitivo===null?'mut':''}">${calc.puntajeDefinitivo!==null?fmtCalif(calc.puntajeDefinitivo):'—'}</div>
+        ${!calc.completo&&calc.puntajeParcial!==null?`<div class="calif-parcial">Parcial: ${fmtCalif(calc.puntajeParcial)}</div>`:(!calc.completo?`<div class="calif-parcial">Sin calificar</div>`:'')}
+        <div class="calif-bar-track"><div class="calif-bar-fill ${calc.semaforo.cls}" style="width:${calc.pctCubierto}%"></div></div>
+      </td>
       <td><span class="calif-sem ${calc.semaforo.key}">${calc.semaforo.emoji} ${esc(calc.semaforo.lbl)}</span></td>
       <td onclick="event.stopPropagation()" style="white-space:nowrap">
-        <button type="button" class="btn btn-gh btn-sm" data-calif-open="${esc(u.id)}" data-calif-trim="${esc(activeTrim)}" title="Abrir detalle y cédula">Detalle</button>
+        <button type="button" class="btn btn-gh btn-sm" data-calif-open="${esc(u.id)}" data-calif-trim="${esc(activeTrim)}" title="Abrir detalle y vínculos">Detalle</button>
         <button type="button" class="btn btn-nv btn-sm" data-calif-print="${esc(u.id)}" data-calif-trim="${esc(activeTrim)}" title="Imprimir boleta oficial 2 páginas">${IC.print}</button>
       </td>
     </tr>`).join('')}
@@ -7701,7 +7884,8 @@ function vCalificacionesResidente(me,ciclo,activeTrim,cfg,ciclos){
   const esAnual=(califTrim==='anual');
   const anual=calcularCalifResidenteAnual(me.id,ciclo);
   const calc=calcularCalifResidenteTrimestre(me.id,ciclo,activeTrim);
-  const scoreShow=esAnual?anual.promAnual:calc.puntajeFinal;
+  const scoreShow=esAnual?anual.promAnual:calc.puntajeDefinitivo;
+  const parcialShow=esAnual?anual.promParcial:calc.puntajeParcial;
   const semShow=esAnual?anual.semaforo:calc.semaforo;
   const pctShow=esAnual?anual.pctCob:calc.pctCubierto;
 
@@ -7721,44 +7905,42 @@ function vCalificacionesResidente(me,ciclo,activeTrim,cfg,ciclos){
   if(!esAnual&&calc.tieneExpulsion){
     h+=`<div class="calif-alert">${IC.warn}<div><b>Alerta disciplinaria crítica:</b> Se registra un evento de nivel expulsión en este periodo. Consulta a la Profesora Titular y revisa tu expediente disciplinario.</div></div>`;
   } else if(!esAnual&&calc.sanciones.length){
-    h+=`<div class="calif-warn-box">${IC.warn}<div><b>Amonestaciones en ${esc(calc.tInfo.lbl)}:</b> Tienes <b>${calc.sanciones.length}</b> registro(s) disciplinario(s) con un ajuste de <b>−${calc.penalizacion} pts</b> en tu calificación al corte.</div></div>`;
+    h+=`<div class="calif-warn-box">${IC.warn}<div><b>Amonestaciones en ${esc(calc.tInfo.lbl)}:</b> Tienes <b>${calc.sanciones.length}</b> registro(s) disciplinario(s) con un ajuste de <b>−${calc.penalizacion} pts</b> al cierre del trimestre.</div></div>`;
   }
 
   h+=`<div class="calif-hero">
     <div class="calif-hero-score">
-      <small style="color:var(--mut);font-weight:700">${esAnual?'Promedio anual acumulado':esc(calc.tInfo.lbl)+' · '+esc(ciclo)}</small>
+      <small style="color:var(--mut);font-weight:700">${esAnual?'Promedio anual':esc(calc.tInfo.lbl)+' · '+esc(ciclo)}</small>
       <div class="big">${fmtCalif(scoreShow)}</div>
+      ${scoreShow===null&&parcialShow!==null?`<small style="color:var(--mut)">Parcial con lo ya evaluado: <b>${fmtCalif(parcialShow)}</b> (no es calificación final)</small>`:''}
       <div><span class="calif-sem ${semShow.key}">${semShow.emoji} ${esc(semShow.lbl)}</span></div>
       <div class="calif-bar-track" style="margin-top:8px"><div class="calif-bar-fill ${semShow.cls}" style="width:${pctShow}%"></div></div>
-      <small style="color:var(--mut)">${pctShow}% de rubros evaluados · Mínimo aprobatorio: <b>${cfg.calificacion_aprobatoria}</b></small>
+      <small style="color:var(--mut)">${pctShow}% documentado · Mínimo aprobatorio: <b>${cfg.calificacion_aprobatoria}</b></small>
     </div>
     <div class="card" style="padding:14px">
       <h3 style="font-size:15px;color:var(--title);margin-bottom:4px">Evolución por trimestre · Ciclo ${esc(ciclo)}</h3>
-      <small style="color:var(--mut)">Toca cualquier trimestre para ver el detalle de tus rubros y calificaciones.</small>
+      <small style="color:var(--mut)"><b>—</b> significa que faltan rubros por calificar. Toca un trimestre para ver sus vínculos.</small>
       <div class="calif-evo-grid">
         ${anual.trims.map(t=>`<div class="calif-evo-card ${!esAnual&&t.periodo===activeTrim?'on':''}" data-calif-pick-trim="${t.periodo}">
           <div style="font-size:11.5px;font-weight:700;color:var(--mut)">${esc(t.tInfo.corto)} (${t.tInfo.tCode})</div>
-          <div class="ev-val">${fmtCalif(t.puntajeFinal)}</div>
-          <span class="calif-sem ${t.semaforo.key}" style="font-size:10px;padding:2px 7px">${t.pctCubierto}% eval.</span>
+          <div class="ev-val">${fmtCalif(t.puntajeDefinitivo)}</div>
+          <span class="calif-sem ${t.semaforo.key}" style="font-size:10px;padding:2px 7px">${t.completo?'Completo':t.pctCubierto+'% eval.'}</span>
         </div>`).join('')}
       </div>
-      ${!esAnual&&calc.rubrosPendientes.length?`<div style="margin-top:10px;font-size:12px;color:var(--mut)"><b>Pendiente por calificar en este trimestre:</b> ${esc(calc.rubrosPendientes.join(', '))}.</div>`:''}
+      ${!esAnual&&calc.rubrosPendientes.length?`<div style="margin-top:10px;font-size:12px;color:var(--mut)"><b>Falta por calificar para definir tu semáforo:</b> ${esc(calc.rubrosPendientes.join(', '))}.</div>`:''}
     </div>
   </div>`;
 
   if(!esAnual){
     h+=`<div class="calif-rubros-grid">
-      ${calc.rubros.map(rb=>`<div class="calif-rubro-card ${rb.valor===null?'pend':''}">
+      ${calc.rubros.map(rb=>`<div class="calif-rubro-card ${rb.faltante?'pend':''}">
         <div class="calif-rubro-hd">
           <b>${rb.num}. ${esc(rb.titulo)}</b>
           <div class="calif-rubro-pts">${fmtCalif(rb.valor)}</div>
         </div>
+        ${rb.faltante?`<div><span class="calif-miss-tag">⏳ Falta por calificar</span></div>`:''}
         <div class="calif-rubro-meta">Peso oficial: <b>${Math.round(rb.peso*100)}%</b> · Aporte: <b>${rb.aporte!==null?rb.aporte+' pts':'Pendiente'}</b><br>${esc(rb.fuente)}</div>
-        <div style="margin-top:auto;padding-top:4px">
-          ${rb.k==='examen'?`<button type="button" class="btn btn-gh btn-sm" data-calif-nav="eval">Ver evaluaciones →</button>`:''}
-          ${rb.k==='sesiones'?`<button type="button" class="btn btn-gh btn-sm" data-calif-nav="clases" data-tcode="${rb.k==='sesiones'?calc.tInfo.tCode:''}">Ver mis clases →</button>`:''}
-          ${['proyecto','actividades','competencias'].includes(rb.k)?`<button type="button" class="btn btn-gh btn-sm" data-calif-nav="rotaciones">Ver mis rotaciones →</button>`:''}
-        </div>
+        <div style="margin-top:auto;padding-top:4px">${renderLinksRubroCalif(calc,rb,{residenteView:true})}</div>
       </div>`).join('')}
     </div>`;
     if(calc.sanciones.length){
@@ -7809,26 +7991,28 @@ function openCalifResidenteMd(uid,periodo,tab='resumen',mdOpts={}){
 
   if(activeTab==='resumen'){
     body+=`<div class="calif-kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
-      <div class="calif-kpi ${calc.semaforo.cls}"><b>${fmtCalif(calc.puntajeFinal)}</b><span>Al corte (${calc.pctCubierto}% eval.)</span></div>
-      <div class="calif-kpi"><b>${fmtCalif(calc.puntajeBase)}</b><span>Base ponderada</span></div>
+      <div class="calif-kpi ${calc.semaforo.cls}"><b>${calc.puntajeDefinitivo!==null?fmtCalif(calc.puntajeDefinitivo):'—'}</b><span>${calc.completo?'Calificación final':(calc.puntajeParcial!==null?'Incompleto · Parcial '+fmtCalif(calc.puntajeParcial):'Sin calificar')}</span></div>
+      <div class="calif-kpi ${calc.completo?'ok':'warn'}"><b>${calc.rubrosCalificados}/5</b><span>Rubros evaluados (${calc.pctCubierto}%)</span></div>
       <div class="calif-kpi warn"><b>−${calc.penalizacion}</b><span>Descuento sanciones (${calc.sanciones.length})</span></div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px">
-      ${calc.rubros.map(rb=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;background:var(--chip);border:1px solid var(--line);border-radius:var(--r2)">
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:800;font-size:12.5px;color:var(--title)">${rb.num}. ${esc(rb.titulo)} <small style="color:var(--mut)">(${Math.round(rb.peso*100)}%)</small></div>
-          <div style="font-size:11.5px;color:var(--mut)">${esc(rb.fuente)}${rb.manual?' · <b>Ajustado en cédula</b>':''}</div>
+    ${!calc.completo?`<div class="calif-warn-box" style="margin-bottom:10px">${IC.warn}<div><b>Faltan ${calc.rubrosPendientes.length} rubro(s) por calificar:</b> ${esc(calc.rubrosPendientes.join(', '))}. El semáforo se definirá hasta completar el 100% de la cédula.</div></div>`:`<div style="margin-bottom:10px"><span class="calif-sem ${calc.semaforo.key}">${calc.semaforo.emoji} ${esc(calc.semaforo.lbl)}</span></div>`}
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+      ${calc.rubros.map(rb=>`<div class="calif-rub-item ${rb.faltante?'miss':''}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:800;font-size:12.5px;color:var(--title)">${rb.num}. ${esc(rb.titulo)} <small style="color:var(--mut)">(${Math.round(rb.peso*100)}%)</small></div>
+            <div style="font-size:11.5px;color:var(--mut);margin-top:2px">${esc(rb.fuente)}${rb.manual?' · <b>Ajustado en cédula</b>':''}</div>
+            ${rb.faltante?`<span class="calif-miss-tag">⏳ Falta por calificar</span>`:''}
+          </div>
+          <div style="text-align:right;white-space:nowrap">
+            <div class="calif-score ${rb.faltante?'mut':''}">${fmtCalif(rb.valor)}</div>
+            <small style="color:var(--mut)">${rb.aporte!==null?'+'+rb.aporte+' pts':'pendiente'}</small>
+          </div>
         </div>
-        <div style="text-align:right;white-space:nowrap">
-          <div class="calif-score">${fmtCalif(rb.valor)}</div>
-          <small style="color:var(--mut)">${rb.aporte!==null?'+'+rb.aporte+' pts':'pendiente'}</small>
-        </div>
+        ${renderLinksRubroCalif(calc,rb)}
       </div>`).join('')}
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
-      <button type="button" class="btn btn-gh btn-sm" data-calif-jump="clases" data-uid="${esc(uid)}" data-tcode="${calc.tInfo.tCode}">Clases (${calc.clasesTrim.length}) →</button>
-      <button type="button" class="btn btn-gh btn-sm" data-calif-jump="rotaciones" data-uid="${esc(uid)}">Rotaciones (${calc.rotsUsr.length}) →</button>
-      <button type="button" class="btn btn-gh btn-sm" data-calif-jump="eval" data-uid="${esc(uid)}">Evaluaciones (${calc.evalsAcad.length}) →</button>
       <button type="button" class="btn btn-gh btn-sm" data-calif-jump="disc" data-uid="${esc(uid)}">Amonestaciones (${calc.sanciones.length}) →</button>
     </div>
     <div class="md-actions">
@@ -7852,7 +8036,7 @@ function openCalifResidenteMd(uid,periodo,tab='resumen',mdOpts={}){
     };
     body+=`<form id="formBoletaTrim">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <small style="color:var(--mut)">Prellenado automático desde Exámenes, Clases, Rotaciones y Guardias. Puedes ajustar cualquier rubro.</small>
+        <small style="color:var(--mut)">Solo se precargan rubros con evaluación real (sin 10 automáticos). Usa <b>↗ Ir</b> para evaluar en cada módulo.</small>
         <button type="button" class="btn btn-gh btn-sm" id="btnPrefillAuto">↺ Restablecer desde módulos</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
@@ -7864,8 +8048,12 @@ function openCalifResidenteMd(uid,periodo,tab='resumen',mdOpts={}){
       <div style="border:1.5px solid var(--line);border-radius:var(--r2);overflow:hidden;margin-bottom:10px">
         <div class="calif-ced-grid hd"><div>Rubro oficial (ISSSTE León)</div><div>Calif. 0–10</div><div>Const.</div><div>Total</div></div>
         ${calc.rubros.map(rb=>`<div class="calif-ced-grid">
-          <div><b>${rb.num}. ${esc(rb.titulo)}</b><br><small style="color:var(--mut)">${esc(rb.fuente)}</small></div>
-          <input type="number" step="0.1" min="0" max="10" data-bt-rub="${rb.k}" data-bt-w="${rb.peso}" value="${valsIni[rb.k]!==''?esc(valsIni[rb.k]):''}" placeholder="0–10">
+          <div>
+            <b>${rb.num}. ${esc(rb.titulo)}</b>
+            <button type="button" class="calif-link-btn" style="padding:1px 7px;font-size:10.5px;margin-left:4px" data-rjump-k="${rb.k}" data-rjump-uid="${esc(uid)}" data-rjump-trim="${esc(periodo)}" title="Abrir apartado fuente">↗ Ir</button>
+            <br><small style="color:var(--mut)">${esc(rb.fuente)}</small>
+          </div>
+          <input type="number" step="0.1" min="0" max="10" id="btRub_${rb.k}" data-bt-rub="${rb.k}" data-bt-w="${rb.peso}" value="${valsIni[rb.k]!==''?esc(valsIni[rb.k]):''}" placeholder="—">
           <div style="text-align:center;font-weight:700">${rb.peso}</div>
           <div style="text-align:center;font-weight:800" id="btTot_${rb.k}">—</div>
         </div>`).join('')}
@@ -7876,7 +8064,7 @@ function openCalifResidenteMd(uid,periodo,tab='resumen',mdOpts={}){
           <div style="text-align:center;font-size:15px;font-weight:800;color:var(--title)" id="btTotalFinal">—</div>
         </div>
       </div>
-      <details class="rot-eval-sec" style="margin-bottom:10px">
+      <details class="rot-eval-sec" id="btPag2Details" ${mdOpts.openPag2?'open':''} style="margin-bottom:10px">
         <summary class="rot-eval-sec-hd" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center">
           <b>Página 2 · Presentaciones y Sesiones Clínicas (11 reactivos)</b>
           <span class="pill b" id="btPag2Badge" style="font-size:10.5px">${Object.keys(calc.sesionesRubrica||{}).length}/11 · Prom: ${fmtCalif(calc.promPag2)}</span>
@@ -7934,8 +8122,34 @@ function openCalifResidenteMd(uid,periodo,tab='resumen',mdOpts={}){
 
   openMd(body,'wide',{mdState:{type:'califDet',uid,trim:periodo,tab:activeTab},replace:Boolean(mdOpts.replace),_fromPopstate:Boolean(mdOpts._fromPopstate)});
 
+  if(activeTab==='cedula'&&mdOpts.focusRubro){
+    const fEl=$('btRub_'+mdOpts.focusRubro);
+    if(fEl) setTimeout(()=>{try{fEl.focus();fEl.select()}catch(_){}},60);
+  }
+  if(activeTab==='cedula'&&mdOpts.openPag2){
+    const detP2=$('btPag2Details');
+    if(detP2) setTimeout(()=>{try{detP2.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(_){}},60);
+  }
+
   document.querySelectorAll('[data-cmd-tab]').forEach(b=>{
     b.onclick=()=>openCalifResidenteMd(uid,periodo,b.dataset.cmdTab,{replace:true});
+  });
+  document.querySelectorAll('[data-rjump-k]').forEach(b=>{
+    b.onclick=()=>irARubroCalif(b.dataset.rjumpUid||uid,ciclo,b.dataset.rjumpTrim||periodo,b.dataset.rjumpK,{
+      rotId:b.dataset.rjumpRot||'',
+      rotTab:b.dataset.rjumpRottab||'',
+      claseId:b.dataset.rjumpCls||'',
+      verExpediente:b.dataset.rjumpExp==='1',
+      verGuardias:b.dataset.rjumpGuard==='1',
+      verListaClases:b.dataset.rjumpClslist==='1'
+    });
+  });
+  document.querySelectorAll('[data-rjump-ced]').forEach(b=>{
+    b.onclick=()=>openCalifResidenteMd(uid,periodo,'cedula',{
+      replace:true,
+      openPag2:b.dataset.rjumpPag2==='1',
+      focusRubro:b.dataset.rjumpFocus||''
+    });
   });
   const btnPr=$('btnPrintCedulaMd');
   if(btnPr) btnPr.onclick=()=>imprimirCedulaTrimestralOficial(uid,ciclo,periodo);
@@ -7991,10 +8205,14 @@ function openCalifResidenteMd(uid,periodo,tab='resumen',mdOpts={}){
       });
       const finEl=$('btTotalFinal');
       if(finEl){
-        if(wCub>0){
+        if(wCub>=0.995){
           const base=sumP/wCub;
           const fin=Math.max(0,base-calc.penalizacion);
           finEl.textContent=fin.toFixed(2);
+        } else if(wCub>0){
+          const base=sumP/wCub;
+          const fin=Math.max(0,base-calc.penalizacion);
+          finEl.innerHTML=`—<div class="calif-parcial">Parcial ${fin.toFixed(1)} (${Math.round(wCub*100)}%)</div>`;
         } else finEl.textContent='—';
       }
     };
@@ -8426,6 +8644,25 @@ function attachCalifEvents(vc){
   });
   vc.querySelectorAll('[data-calif-open]').forEach(el=>{
     el.onclick=()=>openCalifResidenteMd(el.dataset.califOpen,el.dataset.califTrim,'resumen');
+  });
+  vc.querySelectorAll('[data-calif-cell-jump]').forEach(el=>{
+    el.onclick=e=>{
+      e.stopPropagation();
+      irARubroCalif(el.dataset.califUid,califCiclo||D.ciclo_actual,el.dataset.califTrim,el.dataset.califCellJump);
+    };
+  });
+  vc.querySelectorAll('[data-rjump-k]').forEach(el=>{
+    el.onclick=e=>{
+      e.stopPropagation();
+      irARubroCalif(el.dataset.rjumpUid,califCiclo||D.ciclo_actual,el.dataset.rjumpTrim,el.dataset.rjumpK,{
+        rotId:el.dataset.rjumpRot||'',
+        rotTab:el.dataset.rjumpRottab||'',
+        claseId:el.dataset.rjumpCls||'',
+        verExpediente:el.dataset.rjumpExp==='1',
+        verGuardias:el.dataset.rjumpGuard==='1',
+        verListaClases:el.dataset.rjumpClslist==='1'
+      });
+    };
   });
   vc.querySelectorAll('[data-calif-print]').forEach(el=>{
     el.onclick=e=>{
