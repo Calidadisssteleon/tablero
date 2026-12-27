@@ -2211,4 +2211,76 @@ if (!evRot54 || evRot54.es_rotacion !== true) {
 }
 console.log('✓ 54. registrarEvaluacion por encabezado con ciclo y separación de EVROT-* verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (54/54) ---');
+// 55. Actividad de la clase: toggle No/Sí, título, descripción, involucrados, carpeta Drive y avisos
+const clsActTarget = dispatch('obtenerTablero', { token: adminToken }).data.clases.find(c => c.id_expone === idAna);
+if (!clsActTarget) throw new Error('No se encontró clase de Ana para probar actividad');
+const resActNo = dispatch('guardarActividadClase', {
+  token: adminToken,
+  id_clase: clsActTarget.id,
+  requerida: 'no'
+});
+if (!resActNo.ok || resActNo.data.actividad_requerida !== 'no') {
+  throw new Error('Falló guardarActividadClase (no): ' + JSON.stringify(resActNo));
+}
+const avAntesAct = sheetsData.Avisos.length;
+const resActSi = dispatch('guardarActividadClase', {
+  token: adminToken,
+  id_clase: clsActTarget.id,
+  requerida: 'sí',
+  titulo: 'Mapa de riesgos de calidad',
+  descripcion: 'Subir matriz de riesgos en formato PDF o XLSX',
+  fecha_limite: '2026-12-30',
+  involucrados: 'residentes,' + idAna,
+  notificar: true
+});
+if (!resActSi.ok || resActSi.data.actividad_requerida !== 'sí' || !resActSi.data.actividad || !resActSi.data.actividad.drive_folder_url) {
+  throw new Error('Falló guardarActividadClase (sí) o no creó carpeta Drive: ' + JSON.stringify(resActSi));
+}
+if (sheetsData.Avisos.length <= avAntesAct) {
+  throw new Error('guardarActividadClase debió generar aviso para los involucrados');
+}
+const tabAct55 = dispatch('obtenerTablero', { token: anaToken }).data;
+const clsActPost = tabAct55.clases.find(c => c.id === clsActTarget.id);
+if (!clsActPost || clsActPost.actividad_requerida !== 'sí' || !clsActPost.actividad || clsActPost.actividad.titulo !== 'Mapa de riesgos de calidad') {
+  throw new Error('obtenerTablero no expuso actividad de la clase: ' + JSON.stringify(clsActPost));
+}
+console.log('✓ 55. Actividad de la clase (No/Sí, involucrados, carpeta Drive y avisos) verificada');
+
+// 56. Entregas en actividad de clase: subida de archivo a Drive por involucrado, enlace y eliminación con permisos
+const resEntAna = dispatch('subirEntregaActividadClase', {
+  token: anaToken,
+  id_clase: clsActTarget.id,
+  archivo_base64: Buffer.from('Contenido PDF prueba actividad').toString('base64'),
+  archivo_nombre: 'matriz_riesgos_ana.pdf',
+  archivo_mime: 'application/pdf',
+  comentario: 'Entrega completada'
+});
+if (!resEntAna.ok || !resEntAna.data.entrega || !resEntAna.data.entrega.url) {
+  throw new Error('Falló subirEntregaActividadClase con archivo: ' + JSON.stringify(resEntAna));
+}
+const resEntLuis = dispatch('subirEntregaActividadClase', {
+  token: luisTokenAct,
+  id_clase: clsActTarget.id,
+  url: 'https://drive.google.com/file/d/entrega_luis/view',
+  nombre_archivo: 'Aporte Luis',
+  comentario: 'Enlace compartido'
+});
+if (!resEntLuis.ok || resEntLuis.data.actividad.entregas.length !== 2) {
+  throw new Error('Falló segunda entrega por otro residente involucrado: ' + JSON.stringify(resEntLuis));
+}
+// Ana no debe poder borrar la entrega de Luis
+if (dispatch('eliminarEntregaActividadClase', { token: anaToken, id_clase: clsActTarget.id, id_entrega: resEntLuis.data.entrega.id }).ok) {
+  throw new Error('Ana no debe poder eliminar la entrega de Luis');
+}
+// Luis sí puede borrar su propia entrega
+const resDelEnt = dispatch('eliminarEntregaActividadClase', {
+  token: luisTokenAct,
+  id_clase: clsActTarget.id,
+  id_entrega: resEntLuis.data.entrega.id
+});
+if (!resDelEnt.ok || resDelEnt.data.actividad.entregas.length !== 1) {
+  throw new Error('Falló eliminarEntregaActividadClase por su autor: ' + JSON.stringify(resDelEnt));
+}
+console.log('✓ 56. Subida de entregas de actividad de clase a Drive, enlaces y eliminación con permisos verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (56/56) ---');

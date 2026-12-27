@@ -1100,6 +1100,15 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 .calif-link-btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
 .calif-link-btn.primary:hover{background:var(--navy-h)}
 .calif-legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11.5px;color:var(--mut);margin-bottom:10px}
+/* ═══ ACTIVIDAD DE LA CLASE ═══ */
+.act-cls-box{margin-top:16px;padding:15px;border-radius:var(--r2);border:1.5px solid var(--line);background:var(--pale)}
+.act-toggle{display:inline-flex;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:99px;padding:3px}
+.act-toggle button{border:0;background:transparent;color:var(--mut);font-size:12.5px;font-weight:800;padding:5px 14px;border-radius:99px;cursor:pointer;transition:all .15s}
+.act-toggle button.on-no{background:var(--chip);color:var(--title)}
+.act-toggle button.on-si{background:var(--navy);color:#fff}
+.act-card-info{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:12px 13px;margin-top:10px}
+.act-entrega-item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 11px;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);font-size:12.5px}
+.act-upload-box{margin-top:12px;padding:12px;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r2)}
 @media(max-width:780px){
   .calif-hero{grid-template-columns:1fr}
   .calif-bar{flex-direction:column;align-items:stretch}
@@ -3167,12 +3176,13 @@ function claseRowHtml(c,idx=0){
   const cicBadge=(clsCiclo==='todos')?`<span class="pill g" style="font-size:11px">Ciclo ${esc(c.ciclo||calcularCicloResidencia(c.fecha||(c.mes_proyectado?c.mes_proyectado+'-01':'')))}</span>`:'';
   const desfaseBadge=c.excede_proyeccion?`<span class="pill c" style="font-size:10.5px">⚠️ Supera ${esc(fMesCorto(c.mes_limite_unidad))}</span>`:'';
   const lockBadge=disp.bloqueos.length?`<span class="pill c" style="font-size:10.5px" title="${esc(disp.bloqueos.join(' | '))}">🔒 Conflicto</span>`:'';
+  const actBadge=c.actividad_requerida==='sí'?`<span class="pill gd" style="font-size:10.5px" title="${esc((c.actividad&&c.actividad.titulo)||'Actividad de clase')}">📌 Actividad${c.actividad&&Array.isArray(c.actividad.entregas)&&c.actividad.entregas.length?' ('+c.actividad.entregas.length+')':''}</span>`:'';
   const proyPill=!c.fecha?`<span class="pill g" style="font-size:11px">${c.mes_proyectado?`Proyectada: ${esc(fMesProy(c.mes_proyectado))} (~1 sem)`:'Fecha por definir (~1 sem)'}</span>`:'';
   const metaPills=esMatutina
-    ?`<span class="pill b" style="font-size:11px">Matutina · Sin revisión</span>${gradoBadge}${trimBadge}${proyPill}${c.url_presentacion?'<span class="pill ok" style="font-size:11px">Presentación subida</span>':''}${blkBadge}${cicBadge}${desfaseBadge}${lockBadge}`
+    ?`<span class="pill b" style="font-size:11px">Matutina · Sin revisión</span>${gradoBadge}${trimBadge}${proyPill}${c.url_presentacion?'<span class="pill ok" style="font-size:11px">Presentación subida</span>':''}${blkBadge}${cicBadge}${desfaseBadge}${lockBadge}${actBadge}`
     :(expEsDocente
-      ?`<span class="pill b" style="font-size:11px">Ponencia docente</span>${gradoBadge}${trimBadge}${proyPill}${blkBadge}${cicBadge}`
-      :`<span class="pill b" style="font-size:11px">Vespertina</span>${gradoBadge}${trimBadge}${c.fecha?`<span class="pill b" style="font-size:11px">Envío: ${fShort(c.limite_envio)}</span><span class="pill b" style="font-size:11px">Retro: ${fShort(c.limite_retro)}</span>`:proyPill}${blkBadge}${cicBadge}${desfaseBadge}${lockBadge}`);
+      ?`<span class="pill b" style="font-size:11px">Ponencia docente</span>${gradoBadge}${trimBadge}${proyPill}${blkBadge}${cicBadge}${actBadge}`
+      :`<span class="pill b" style="font-size:11px">Vespertina</span>${gradoBadge}${trimBadge}${c.fecha?`<span class="pill b" style="font-size:11px">Envío: ${fShort(c.limite_envio)}</span><span class="pill b" style="font-size:11px">Retro: ${fShort(c.limite_retro)}</span>`:proyPill}${blkBadge}${cicBadge}${desfaseBadge}${lockBadge}${actBadge}`);
   const coordTxt=c.nombre_revisor||c.coordinador||'Sin asignar';
   const subTxt=esMatutina
     ?`Ponente: ${esc(c.nombre_expone||'Sin asignar')}${c.hora?' · '+esc(String(c.hora).slice(0,5))+' hrs':''}`
@@ -3561,6 +3571,8 @@ function vClaseDetail(){
     </div>`;
   }
 
+  const actividadSec=renderActividadClaseSec(c);
+
   let adminSec='';
   if(admin){
     adminSec=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
@@ -3599,9 +3611,164 @@ function vClaseDetail(){
       </div>
       ${presSection}
       ${uploadSec}
+      ${actividadSec}
       ${evalSec}
       ${adminSec}
     </div>
+  </div>`;
+}
+
+function usuarioCoincideInvolucradosFront(invStr,usr){
+  if(!invStr||!usr) return false;
+  const toks=String(invStr).split(',').map(s=>s.trim()).filter(Boolean);
+  const rol=String(usr.rol||'').toLowerCase();
+  return toks.some(t=>{
+    const tl=t.toLowerCase();
+    if(tl==='todos') return true;
+    if(tl==='residentes'&&['r1','r2','r3'].includes(rol)) return true;
+    if(tl==='coordinacion'&&['titular','adjunto'].includes(rol)) return true;
+    if(tl==='titular'&&rol==='titular') return true;
+    if((tl==='adjuntos'||tl==='adjunto')&&rol==='adjunto') return true;
+    if(tl===rol) return true;
+    return t===usr.id;
+  });
+}
+
+function renderActividadClaseSec(c){
+  const u=D.usuario;
+  const admin=isAdmin();
+  const puedeConfig=admin||c.id_expone===u.id||c.id_revisor===u.id;
+  const act=(c.actividad&&typeof c.actividad==='object')?c.actividad:null;
+  const esSi=(c.actividad_requerida==='sí');
+  const esNo=(c.actividad_requerida==='no');
+  const editMode=Boolean(viewState.actEditMode);
+  const showForm=puedeConfig&&(editMode||(viewState.actDraftSi===true&&!esSi));
+  const entregas=(act&&Array.isArray(act.entregas))?act.entregas:[];
+  const puedeSubir=esSi&&(puedeConfig||usuarioCoincideInvolucradosFront(act&&act.involucrados,u));
+
+  const statusPill=esSi
+    ?`<span class="pill gd">📌 Actividad activa (${entregas.length} entrega${entregas.length===1?'':'s'})</span>`
+    :(esNo?'<span class="pill b">Sin actividad requerida</span>':'<span class="pill g">Sin definir</span>');
+
+  let inner='';
+  if(puedeConfig){
+    inner+=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px">
+      <span style="font-size:13px;font-weight:700;color:var(--ink)">¿Hubo necesidad de actividad o pendiente en esta clase?</span>
+      <div class="act-toggle">
+        <button type="button" id="btnActReqNo" class="${(!showForm&&esNo)?'on-no':''}" data-id="${esc(c.id)}">No</button>
+        <button type="button" id="btnActReqSi" class="${(showForm||esSi)?'on-si':''}" data-id="${esc(c.id)}">Sí</button>
+      </div>
+    </div>`;
+  } else if(!esSi){
+    inner+=`<p style="font-size:13px;color:var(--mut);margin-top:6px">${esNo?'No se registró necesidad de actividad adicional para esta clase.':'Aún no se registra actividad para esta clase.'}</p>`;
+  }
+
+  if(showForm){
+    const prevToks=String((act&&act.involucrados)||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const prevSet=new Set(prevToks.map(s=>s.toLowerCase()));
+    const prevIds=new Set(prevToks);
+    const grupos=[
+      ['todos','Todos'],
+      ['residentes','Todos los Residentes'],
+      ['R1','R1'],['R2','R2'],['R3','R3'],
+      ['coordinacion','Coordinación (Titular y Adjuntos)'],
+      ['titular','Profesor Titular'],
+      ['adjuntos','Profesores Adjuntos'],
+      ['rotante','Rotantes']
+    ];
+    const ordenRoles=['titular','adjunto','R3','R2','R1','rotante'];
+    const activos=(D.usuarios||[]).filter(x=>x.estado==='activo').sort((a,b)=>{
+      const ia=ordenRoles.indexOf(a.rol),ib=ordenRoles.indexOf(b.rol);
+      if(ia!==ib) return (ia===-1?99:ia)-(ib===-1?99:ib);
+      return (a.nombre||'').localeCompare(b.nombre||'');
+    });
+    inner+=`<form id="formActClase" data-id="${esc(c.id)}" class="act-card-info">
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px">
+        <div class="fld"><label>Título de la actividad <span class="req-star">*</span></label>
+          <input id="actTitulo" value="${esc((act&&act.titulo)||'')}" placeholder="Ej. Revisión de indicador o resumen ejecutivo" required>
+        </div>
+        <div class="fld"><label>Fecha límite (opcional)</label>
+          <input id="actFechaLim" type="date" value="${esc((act&&act.fecha_limite)||'')}">
+        </div>
+      </div>
+      <div class="fld" style="margin-top:8px"><label>Descripción / indicaciones</label>
+        <textarea id="actDesc" rows="3" placeholder="Describe qué se debe realizar, entregable esperado o pendientes de la clase…">${esc((act&&act.descripcion)||'')}</textarea>
+      </div>
+      <div class="fld" style="margin-top:10px">
+        <label>¿Quiénes estarán involucrados? <span class="req-star">*</span> <small style="color:var(--mut);font-weight:500">(se generarán avisos automáticos)</small></label>
+        <div class="dest-grid" id="actDestGrupos">
+          ${grupos.map(g=>`<button type="button" class="dest-chip ${prevSet.has(g[0].toLowerCase())?'on':''}" data-act-grp="${esc(g[0])}">${esc(g[1])}</button>`).join('')}
+        </div>
+      </div>
+      <div class="fld" style="margin-top:8px">
+        <label>O selecciona personas específicas (${activos.length} activos)</label>
+        <input type="search" id="actFilterUsers" placeholder="Filtrar por nombre o rol…" style="padding:7px 11px;font-size:12.5px">
+        <div class="dest-users-box" id="actDestUsers">
+          ${activos.map(usr=>`<label class="dest-user-opt" data-act-user-search="${esc((usr.nombre+' '+usr.rol).toLowerCase())}"><input type="checkbox" name="actUserDest" value="${esc(usr.id)}" ${prevIds.has(usr.id)?'checked':''}><span>${esc(usr.nombre)} <small style="color:var(--mut)">(${esc(usr.rol)})</small></span></label>`).join('')}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <label class="av-chk"><input type="checkbox" id="actNotifChk" checked> Enviar aviso a los involucrados al guardar</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="submit" class="btn btn-nv btn-sm" id="btnSaveActCls">${IC.send} Guardar actividad</button>
+          <button type="button" class="btn btn-gh btn-sm" id="btnActCancelEdit">Cancelar</button>
+        </div>
+      </div>
+    </form>`;
+  } else if(esSi&&act){
+    inner+=`<div class="act-card-info">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:15px;font-weight:800;color:var(--title)">${esc(act.titulo||'Actividad de clase')}</div>
+          ${act.descripcion?`<p style="font-size:13px;color:var(--ink);margin-top:4px;white-space:pre-line">${esc(act.descripcion)}</p>`:''}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)">
+            <span><b>Involucrados:</b> ${esc(act.involucrados_label||act.involucrados||'—')}</span>
+            ${act.fecha_limite?`<span>· <b>Fecha límite:</b> ${fDate(act.fecha_limite)}</span>`:''}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${act.drive_folder_url?`<a class="btn btn-gh btn-sm" href="${esc(act.drive_folder_url)}" target="_blank" rel="noopener">📁 Carpeta Drive ↗</a>`:''}
+          ${puedeConfig?`<button type="button" class="btn btn-gh btn-sm" id="btnActEditToggle">${IC.edit} Editar</button>`:''}
+        </div>
+      </div>`;
+
+    if(puedeSubir){
+      inner+=`<form id="formActEntrega" data-id="${esc(c.id)}" class="act-upload-box">
+        <div style="font-size:13px;font-weight:800;color:var(--title);margin-bottom:8px">${IC.upload} Subir actividad a la carpeta de la clase</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="fld"><label>Archivo (PDF, PPTX, DOCX, XLSX, imagen…)</label><input type="file" id="actEntFile"></div>
+          <div class="fld"><label>O pegar enlace de Drive / Docs</label><input type="url" id="actEntUrl" placeholder="https://drive.google.com/…"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">
+          <div class="fld" style="flex:1;min-width:200px"><label>Comentario breve (opcional)</label><input id="actEntCom" placeholder="Ej. Entrega de actividad / avance acordado"></div>
+          <button type="submit" class="btn btn-gd btn-sm" id="btnSubirActEnt">${IC.upload} Subir actividad</button>
+        </div>
+      </form>`;
+    }
+
+    inner+=`<div style="margin-top:12px">
+      <div style="font-size:12.5px;font-weight:800;color:var(--title);margin-bottom:6px">Entregas subidas (${entregas.length})</div>
+      ${entregas.length?`<div style="display:flex;flex-direction:column;gap:6px">
+        ${entregas.map(ent=>`<div class="act-entrega-item">
+          <div style="flex:1;min-width:180px">
+            <b>${esc(ent.nombre_archivo||'Entrega')}</b>
+            <div style="font-size:11.5px;color:var(--mut)">Subida por <b>${esc(ent.nombre||ent.id_usuario)}</b> (${esc(ent.rol||'')}) · ${fDateTime(ent.fecha)}${ent.comentario?' · '+esc(ent.comentario):''}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <a class="btn btn-gh btn-sm" href="${esc(ent.url)}" target="_blank" rel="noopener">Abrir ↗</a>
+            ${(admin||ent.id_usuario===u.id)?`<button type="button" class="btn btn-bd btn-sm" data-del-act-ent="${esc(ent.id)}" data-cls-id="${esc(c.id)}" title="Eliminar entrega">✕</button>`:''}
+          </div>
+        </div>`).join('')}
+      </div>`:`<p style="font-size:12.5px;color:var(--mut)">Aún no hay entregas subidas en esta actividad.</p>`}
+    </div></div>`;
+  }
+
+  return`<div class="act-cls-box">
+    <div class="ct" style="margin-bottom:4px">
+      <span>${IC.note} Actividad de la clase</span>
+      ${statusPill}
+    </div>
+    ${inner}
   </div>`;
 }
 
@@ -9406,6 +9573,129 @@ function attachEv(){
     viewState.showPresUploader=true;
     renderApp();
   };
+
+  // Actividad de la clase (toggle Sí/No, configuración, avisos y entregas Drive)
+  const btnActNo=$('btnActReqNo');
+  if(btnActNo) btnActNo.onclick=()=>{
+    const cid=btnActNo.dataset.id;
+    const cObj=(D.clases||[]).find(x=>x.id===cid);
+    if(cObj&&cObj.actividad_requerida==='sí'&&!confirm('¿Marcar que esta clase ya no requiere actividad adicional? (Las entregas subidas se conservarán respaldadas)')) return;
+    viewState.actDraftSi=false;
+    viewState.actEditMode=false;
+    optimisticSync({
+      instantToast:'Sin actividad adicional registrada.',
+      busyText:'Guardando estado de actividad…',
+      applyLocal:d=>{
+        const cl=(d.clases||[]).find(x=>x.id===cid);
+        if(cl) cl.actividad_requerida='no';
+      },
+      runApi:()=>api('guardarActividadClase',{id_clase:cid,requerida:'no'})
+    });
+  };
+  const btnActSi=$('btnActReqSi');
+  if(btnActSi) btnActSi.onclick=()=>{
+    const cid=btnActSi.dataset.id;
+    const cObj=(D.clases||[]).find(x=>x.id===cid);
+    viewState.actDraftSi=true;
+    if(!cObj||cObj.actividad_requerida!=='sí') viewState.actEditMode=true;
+    renderApp();
+  };
+  const btnActEd=$('btnActEditToggle');
+  if(btnActEd) btnActEd.onclick=()=>{viewState.actEditMode=true;renderApp()};
+  const btnActCan=$('btnActCancelEdit');
+  if(btnActCan) btnActCan.onclick=()=>{viewState.actEditMode=false;viewState.actDraftSi=false;renderApp()};
+  vc.querySelectorAll('#actDestGrupos [data-act-grp]').forEach(ch=>{
+    ch.onclick=()=>{ch.classList.toggle('on')};
+  });
+  const actFlt=$('actFilterUsers');
+  if(actFlt) actFlt.oninput=()=>{
+    const q=actFlt.value.trim().toLowerCase();
+    vc.querySelectorAll('#actDestUsers [data-act-user-search]').forEach(el=>{
+      el.style.display=(!q||el.dataset.actUserSearch.includes(q))?'flex':'none';
+    });
+  };
+  const formAct=$('formActClase');
+  if(formAct) formAct.onsubmit=e=>{
+    e.preventDefault();
+    const cid=formAct.dataset.id;
+    const titulo=$('actTitulo').value.trim();
+    if(!titulo){toast('Ingresa el título de la actividad.',false);return}
+    const grps=Array.from(vc.querySelectorAll('#actDestGrupos .dest-chip.on')).map(el=>el.dataset.actGrp);
+    const usrs=Array.from(vc.querySelectorAll('#actDestUsers input[name="actUserDest"]:checked')).map(i=>i.value);
+    const invs=grps.concat(usrs);
+    if(!invs.length){toast('Selecciona al menos un grupo o persona involucrada.',false);return}
+    const payload={
+      id_clase:cid,
+      requerida:'sí',
+      titulo,
+      descripcion:$('actDesc').value.trim(),
+      fecha_limite:$('actFechaLim').value||'',
+      involucrados:invs.join(','),
+      notificar:$('actNotifChk')?$('actNotifChk').checked:true
+    };
+    viewState.actEditMode=false;
+    viewState.actDraftSi=false;
+    optimisticSync({
+      instantToast:'Actividad guardada y avisos enviados.',
+      busyText:'Guardando actividad y creando carpeta…',
+      applyLocal:d=>{
+        const cl=(d.clases||[]).find(x=>x.id===cid);
+        if(cl){
+          cl.actividad_requerida='sí';
+          const prevEnt=(cl.actividad&&Array.isArray(cl.actividad.entregas))?cl.actividad.entregas:[];
+          cl.actividad=Object.assign({},cl.actividad||{},{
+            activa:true,titulo:payload.titulo,descripcion:payload.descripcion,
+            fecha_limite:payload.fecha_limite,involucrados:payload.involucrados,
+            involucrados_label:payload.involucrados,entregas:prevEnt
+          });
+        }
+      },
+      runApi:()=>api('guardarActividadClase',payload)
+    });
+  };
+  const formActEnt=$('formActEntrega');
+  if(formActEnt) formActEnt.onsubmit=async e=>{
+    e.preventDefault();
+    const btn=$('btnSubirActEnt');
+    const cid=formActEnt.dataset.id;
+    const fileInp=$('actEntFile');
+    const file=fileInp&&fileInp.files&&fileInp.files[0];
+    const urlVal=$('actEntUrl')?$('actEntUrl').value.trim():'';
+    const comVal=$('actEntCom')?$('actEntCom').value.trim():'';
+    if(!file&&!urlVal){toast('Selecciona un archivo o pega un enlace válido.',false);return}
+    const origTxt=btn.innerHTML;
+    btn.disabled=true;
+    btn.textContent='Subiendo…';
+    try{
+      const payload={id_clase:cid,url:urlVal,comentario:comVal};
+      if(file){
+        const info=await leerArchivoBase64(file);
+        payload.archivo_base64=info.base64;
+        payload.archivo_nombre=info.nombre;
+        payload.archivo_mime=info.mime;
+      }
+      const r=await api('subirEntregaActividadClase',payload);
+      toast((r&&r.mensaje)||'Actividad subida.',true);
+      await loadDash(true);
+    }catch(err){toast(err.message||'Error al subir actividad',false)}
+    finally{btn.disabled=false;btn.innerHTML=origTxt}
+  };
+  vc.querySelectorAll('[data-del-act-ent]').forEach(b=>{
+    b.onclick=()=>{
+      if(!confirm('¿Eliminar esta entrega de la actividad?')) return;
+      const entId=b.dataset.delActEnt,cid=b.dataset.clsId;
+      optimisticSync({
+        busyText:'Eliminando entrega…',
+        applyLocal:d=>{
+          const cl=(d.clases||[]).find(x=>x.id===cid);
+          if(cl&&cl.actividad&&Array.isArray(cl.actividad.entregas)){
+            cl.actividad.entregas=cl.actividad.entregas.filter(x=>x.id!==entId);
+          }
+        },
+        runApi:()=>api('eliminarEntregaActividadClase',{id_clase:cid,id_entrega:entId})
+      });
+    };
+  });
   const btnSaveFb=$('btnSaveFb');
   if(btnSaveFb) btnSaveFb.onclick=async()=>{
     btnSaveFb.disabled=true;

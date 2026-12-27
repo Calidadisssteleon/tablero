@@ -23,6 +23,7 @@ const MAX_FALLOS_LOGIN = 5;
 const BLOQUEO_MIN = 15;
 const CARPETA_DRIVE_EXPEDIENTES = 'Expedientes Residencia Calidad ISSSTE';
 const CARPETA_DRIVE_ROTACIONES = 'Rotaciones y Proyectos Calidad ISSSTE';
+const CARPETA_DRIVE_ACTIVIDADES_CLASE = 'Actividades Clases Calidad ISSSTE';
 const DIRECTORIO_SHEET_ID = '10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc';
 // Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
 // Al pasar a producción, dejar vacío ('') y configurar los destinatarios definitivos.
@@ -142,6 +143,9 @@ function doPost(e) {
       guardarEvaluacionResidenteRotacion,
       actualizarGuardia,
       subirPresentacion,
+      guardarActividadClase,
+      subirEntregaActividadClase,
+      eliminarEntregaActividadClase,
       agregarDocumentoExpediente,
       editarDocumentoExpediente,
       revisarDocumentoExpediente,
@@ -1417,6 +1421,11 @@ function obtenerTablero(d) {
     if (c.evaluacion_json) {
       try { evaluacion = JSON.parse(String(c.evaluacion_json)); } catch (_) { evaluacion = null; }
     }
+    let actividad = null;
+    if (c.actividad_json) {
+      try { actividad = JSON.parse(String(c.actividad_json)); } catch (_) { actividad = null; }
+    }
+    const actividadRequerida = String(c.actividad_requerida || '').trim().toLowerCase();
     const calFinRaw = c.calificacion_final !== undefined && c.calificacion_final !== '' ? Number(c.calificacion_final) : null;
     const eq10Raw = c.equivalente_10 !== undefined && c.equivalente_10 !== '' ? Number(c.equivalente_10) : null;
     return {
@@ -1456,7 +1465,9 @@ function obtenerTablero(d) {
       evaluado_por: c.evaluado_por || '',
       nombre_evaluador: evalInfo ? evalInfo.nombre : (evaluacion && evaluacion.nombre_evaluador ? evaluacion.nombre_evaluador : ''),
       evaluado_en: c.evaluado_en || '',
-      evaluacion: evaluacion
+      evaluacion: evaluacion,
+      actividad_requerida: actividadRequerida === 'sí' || actividadRequerida === 'si' ? 'sí' : (actividadRequerida === 'no' ? 'no' : ''),
+      actividad: actividad
     };
   }).sort((a, b) => {
     const skA = a.fecha || (a.mes_proyectado ? a.mes_proyectado + '-99' : '9999-99-99');
@@ -5397,6 +5408,253 @@ function subirPresentacion(d) {
       nombre_archivo_pres: nombreArchivo,
       estatus: nuevoEstatus
     };
+  });
+}
+
+function obtenerOCrearCarpetaActividadClase(c) {
+  if (typeof DriveApp === 'undefined') return { id: '', url: '' };
+  try {
+    const raiz = obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ACTIVIDADES_CLASE);
+    const fISO = normalizarFechaISO(c.fecha);
+    const ciclo = String(c.ciclo || '').trim() || calcularCicloResidencia(fISO || fechaHoyISO());
+    const carpCiclo = obtenerOCrearCarpetaDrive(raiz, 'Ciclo ' + ciclo);
+    const temaClean = String(c.tema || 'Clase').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60).trim();
+    const gradoClean = String(c.grado || '').trim();
+    const nombreSub = (gradoClean ? gradoClean + ' - ' : '') + temaClean + ' (' + c.id_clase + ')';
+    const carpClase = obtenerOCrearCarpetaDrive(carpCiclo, nombreSub);
+    try {
+      carpClase.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (_) {}
+    return { id: carpClase.getId(), url: carpClase.getUrl(), folder: carpClase };
+  } catch (_) {
+    return { id: '', url: '' };
+  }
+}
+
+function guardarActividadClase(d) {
+  const u = sesion(d.token);
+  if (!d.id_clase) throw new Error('ID de clase requerido');
+  return conBloqueo(() => {
+    const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+    if (!c) throw new Error('Clase no encontrada');
+    const esAdmin = ADMIN_ROLES.includes(u.rol);
+    if (!esAdmin && c.id_expone !== u.id_usuario && c.id_revisor !== u.id_usuario) {
+      throw new Error('Solo el ponente, asesor o coordinación pueden configurar la actividad de la clase.');
+    }
+
+    let actPrev = null;
+    if (c.actividad_json) {
+      try { actPrev = JSON.parse(String(c.actividad_json)); } catch (_) { actPrev = null; }
+    }
+    const entregasPrev = (actPrev && Array.isArray(actPrev.entregas)) ? actPrev.entregas : [];
+
+    const reqRaw = d.requerida;
+    const esSi = reqRaw === true || ['sí', 'si', 'true', '1'].includes(String(reqRaw || '').trim().toLowerCase());
+    const ahoraTS = fechaHoraActualISO();
+
+    if (!esSi) {
+      const actOff = actPrev ? Object.assign({}, actPrev, { activa: false, actualizado_por: u.id_usuario, actualizado_en: ahoraTS }) : null;
+      actualizar('Clases', c._fila, {
+        actividad_requerida: 'no',
+        actividad_json: actOff ? JSON.stringify(actOff) : (c.actividad_json || '')
+      });
+      return {
+        mensaje: 'Se registró que esta clase no requiere actividad adicional.',
+        actividad_requerida: 'no',
+        actividad: actOff
+      };
+    }
+
+    const titulo = String(d.titulo || '').trim();
+    if (!titulo) throw new Error('El título de la actividad es obligatorio.');
+    const descripcion = String(d.descripcion || '').trim();
+    const fechaLimite = normalizarFechaISO(d.fecha_limite || '');
+    const tokensInv = parsearDestinatarios(d.involucrados);
+    if (!tokensInv.length) {
+      throw new Error('Selecciona al menos un grupo o persona involucrada para la actividad.');
+    }
+    const involucradosStr = tokensInv.join(',');
+    const mapaUsr = {};
+    filas('Usuarios').forEach(x => { mapaUsr[x.id_usuario] = { nombre: x.nombre, rol: x.rol }; });
+    const invLabel = formatearEtiquetaDestinatario(involucradosStr, mapaUsr);
+
+    let folderId = (actPrev && actPrev.drive_folder_id) || '';
+    let folderUrl = (actPrev && actPrev.drive_folder_url) || '';
+    if (!folderId || !folderUrl) {
+      const carp = obtenerOCrearCarpetaActividadClase(c);
+      if (carp.id) folderId = carp.id;
+      if (carp.url) folderUrl = carp.url;
+    }
+
+    const actObj = {
+      activa: true,
+      titulo: titulo,
+      descripcion: descripcion,
+      involucrados: involucradosStr,
+      involucrados_label: invLabel,
+      fecha_limite: fechaLimite,
+      drive_folder_id: folderId,
+      drive_folder_url: folderUrl,
+      entregas: entregasPrev,
+      actualizado_por: u.id_usuario,
+      nombre_actualiza: u.nombre,
+      actualizado_en: ahoraTS
+    };
+
+    actualizar('Clases', c._fila, {
+      actividad_requerida: 'sí',
+      actividad_json: JSON.stringify(actObj)
+    });
+
+    if (d.notificar !== false) {
+      const msgAviso = u.nombre + ' asignó una actividad en la clase "' + c.tema + '": ' + titulo +
+        (descripcion ? ' · ' + descripcion : '') +
+        (fechaLimite ? ' · Fecha límite: ' + fechaLimite : '') +
+        '. Involucrados: ' + invLabel + '. Ingresa al detalle de la clase para subir tu entrega.';
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'clases',
+        ref_id: c.id_clase,
+        destinatario: involucradosStr,
+        titulo: 'Actividad de clase: ' + titulo,
+        mensaje: msgAviso,
+        prioridad: d.prioridad === 'urgente' ? 'urgente' : 'normal',
+        id_autor: u.id_usuario
+      });
+    }
+
+    return {
+      mensaje: 'Actividad de la clase guardada y avisos enviados a los involucrados.',
+      actividad_requerida: 'sí',
+      actividad: actObj
+    };
+  });
+}
+
+function subirEntregaActividadClase(d) {
+  const u = sesion(d.token);
+  if (!d.id_clase) throw new Error('ID de clase requerido');
+  return conBloqueo(() => {
+    const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+    if (!c) throw new Error('Clase no encontrada');
+    const actReq = String(c.actividad_requerida || '').trim().toLowerCase();
+    let act = null;
+    if (c.actividad_json) {
+      try { act = JSON.parse(String(c.actividad_json)); } catch (_) { act = null; }
+    }
+    if ((actReq !== 'sí' && actReq !== 'si') || !act) {
+      throw new Error('Esta clase no tiene una actividad activa registrada.');
+    }
+
+    const esAdmin = ADMIN_ROLES.includes(u.rol);
+    const tokensInv = parsearDestinatarios(act.involucrados || '');
+    const esInvolucrado = destinatarioCoincideUsuario(tokensInv, u);
+    if (!esAdmin && c.id_expone !== u.id_usuario && c.id_revisor !== u.id_usuario && !esInvolucrado) {
+      throw new Error('Solo los involucrados, el ponente o coordinación pueden subir entregas a esta actividad.');
+    }
+
+    let urlFinal = String(d.url || '').trim();
+    let nombreArchivo = String(d.archivo_nombre || d.nombre_archivo || '').trim();
+    let driveFileId = '';
+
+    if (d.archivo_base64) {
+      if (typeof DriveApp === 'undefined') {
+        throw new Error('DriveApp no está disponible en este entorno.');
+      }
+      let carpFolder = null;
+      if (act.drive_folder_id) {
+        try { carpFolder = DriveApp.getFolderById(act.drive_folder_id); } catch (_) { carpFolder = null; }
+      }
+      if (!carpFolder) {
+        const carp = obtenerOCrearCarpetaActividadClase(c);
+        carpFolder = carp.folder || null;
+        if (carp.id) act.drive_folder_id = carp.id;
+        if (carp.url) act.drive_folder_url = carp.url;
+      }
+      const bytes = Utilities.base64Decode(String(d.archivo_base64));
+      const prefUsr = String(u.nombre || u.id_usuario).replace(/[\\/:*?"<>|]/g, '_').slice(0, 35);
+      const cleanName = String(nombreArchivo || 'actividad.pdf').replace(/[\\/:*?"<>|]/g, '_');
+      const finalFileName = '[' + prefUsr + '] ' + cleanName;
+      const blob = Utilities.newBlob(bytes, d.archivo_mime || 'application/octet-stream', finalFileName);
+      const archivo = carpFolder
+        ? carpFolder.createFile(blob)
+        : obtenerOCrearCarpetaDrive(null, CARPETA_DRIVE_ACTIVIDADES_CLASE).createFile(blob);
+      try {
+        archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (_) {}
+      driveFileId = archivo.getId();
+      urlFinal = archivo.getUrl();
+      nombreArchivo = cleanName;
+    }
+
+    if (!urlFinal) {
+      throw new Error('Adjunta un archivo o pega un enlace válido de Google Drive / Docs.');
+    }
+
+    const entrega = {
+      id: 'ACTENT-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100),
+      id_usuario: u.id_usuario,
+      nombre: u.nombre,
+      rol: u.rol,
+      nombre_archivo: nombreArchivo || 'Entrega de actividad',
+      url: urlFinal,
+      drive_file_id: driveFileId,
+      comentario: String(d.comentario || '').trim(),
+      fecha: fechaHoraActualISO()
+    };
+
+    if (!Array.isArray(act.entregas)) act.entregas = [];
+    act.entregas.push(entrega);
+    act.actualizado_en = entrega.fecha;
+
+    actualizar('Clases', c._fila, {
+      actividad_requerida: 'sí',
+      actividad_json: JSON.stringify(act)
+    });
+
+    const destNotif = ['coordinacion'];
+    if (c.id_expone && c.id_expone !== u.id_usuario) destNotif.push(c.id_expone);
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'clases',
+      ref_id: c.id_clase,
+      destinatario: destNotif,
+      titulo: 'Entrega subida: ' + (act.titulo || c.tema),
+      mensaje: u.nombre + ' subió "' + entrega.nombre_archivo + '" en la actividad "' + (act.titulo || '') + '" de la clase "' + c.tema + '"' + (entrega.comentario ? ' · ' + entrega.comentario : '.'),
+      prioridad: 'normal',
+      id_autor: u.id_usuario
+    });
+
+    return {
+      mensaje: 'Actividad subida a la carpeta correspondiente.',
+      entrega: entrega,
+      actividad: act
+    };
+  });
+}
+
+function eliminarEntregaActividadClase(d) {
+  const u = sesion(d.token);
+  if (!d.id_clase || !d.id_entrega) throw new Error('ID de clase y de entrega requeridos');
+  return conBloqueo(() => {
+    const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+    if (!c) throw new Error('Clase no encontrada');
+    let act = null;
+    if (c.actividad_json) {
+      try { act = JSON.parse(String(c.actividad_json)); } catch (_) { act = null; }
+    }
+    if (!act || !Array.isArray(act.entregas)) throw new Error('Entrega no encontrada');
+    const ent = act.entregas.find(e => e.id === d.id_entrega);
+    if (!ent) throw new Error('Entrega no encontrada');
+    if (!ADMIN_ROLES.includes(u.rol) && ent.id_usuario !== u.id_usuario) {
+      throw new Error('Solo quien subió la entrega o coordinación pueden eliminarla.');
+    }
+    act.entregas = act.entregas.filter(e => e.id !== d.id_entrega);
+    act.actualizado_en = fechaHoraActualISO();
+    actualizar('Clases', c._fila, {
+      actividad_json: JSON.stringify(act)
+    });
+    return { mensaje: 'Entrega eliminada.', actividad: act };
   });
 }
 
