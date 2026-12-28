@@ -2786,4 +2786,87 @@ if (!resObsNoCal.ok || sheetsData.Calificaciones.slice(1).some(r => String(r[0])
 }
 console.log('✓ 69. Actividades: bloqueo de Drive desactivado y seguimiento no calificable sin KACT-* verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (69/69) ---');
+// 70. Actividades — Desglose de acciones / checklist con responsables y avance en creación
+const resActEvt = dispatch('guardarActividadCoordinacion', {
+  token: adminToken,
+  nombre: 'Jornada de Seguridad del Paciente',
+  categoria: 'Comisión especial',
+  descripcion: 'Organización logística y técnica del evento institucional.',
+  fecha: '2026-11-15',
+  fecha_limite: '2026-12-29',
+  estatus: 'en curso',
+  es_calificable: 'no',
+  usa_drive: 'no',
+  grupos: [],
+  personas: [idAna],
+  acciones: [
+    { titulo: 'Encargado de lo digital y proyección', id_responsable: idAna, estatus: 'solicitada' },
+    { titulo: 'Acomodar asistentes y registro', id_responsable: idLuis, estatus: 'en curso' },
+    { titulo: 'Grabar ponencias y audio', id_responsable: idRotanteTest, estatus: 'solicitada' }
+  ]
+});
+if (!resActEvt.ok) throw new Error('Falló crear actividad con checklist de acciones: ' + resActEvt.error);
+const idActEvt = resActEvt.data.id_evento;
+const evtObj = resActEvt.data.actividad;
+if (!evtObj.acciones || evtObj.acciones.length !== 3 || evtObj.resumen.total_acciones !== 3 || evtObj.resumen.acciones_cumplidas !== 0) {
+  throw new Error('Debió guardar las 3 acciones del checklist con resumen inicial: ' + JSON.stringify(evtObj));
+}
+// Luis y Rotante deben haberse sumado automáticamente a involucrados al ser responsables de acción
+const invEvtIds = evtObj.involucrados.map(p => p.id_usuario);
+if (!invEvtIds.includes(idLuis) || !invEvtIds.includes(idRotanteTest)) {
+  throw new Error('Responsables de acciones deben quedar incluidos automáticamente en involucrados: ' + JSON.stringify(invEvtIds));
+}
+const pendLuisEvt = dispatch('obtenerTablero', { token: luisTokenAct }).data.pendientes.find(p => p.ref_id === idActEvt);
+if (!pendLuisEvt || !String(pendLuisEvt.detalle || '').includes('acción(es) asignada(s)')) {
+  throw new Error('Inicio debe mostrar las acciones asignadas pendientes al responsable: ' + JSON.stringify(pendLuisEvt));
+}
+console.log('✓ 70. Actividades: checklist de acciones con responsables, auto-inclusión y pendientes verificados');
+
+// 71. Actividades — guardarAccionActividadCoord: estatus por responsable, bloqueo a terceros, alta y baja por admin
+const accAna = evtObj.acciones.find(x => x.id_responsable === idAna);
+const accLuis = evtObj.acciones.find(x => x.id_responsable === idLuis);
+// Ana NO puede modificar la acción de Luis ni agregar/eliminar acciones
+if (dispatch('guardarAccionActividadCoord', { token: anaToken, id_evento: idActEvt, id_accion: accLuis.id, estatus: 'cumplida' }).ok) {
+  throw new Error('Un participante no debe poder modificar la acción de otro responsable');
+}
+if (dispatch('guardarAccionActividadCoord', { token: anaToken, id_evento: idActEvt, titulo: 'Acción no autorizada' }).ok) {
+  throw new Error('Un participante no debe poder crear acciones nuevas');
+}
+if (dispatch('guardarAccionActividadCoord', { token: anaToken, id_evento: idActEvt, id_accion: accAna.id, eliminar: true }).ok) {
+  throw new Error('Un participante no debe poder eliminar acciones');
+}
+// Ana sí puede actualizar su propia acción a "en curso" y luego "cumplida" (y notifica a coordinación)
+if (!dispatch('guardarAccionActividadCoord', { token: anaToken, id_evento: idActEvt, id_accion: accAna.id, estatus: 'en curso' }).ok) {
+  throw new Error('El responsable debe poder pasar su acción a "en curso"');
+}
+const resAccCumpl = dispatch('guardarAccionActividadCoord', { token: anaToken, id_evento: idActEvt, id_accion: accAna.id, estatus: 'cumplida' });
+if (!resAccCumpl.ok || resAccCumpl.data.accion.estatus !== 'cumplida') {
+  throw new Error('El responsable debe poder marcar su acción como "cumplida": ' + JSON.stringify(resAccCumpl));
+}
+const tabAdminEvt = dispatch('obtenerTablero', { token: adminToken }).data;
+if (!tabAdminEvt.avisos.some(a => a.modulo === 'actividades' && a.ref_id === idActEvt && String(a.titulo || '').includes('Acción cumplida'))) {
+  throw new Error('Debe avisar a coordinación cuando un responsable marca una acción como cumplida');
+}
+// Admin agrega una 4ta acción inline y luego la elimina
+const resAddAcc = dispatch('guardarAccionActividadCoord', {
+  token: adminToken,
+  id_evento: idActEvt,
+  titulo: 'Tomar fotografía oficial',
+  id_responsable: idAdminTest,
+  estatus: 'solicitada'
+});
+if (!resAddAcc.ok || !resAddAcc.data.accion || !resAddAcc.data.accion.id) {
+  throw new Error('Admin debe poder agregar acciones inline: ' + JSON.stringify(resAddAcc));
+}
+const resDelAcc = dispatch('guardarAccionActividadCoord', {
+  token: adminToken,
+  id_evento: idActEvt,
+  id_accion: resAddAcc.data.accion.id,
+  eliminar: true
+});
+if (!resDelAcc.ok || resDelAcc.data.acciones.length !== 3) {
+  throw new Error('Admin debe poder eliminar acciones del desglose: ' + JSON.stringify(resDelAcc));
+}
+console.log('✓ 71. Actividades: checklist interactivo (solicitada/en curso/cumplida), permisos por responsable y alta/baja inline verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (71/71) ---');

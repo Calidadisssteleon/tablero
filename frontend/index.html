@@ -1219,10 +1219,27 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 .actc-kpi.gd{border-left-color:var(--gold)}
 .actc-list{display:grid;gap:12px}
 .actc-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;transition:.16s}
-.actc-card:hover{box-shadow:var(--sh)}
+.actc-card.clk{cursor:pointer}
+.actc-card.clk:hover{box-shadow:var(--sh);border-color:var(--navy)}
 .actc-card.vencida{border-left:4px solid var(--bad)}
 .actc-card.porvencer{border-left:4px solid var(--warn)}
 .actc-card.done{opacity:.88;border-left:4px solid var(--ok)}
+.actc-prog{height:6px;border-radius:999px;background:var(--chip);border:1px solid var(--line);overflow:hidden}
+.actc-prog>i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .25s}
+.actc-chk-wrap{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.actc-chk-list{display:flex;flex-direction:column;gap:7px}
+.actc-chk-row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.actc-chk-row.mine{border-left:3.5px solid var(--navy)}
+.actc-chk-row.done{border-left:3.5px solid var(--ok);opacity:.9}
+.actc-chk-title{font-size:13px;font-weight:700;color:var(--title);line-height:1.3}
+.actc-chk-row.done .actc-chk-title{text-decoration:line-through;color:var(--mut)}
+.actc-chk-st-grp{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--chip)}
+.actc-chk-st-grp button{border:0;background:transparent;color:var(--mut);padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.actc-chk-st-grp button.on-sol{background:var(--warn);color:#fff}
+.actc-chk-st-grp button.on-cur{background:var(--navy);color:#fff}
+.actc-chk-st-grp button.on-cum{background:var(--ok);color:#fff}
+.actc-chk-add{display:grid;grid-template-columns:1fr minmax(170px,220px) 130px auto;gap:8px;align-items:center}
+.actc-chk-add input,.actc-chk-add select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:12.5px}
 .actc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .actc-title{font-size:15.5px;font-weight:800;color:var(--title);line-height:1.25}
 .actc-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut)}
@@ -1252,7 +1269,7 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 .actc-done-box{background:var(--chip);border:1px solid var(--ok);border-left:4px solid var(--ok);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .actc-eval-box{background:var(--chip);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 @media(max-width:780px){
-  .actc-grid2,.actc-grid3{grid-template-columns:1fr}
+  .actc-grid2,.actc-grid3,.actc-chk-add{grid-template-columns:1fr}
   .actc-bar{flex-direction:column;align-items:stretch}
   .actc-filters select,.actc-filters input{flex:1;min-width:120px;max-width:none}
 }
@@ -10308,7 +10325,8 @@ function vActividadesAdmin(){
     const r=a.resumen||{};
     const cls=a.estatus==='realizado'?'done':(a.vencida?'vencida':(a.por_vencer?'porvencer':''));
     const fLimTxt=a.fecha_limite?(a.vencida?`Vencida el ${fShort(a.fecha_limite)}`:(a.dias_restantes===0?'Vence hoy':`Límite: ${fShort(a.fecha_limite)}`)):`Sin fecha límite`;
-    return`<article class="actc-card ${cls}">
+    const totAcc=r.total_acciones||0,cumplAcc=r.acciones_cumplidas||0,pctAcc=r.avance_acciones_pct||0;
+    return`<article class="actc-card clk ${cls}" data-act-card="${esc(a.id_evento)}" title="Clic para abrir el desglose de la actividad">
       <div class="actc-head">
         <div style="min-width:220px;flex:1">
           <div class="actc-title">${esc(a.nombre)}</div>
@@ -10318,14 +10336,17 @@ function vActividadesAdmin(){
             <span class="pill">${esc(a.ciclo)} · ${esc(actTrimLabel(a.trimestre))}</span>
             ${a.es_calificable==='sí'?`<span class="pill gd">Calificable (Rubro 3)</span>`:`<span class="pill">No calificable</span>`}
             ${a.usa_drive==='sí'?`<span class="pill ok">Drive</span>`:''}
+            ${totAcc?`<span class="pill ${cumplAcc===totAcc?'ok':'b'}">☑ ${cumplAcc}/${totAcc} acciones</span>`:''}
             ${a.vencida?`<span class="pill c">${esc(fLimTxt)}</span>`:(a.por_vencer?`<span class="pill g">${esc(fLimTxt)}</span>`:`<span>${esc(fLimTxt)}</span>`)}
           </div>
         </div>
       </div>
       ${a.descripcion?`<div class="actc-desc">${esc(a.descripcion.length>220?a.descripcion.slice(0,220)+'…':a.descripcion)}</div>`:''}
+      ${totAcc?`<div class="actc-prog" title="Avance del checklist: ${pctAcc}%"><i style="width:${pctAcc}%"></i></div>`:''}
       <div class="actc-foot">
         <div class="actc-stats">
           <span><b>${r.total_involucrados||0}</b> involucrados</span>
+          ${totAcc?`<span>· <b>${cumplAcc}/${totAcc}</b> cumplidas</span>`:''}
           ${a.usa_drive==='sí'?`<span>· <b>${r.entregadas||0}</b> entrega(s)</span>`:''}
           ${r.por_revisar?`<span class="pill g">${r.por_revisar} por revisar</span>`:''}
           ${a.es_calificable==='sí'?`<span>· <b>${r.calificadas||0}/${r.total_involucrados||0}</b> calificadas</span>`:''}
@@ -10333,7 +10354,7 @@ function vActividadesAdmin(){
         </div>
         <div class="actc-actions">
           ${a.carpeta_drive_url?`<a class="btn btn-gh btn-sm" href="${esc(a.carpeta_drive_url)}" target="_blank" rel="noopener">📁 Drive ↗</a>`:''}
-          <button type="button" class="btn btn-nv btn-sm" data-act-open="${esc(a.id_evento)}">Revisar / Calificar</button>
+          <button type="button" class="btn btn-nv btn-sm" data-act-open="${esc(a.id_evento)}">Abrir desglose</button>
           <button type="button" class="btn btn-gh btn-sm" data-act-edit="${esc(a.id_evento)}">Editar</button>
           <button type="button" class="btn btn-gh btn-sm" data-act-toggle-done="${esc(a.id_evento)}" data-next-est="${a.estatus==='realizado'?'en curso':'realizado'}">${a.estatus==='realizado'?'Reabrir':'Concluir'}</button>
           <button type="button" class="btn btn-bd btn-sm" data-act-del="${esc(a.id_evento)}" data-act-name="${esc(a.nombre)}" title="Eliminar actividad">✕</button>
@@ -10363,7 +10384,7 @@ function vActividadesResidente(){
     if(estMine==='calificadas'&&!(mp.calificacion!==null||mp.estatus==='calificada')) return false;
     if(estMine==='vencidas'&&!(a.vencida&&mp.estatus==='pendiente')) return false;
     if(q){
-      const hay=[a.nombre,a.categoria,a.descripcion,mp.observaciones||''].join(' ').toLowerCase();
+      const hay=[a.nombre,a.categoria,a.descripcion,mp.observaciones||'',(a.acciones||[]).map(x=>x.titulo).join(' ')].join(' ').toLowerCase();
       if(!hay.includes(q)) return false;
     }
     return true;
@@ -10400,9 +10421,13 @@ function vActividadesResidente(){
 
   h+=`<div class="actc-list">${filtradas.map(a=>{
     const mp=a.mi_participacion||{};
+    const r=a.resumen||{};
+    const misAcc=(a.acciones||[]).filter(x=>x.es_mia);
+    const misAccCumpl=misAcc.filter(x=>x.estatus==='cumplida').length;
+    const totAcc=r.total_acciones||0,cumplAcc=r.acciones_cumplidas||0,pctAcc=r.avance_acciones_pct||0;
     const cls=mp.estatus==='calificada'?'done':(a.vencida&&mp.estatus==='pendiente'?'vencida':(a.por_vencer&&mp.estatus==='pendiente'?'porvencer':''));
     const fLimTxt=a.fecha_limite?(a.vencida&&mp.estatus==='pendiente'?`Vencida el ${fShort(a.fecha_limite)}`:`Fecha límite: ${fShort(a.fecha_limite)}`):`Sin fecha límite`;
-    return`<article class="actc-card ${cls}">
+    return`<article class="actc-card clk ${cls}" data-act-card="${esc(a.id_evento)}" title="Clic para abrir el desglose de la actividad">
       <div class="actc-head">
         <div style="flex:1;min-width:210px">
           <div class="actc-title">${esc(a.nombre)}</div>
@@ -10411,6 +10436,7 @@ function vActividadesResidente(){
             ${actPartPill(mp.estatus)}
             <span class="pill">${esc(a.ciclo)} · ${esc(actTrimLabel(a.trimestre))}</span>
             ${a.usa_drive==='sí'?`<span class="pill ok">Evidencia Drive</span>`:''}
+            ${misAcc.length?`<span class="pill ${misAccCumpl===misAcc.length?'ok':'g'}">☑ Mis acciones: ${misAccCumpl}/${misAcc.length}</span>`:(totAcc?`<span class="pill">☑ ${cumplAcc}/${totAcc} acciones</span>`:'')}
             ${a.vencida&&mp.estatus==='pendiente'?`<span class="pill c">${esc(fLimTxt)}</span>`:`<span>${esc(fLimTxt)}</span>`}
           </div>
         </div>
@@ -10420,14 +10446,15 @@ function vActividadesResidente(){
         </div>`:''}
       </div>
       ${a.descripcion?`<div class="actc-desc">${esc(a.descripcion.length>220?a.descripcion.slice(0,220)+'…':a.descripcion)}</div>`:''}
+      ${totAcc?`<div class="actc-prog" title="Avance del checklist: ${pctAcc}%"><i style="width:${pctAcc}%"></i></div>`:''}
       ${mp.observaciones?`<div style="font-size:12.5px;background:var(--chip);border-left:3px solid var(--gold);padding:7px 10px;border-radius:8px"><b>Coordinación:</b> ${esc(mp.observaciones)}</div>`:''}
       <div class="actc-foot">
         <div class="actc-stats">
-          ${mp.archivo_url?`<span style="color:var(--ok);font-weight:700">✓ Archivo subido</span>`:(a.usa_drive==='sí'?`<span>Sin evidencia subida aún</span>`:`<span>Sin carga de archivo requerida</span>`)}
+          ${mp.archivo_url?`<span style="color:var(--ok);font-weight:700">✓ Archivo subido</span>`:(a.usa_drive==='sí'?`<span>Sin evidencia subida aún</span>`:`<span>${totAcc?'Seguimiento por checklist de acciones':'Sin carga de archivo requerida'}</span>`)}
         </div>
         <div class="actc-actions">
           ${mp.archivo_url?`<a class="btn btn-gh btn-sm" href="${esc(mp.archivo_url)}" target="_blank" rel="noopener">Abrir entrega ↗</a>`:''}
-          <button type="button" class="btn btn-nv btn-sm" data-act-open="${esc(a.id_evento)}">${a.usa_drive==='sí'&&!mp.archivo_url?'Abrir / Entregar':'Ver detalle'}</button>
+          <button type="button" class="btn btn-nv btn-sm" data-act-open="${esc(a.id_evento)}">${a.usa_drive==='sí'&&!mp.archivo_url?'Abrir / Entregar':'Abrir desglose'}</button>
         </div>
       </div>
     </article>`;
@@ -10512,6 +10539,13 @@ function openActividadCoordFormMd(actObj,opts={}){
         </div>
         <small style="color:var(--mut)">Los usuarios con estado baja, rechazado o pendiente quedan excluidos automáticamente.</small>
       </div>
+      <div style="display:flex;flex-direction:column;gap:8px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:11px 12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div><b style="font-size:13px;color:var(--title)">Desglose de acciones / checklist (opcional)</b><div style="font-size:11.5px;color:var(--mut)">Ej. encargado digital, acomodar asistentes, grabar, logística… Cada responsable se suma a involucrados.</div></div>
+          <button type="button" class="btn btn-gh btn-sm" id="btnAfAddAcc">+ Agregar acción</button>
+        </div>
+        <div id="afAccList" style="display:flex;flex-direction:column;gap:7px"></div>
+      </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
         <input type="checkbox" id="afNotif" ${!isEdit?'checked':''} style="accent-color:var(--navy);width:16px;height:16px">
         <span>${isEdit?'Reenviar aviso en Avisos a todos los involucrados (los nuevos siempre se notifican)':'Enviar aviso automático en Avisos a todos los involucrados'}</span>
@@ -10546,6 +10580,27 @@ function openActividadCoordFormMd(actObj,opts={}){
   if($('afFecha')) $('afFecha').onchange=syncCicloTrim;
   if($('afFechaLim')) $('afFechaLim').onchange=syncCicloTrim;
 
+  const accListEl=$('afAccList');
+  const optsRespHtml='<option value="">Sin asignar</option>'+usuariosActivos.map(u=>`<option value="${esc(u.id)}">${esc(u.rol)} · ${esc(u.nombre)}</option>`).join('');
+  const addAccRow=(acc={})=>{
+    if(!accListEl) return;
+    const row=document.createElement('div');
+    row.className='actc-chk-add';
+    row.dataset.accId=acc.id||'';
+    row.innerHTML=`<input type="text" class="af-acc-tit" value="${esc(acc.titulo||'')}" placeholder="Acción (ej. Encargado de grabación)">
+      <select class="af-acc-resp">${optsRespHtml}</select>
+      <select class="af-acc-est">
+        <option value="solicitada">Solicitada</option>
+        <option value="en curso">En curso</option>
+        <option value="cumplida">Cumplida</option>
+      </select>
+      <button type="button" class="btn btn-bd btn-sm af-acc-del" title="Quitar acción">✕</button>`;
+    if(acc.id_responsable) row.querySelector('.af-acc-resp').value=acc.id_responsable;
+    if(acc.estatus) row.querySelector('.af-acc-est').value=acc.estatus;
+    row.querySelector('.af-acc-del').onclick=()=>{row.remove();updCount()};
+    row.querySelector('.af-acc-resp').onchange=updCount;
+    accListEl.appendChild(row);
+  };
   const updCount=()=>{
     const grps=Array.from(document.querySelectorAll('#afGruposChips .actc-chip.on')).map(x=>x.dataset.grp);
     const checked=new Set(Array.from(document.querySelectorAll('#afPeopleList input:checked')).map(x=>x.value));
@@ -10553,8 +10608,14 @@ function openActividadCoordFormMd(actObj,opts={}){
       const inGrp=grps.some(g=>g==='todos'||(g==='coordinacion'&&['titular','adjunto'].includes(u.rol))||(g==='residentes'&&['R1','R2','R3'].includes(u.rol))||g===u.rol);
       if(inGrp) checked.add(u.id);
     });
+    document.querySelectorAll('#afAccList .af-acc-resp').forEach(sel=>{if(sel.value) checked.add(sel.value)});
     if($('afInvCount')) $('afInvCount').textContent=`${checked.size} involucrado(s)`;
   };
+  if(isEdit&&Array.isArray(actObj.acciones)&&actObj.acciones.length){
+    actObj.acciones.forEach(addAccRow);
+  }
+  const btnAddAcc=$('btnAfAddAcc');
+  if(btnAddAcc) btnAddAcc.onclick=()=>{addAccRow({estatus:'solicitada'})};
   document.querySelectorAll('#afGruposChips .actc-chip').forEach(chip=>{
     chip.onclick=()=>{chip.classList.toggle('on');updCount()};
   });
@@ -10565,7 +10626,14 @@ function openActividadCoordFormMd(actObj,opts={}){
     e.preventDefault();
     const grps=Array.from(document.querySelectorAll('#afGruposChips .actc-chip.on')).map(x=>x.dataset.grp);
     const pers=Array.from(document.querySelectorAll('#afPeopleList input:checked')).map(x=>x.value);
-    if(!grps.length&&!pers.length){toast('Selecciona al menos un grupo o persona vigente.',false);return}
+    const accs=Array.from(document.querySelectorAll('#afAccList > div')).map(row=>({
+      id:row.dataset.accId||'',
+      titulo:(row.querySelector('.af-acc-tit').value||'').trim(),
+      id_responsable:row.querySelector('.af-acc-resp').value||'',
+      estatus:row.querySelector('.af-acc-est').value||'solicitada'
+    })).filter(x=>x.titulo);
+    const tieneRespAcc=accs.some(x=>x.id_responsable);
+    if(!grps.length&&!pers.length&&!tieneRespAcc){toast('Selecciona al menos un grupo, persona vigente o responsable de acción.',false);return}
     const payload={
       id_evento:isEdit?actObj.id_evento:'',
       nombre:$('afTitulo').value.trim(),
@@ -10580,6 +10648,7 @@ function openActividadCoordFormMd(actObj,opts={}){
       usa_drive:$('afDriveVal').value,
       grupos:grps,
       personas:pers,
+      acciones:accs,
       notificar:$('afNotif').checked
     };
     const btn=$('btnSaveActCoord');if(btn) btn.disabled=true;
@@ -10622,6 +10691,65 @@ function openActividadCoordMd(idEvento,opts={}){
 
   if(a.descripcion){
     html+=`<div class="card" style="padding:11px 13px;margin-bottom:12px;background:var(--chip)"><div style="font-size:11.5px;font-weight:700;color:var(--mut);margin-bottom:3px">Instrucciones / descripción</div><div class="actc-desc">${esc(a.descripcion)}</div></div>`;
+  }
+
+  // Desglose de acciones / Checklist con responsable (solicitada | en curso | cumplida)
+  const acciones=Array.isArray(a.acciones)?a.acciones:[];
+  const totAcc=acciones.length;
+  const cumplAcc=acciones.filter(x=>x.estatus==='cumplida').length;
+  const pctAcc=totAcc?Math.round((cumplAcc/totAcc)*100):0;
+  const usuariosActivosMd=(D.usuarios||[]).filter(u=>String(u.estado||'').toLowerCase()==='activo');
+  const ordenRolMd={titular:0,adjunto:1,R3:2,R2:3,R1:4,rotante:5};
+  usuariosActivosMd.sort((x,y)=>((ordenRolMd[x.rol]??9)-(ordenRolMd[y.rol]??9))||String(x.nombre||'').localeCompare(String(y.nombre||'')));
+  const optsRespMd='<option value="">Sin asignar</option>'+usuariosActivosMd.map(u=>`<option value="${esc(u.id)}">${esc(u.rol)} · ${esc(u.nombre)}</option>`).join('');
+
+  if(admin||totAcc>0){
+    html+=`<div class="actc-chk-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <b style="font-size:13.5px;color:var(--title)">☑ Desglose de acciones / Checklist</b>
+          <div style="font-size:11.5px;color:var(--mut)">${totAcc?`${cumplAcc} de ${totAcc} cumplida(s) (${pctAcc}%)`:'Agrega tareas específicas y asigna un responsable a cada una.'}</div>
+        </div>
+        ${totAcc?`<span class="pill ${cumplAcc===totAcc?'ok':'b'}">${pctAcc}% completado</span>`:''}
+      </div>
+      ${totAcc?`<div class="actc-prog"><i style="width:${pctAcc}%"></i></div>`:''}
+      ${totAcc?`<div class="actc-chk-list">
+        ${acciones.map(acc=>{
+          const puedeEditarEst=admin||acc.es_mia;
+          const isDone=acc.estatus==='cumplida';
+          const estLbl=acc.estatus==='cumplida'?'Cumplida':(acc.estatus==='en curso'?'En curso':'Solicitada');
+          const estCls=acc.estatus==='cumplida'?'ok':(acc.estatus==='en curso'?'b':'g');
+          return`<div class="actc-chk-row ${isDone?'done':''} ${acc.es_mia?'mine':''}" data-acc-row="${esc(acc.id)}">
+            <div style="flex:1;min-width:180px">
+              <div class="actc-chk-title">${isDone?'✓ ':acc.estatus==='en curso'?'◐ ':'○ '}${esc(acc.titulo)}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px;font-size:11.5px;color:var(--mut)">
+                ${admin?`<label style="display:inline-flex;align-items:center;gap:4px"><span>Resp.:</span><select class="acc-resp-sel" data-acc-resp="${esc(acc.id)}" style="width:auto;padding:2px 6px;font-size:11.5px;border-radius:7px;background:var(--chip);color:var(--ink);border:1px solid var(--line)">${usuariosActivosMd.map(u=>`<option value="${esc(u.id)}" ${u.id===acc.id_responsable?'selected':''}>${esc(u.rol)} · ${esc(u.nombre)}</option>`).join('')}<option value="" ${!acc.id_responsable?'selected':''}>Sin asignar</option></select></label>`
+                :`<span>Responsable: <b>${esc(acc.nombre_responsable||'Sin asignar')}</b>${acc.rol_responsable?` (${esc(acc.rol_responsable)})`:''}</span>`}
+                ${acc.es_mia?`<span class="pill b" style="font-size:10px">Tu acción</span>`:''}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              ${puedeEditarEst?`<div class="actc-chk-st-grp" role="group" aria-label="Estatus de acción">
+                <button type="button" class="${acc.estatus==='solicitada'?'on-sol':''}" data-acc-st="${esc(acc.id)}" data-st="solicitada">Solicitada</button>
+                <button type="button" class="${acc.estatus==='en curso'?'on-cur':''}" data-acc-st="${esc(acc.id)}" data-st="en curso">En curso</button>
+                <button type="button" class="${acc.estatus==='cumplida'?'on-cum':''}" data-acc-st="${esc(acc.id)}" data-st="cumplida">Cumplida</button>
+              </div>`:`<span class="pill ${estCls}">${esc(estLbl)}</span>`}
+              ${admin?`<button type="button" class="btn btn-bd btn-sm" style="padding:3px 7px;font-size:11px" data-acc-del="${esc(acc.id)}" title="Eliminar acción">✕</button>`:''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`:''}
+      ${admin?`<form id="formAddAccInline" class="actc-chk-add" style="margin-top:2px">
+        <input id="aiAccTit" type="text" placeholder="Nueva acción (ej. Encargado digital, acomodar gente, grabar…)" required>
+        <select id="aiAccResp" aria-label="Responsable">${optsRespMd}</select>
+        <select id="aiAccEst" aria-label="Estatus inicial">
+          <option value="solicitada" selected>Solicitada</option>
+          <option value="en curso">En curso</option>
+          <option value="cumplida">Cumplida</option>
+        </select>
+        <button type="submit" class="btn btn-nv btn-sm" id="btnAddAccInline">+ Agregar</button>
+      </form>`:''}
+    </div>`;
   }
 
   // Bloque de entrega propia (para residentes/rotantes o admin participante cuando Drive está activo)
@@ -10711,6 +10839,118 @@ function openActividadCoordMd(idEvento,opts={}){
 
   const btnEdit=$('btnActMdEdit');
   if(btnEdit) btnEdit.onclick=()=>openActividadCoordFormMd(a);
+
+  // Handlers de checklist de acciones (Solicitada / En curso / Cumplida + responsable + agregar/eliminar)
+  const _recalcAccLocal=item=>{
+    if(!item) return;
+    const list=item.acciones||[];
+    const tot=list.length;
+    const cumpl=list.filter(x=>x.estatus==='cumplida').length;
+    item.resumen=Object.assign({},item.resumen||{},{
+      total_acciones:tot,
+      acciones_solicitadas:list.filter(x=>x.estatus==='solicitada').length,
+      acciones_en_curso:list.filter(x=>x.estatus==='en curso').length,
+      acciones_cumplidas:cumpl,
+      avance_acciones_pct:tot?Math.round((cumpl/tot)*100):0
+    });
+  };
+  document.querySelectorAll('[data-acc-st]').forEach(btn=>{
+    btn.onclick=()=>{
+      const accId=btn.dataset.accSt;
+      const nextSt=btn.dataset.st;
+      optimisticSync({
+        busyText:'Actualizando acción…',
+        okText:'✓ Estatus actualizado',
+        applyLocal:d=>{
+          const item=(d.actividades_coordinacion||[]).find(x=>x.id_evento===idEvento);
+          const acc=item&&(item.acciones||[]).find(x=>x.id===accId);
+          if(acc){acc.estatus=nextSt;_recalcAccLocal(item)}
+        },
+        reopenModal:()=>openActividadCoordMd(idEvento,{_fromPopstate:true}),
+        runApi:()=>api('guardarAccionActividadCoord',{id_evento:idEvento,id_accion:accId,estatus:nextSt}),
+        afterSync:()=>{if($('md').classList.contains('on')) openActividadCoordMd(idEvento,{_fromPopstate:true})}
+      });
+    };
+  });
+  document.querySelectorAll('[data-acc-resp]').forEach(sel=>{
+    sel.onchange=()=>{
+      const accId=sel.dataset.accResp;
+      const nextResp=sel.value||'';
+      const uObj=(D.usuarios||[]).find(u=>u.id===nextResp);
+      optimisticSync({
+        busyText:'Actualizando responsable…',
+        okText:'✓ Responsable actualizado',
+        applyLocal:d=>{
+          const item=(d.actividades_coordinacion||[]).find(x=>x.id_evento===idEvento);
+          const acc=item&&(item.acciones||[]).find(x=>x.id===accId);
+          if(acc){
+            acc.id_responsable=nextResp;
+            acc.nombre_responsable=uObj?uObj.nombre:'Sin asignar';
+            acc.rol_responsable=uObj?uObj.rol:'';
+            acc.es_mia=Boolean(D&&D.usuario&&nextResp===D.usuario.id);
+          }
+        },
+        reopenModal:()=>openActividadCoordMd(idEvento,{_fromPopstate:true}),
+        runApi:()=>api('guardarAccionActividadCoord',{id_evento:idEvento,id_accion:accId,id_responsable:nextResp}),
+        afterSync:()=>{if($('md').classList.contains('on')) openActividadCoordMd(idEvento,{_fromPopstate:true})}
+      });
+    };
+  });
+  document.querySelectorAll('[data-acc-del]').forEach(btn=>{
+    btn.onclick=()=>{
+      const accId=btn.dataset.accDel;
+      if(!confirm('¿Eliminar esta acción del desglose?')) return;
+      optimisticSync({
+        busyText:'Eliminando acción…',
+        okText:'✓ Acción eliminada',
+        applyLocal:d=>{
+          const item=(d.actividades_coordinacion||[]).find(x=>x.id_evento===idEvento);
+          if(item){
+            item.acciones=(item.acciones||[]).filter(x=>x.id!==accId);
+            _recalcAccLocal(item);
+          }
+        },
+        reopenModal:()=>openActividadCoordMd(idEvento,{_fromPopstate:true}),
+        runApi:()=>api('guardarAccionActividadCoord',{id_evento:idEvento,id_accion:accId,eliminar:true}),
+        afterSync:()=>{if($('md').classList.contains('on')) openActividadCoordMd(idEvento,{_fromPopstate:true})}
+      });
+    };
+  });
+  const fAddAcc=$('formAddAccInline');
+  if(fAddAcc){
+    fAddAcc.onsubmit=e=>{
+      e.preventDefault();
+      const tit=($('aiAccTit')&&$('aiAccTit').value||'').trim();
+      if(!tit) return;
+      const respId=($('aiAccResp')&&$('aiAccResp').value)||'';
+      const estIni=($('aiAccEst')&&$('aiAccEst').value)||'solicitada';
+      const uObj=(D.usuarios||[]).find(u=>u.id===respId);
+      const tmpId='ACC-TMP-'+Date.now();
+      optimisticSync({
+        busyText:'Agregando acción…',
+        okText:'✓ Acción agregada',
+        applyLocal:d=>{
+          const item=(d.actividades_coordinacion||[]).find(x=>x.id_evento===idEvento);
+          if(item){
+            if(!Array.isArray(item.acciones)) item.acciones=[];
+            item.acciones.push({
+              id:tmpId,
+              titulo:tit,
+              id_responsable:respId,
+              nombre_responsable:uObj?uObj.nombre:'Sin asignar',
+              rol_responsable:uObj?uObj.rol:'',
+              estatus:estIni,
+              es_mia:Boolean(D&&D.usuario&&respId===D.usuario.id)
+            });
+            _recalcAccLocal(item);
+          }
+        },
+        reopenModal:()=>openActividadCoordMd(idEvento,{_fromPopstate:true}),
+        runApi:()=>api('guardarAccionActividadCoord',{id_evento:idEvento,titulo:tit,id_responsable:respId,estatus:estIni}),
+        afterSync:()=>{if($('md').classList.contains('on')) openActividadCoordMd(idEvento,{_fromPopstate:true})}
+      });
+    };
+  }
 
   const fUp=$('formActUploadEv');
   if(fUp){
@@ -10852,6 +11092,12 @@ function attachActividadesEvents(vc){
 
   vc.querySelectorAll('[data-act-kpi]').forEach(el=>{
     el.onclick=()=>{pushStep(()=>{actEst=el.dataset.actKpi})};
+  });
+  vc.querySelectorAll('[data-act-card]').forEach(el=>{
+    el.onclick=e=>{
+      if(e.target.closest('a,button,input,select')) return;
+      openActividadCoordMd(el.dataset.actCard);
+    };
   });
   vc.querySelectorAll('[data-act-open]').forEach(el=>{
     el.onclick=()=>openActividadCoordMd(el.dataset.actOpen);

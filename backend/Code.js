@@ -173,6 +173,7 @@ function doPost(e) {
       subirEvidenciaActividadCoord,
       eliminarEvidenciaActividadCoord,
       calificarParticipanteActividadCoord,
+      guardarAccionActividadCoord,
       registrarTokenPush,
       eliminarTokenPush,
       probarPush
@@ -1823,12 +1824,17 @@ function obtenerTablero(d) {
   // 5c. Actividades de la Coordinación (todos los usuarios vigentes)
   const actividadesCoord = obtenerActividadesCoordTablero_(u, mapaUsuarios, hoyISO);
   actividadesCoord.forEach(a => {
-    if (a.estatus !== 'realizado' && a.mi_participacion && a.mi_participacion.estatus === 'pendiente') {
+    if (a.estatus === 'realizado') return;
+    const misAccPend = (a.acciones || []).filter(acc => acc.es_mia && acc.estatus !== 'cumplida');
+    const partPend = a.mi_participacion && a.mi_participacion.estatus === 'pendiente';
+    if (partPend || misAccPend.length > 0) {
+      const partesDet = [];
+      if (misAccPend.length > 0) partesDet.push(misAccPend.length + ' acción(es) asignada(s) pendiente(s)');
+      if (a.fecha_limite) partesDet.push(a.vencida ? 'Vencida el ' + a.fecha_limite : 'Límite: ' + a.fecha_limite);
+      else if (!partesDet.length) partesDet.push(a.categoria || 'Actividad de la coordinación');
       pendientes.push({
         titulo: 'Actividad pendiente: ' + a.nombre,
-        detalle: a.fecha_limite
-          ? (a.vencida ? 'Vencida el ' + a.fecha_limite : 'Fecha límite: ' + a.fecha_limite)
-          : (a.categoria || 'Actividad de la coordinación'),
+        detalle: partesDet.join(' · '),
         urgente: Boolean(a.vencida || a.por_vencer),
         nav_to: 'actividades',
         ref_id: a.id_evento
@@ -8246,6 +8252,7 @@ const CATEGORIAS_ACTIVIDAD_COORD = [
 ];
 const ESTATUS_ACTIVIDAD_COORD = ['planeado', 'en curso', 'realizado'];
 const ESTATUS_PART_ACTIVIDAD_COORD = ['pendiente', 'entregada', 'calificada', 'no entregada'];
+const ESTATUS_ACCION_ACTIVIDAD_COORD = ['solicitada', 'en curso', 'cumplida'];
 const COLS_EVENTOS_COORD = [
   'id_evento',
   'nombre',
@@ -8285,12 +8292,13 @@ function trimestrePorFecha_(fechaISO) {
 }
 
 function parsearDetalleActividadCoord_(raw) {
-  const base = { grupos: [], involucrados: [], actualizado_por: '', actualizado_en: '' };
+  const base = { grupos: [], involucrados: [], acciones: [], actualizado_por: '', actualizado_en: '' };
   if (!raw) return base;
   if (typeof raw === 'object') {
     return {
       grupos: Array.isArray(raw.grupos) ? raw.grupos : [],
       involucrados: Array.isArray(raw.involucrados) ? raw.involucrados : [],
+      acciones: Array.isArray(raw.acciones) ? raw.acciones : [],
       actualizado_por: String(raw.actualizado_por || ''),
       actualizado_en: String(raw.actualizado_en || '')
     };
@@ -8301,12 +8309,51 @@ function parsearDetalleActividadCoord_(raw) {
     return {
       grupos: Array.isArray(parsed.grupos) ? parsed.grupos : [],
       involucrados: Array.isArray(parsed.involucrados) ? parsed.involucrados : [],
+      acciones: Array.isArray(parsed.acciones) ? parsed.acciones : [],
       actualizado_por: String(parsed.actualizado_por || ''),
       actualizado_en: String(parsed.actualizado_en || '')
     };
   } catch (_) {
     return base;
   }
+}
+
+function normalizarAccionesActividadCoord_(accionesIn, usuariosActivos, prevAcciones, actorId) {
+  if (!Array.isArray(accionesIn)) return Array.isArray(prevAcciones) ? prevAcciones : [];
+  const activosMap = {};
+  (usuariosActivos || []).forEach(u => {
+    if (String(u.estado || '').trim().toLowerCase() === 'activo') activosMap[u.id_usuario] = u;
+  });
+  const prevMap = {};
+  (prevAcciones || []).forEach(a => {
+    if (a && a.id) prevMap[a.id] = a;
+  });
+  const ahoraTS = fechaHoraActualISO();
+  const res = [];
+  accionesIn.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const titulo = String(item.titulo || item.descripcion || '').trim();
+    if (!titulo) return;
+    const idRaw = String(item.id || item.id_accion || '').trim();
+    const prev = idRaw && prevMap[idRaw] ? prevMap[idRaw] : null;
+    const idRespRaw = String(item.id_responsable || '').trim();
+    const idResp = (idRespRaw && activosMap[idRespRaw]) ? idRespRaw : (prev && prev.id_responsable && activosMap[prev.id_responsable] ? prev.id_responsable : '');
+    const estRaw = String(item.estatus || (prev ? prev.estatus : 'solicitada')).trim().toLowerCase();
+    const estatus = ESTATUS_ACCION_ACTIVIDAD_COORD.includes(estRaw) ? estRaw : 'solicitada';
+    res.push({
+      id: idRaw || ('ACC-' + Date.now() + '-' + idx + '-' + Math.floor(Math.random() * 900 + 100)),
+      titulo: titulo,
+      id_responsable: idResp,
+      estatus: estatus,
+      actualizado_por: (prev && prev.estatus === estatus && prev.titulo === titulo && prev.id_responsable === idResp)
+        ? (prev.actualizado_por || actorId || '')
+        : (actorId || ''),
+      actualizado_en: (prev && prev.estatus === estatus && prev.titulo === titulo && prev.id_responsable === idResp)
+        ? (prev.actualizado_en || ahoraTS)
+        : ahoraTS
+    });
+  });
+  return res;
 }
 
 function crearParticipanteVacioCoord_(idUsuario) {
@@ -8506,8 +8553,27 @@ function construirActividadCoordObj_(row, mapaUsuarios, hoyISO, viewerUsr) {
     };
   });
 
+  const accionesEnriq = (det.acciones || []).map(acc => {
+    const rInfo = (acc.id_responsable && mapaUsuarios[acc.id_responsable]) ? mapaUsuarios[acc.id_responsable] : null;
+    const estAcc = ESTATUS_ACCION_ACTIVIDAD_COORD.includes(String(acc.estatus || '').trim().toLowerCase())
+      ? String(acc.estatus || '').trim().toLowerCase()
+      : 'solicitada';
+    return {
+      id: String(acc.id || '').trim(),
+      titulo: String(acc.titulo || '').trim(),
+      id_responsable: String(acc.id_responsable || '').trim(),
+      nombre_responsable: rInfo ? rInfo.nombre : (acc.id_responsable ? acc.id_responsable : 'Sin asignar'),
+      rol_responsable: rInfo ? (rInfo.rol || '') : '',
+      estatus: estAcc,
+      es_mia: Boolean(viewerId && acc.id_responsable === viewerId),
+      actualizado_por: acc.actualizado_por || '',
+      actualizado_en: acc.actualizado_en || ''
+    };
+  }).filter(acc => acc.titulo);
+
   const miPart = involucradosEnriq.find(p => p.id_usuario === viewerId) || null;
-  if (!esAdminViewer && !miPart) return null;
+  const tengoAccion = accionesEnriq.some(acc => acc.es_mia);
+  if (!esAdminViewer && !miPart && !tengoAccion) return null;
 
   let diffDias = null;
   if (fechaLimite) {
@@ -8520,6 +8586,10 @@ function construirActividadCoordObj_(row, mapaUsuarios, hoyISO, viewerUsr) {
   const vencida = estatus !== 'realizado' && diffDias !== null && diffDias < 0;
   const porVencer = estatus !== 'realizado' && diffDias !== null && diffDias >= 0 && diffDias <= 3;
 
+  const accSolic = accionesEnriq.filter(x => x.estatus === 'solicitada').length;
+  const accCurso = accionesEnriq.filter(x => x.estatus === 'en curso').length;
+  const accCumpl = accionesEnriq.filter(x => x.estatus === 'cumplida').length;
+
   const resumen = {
     total_involucrados: involucradosEnriq.length,
     pendientes: involucradosEnriq.filter(p => p.estatus === 'pendiente').length,
@@ -8529,7 +8599,12 @@ function construirActividadCoordObj_(row, mapaUsuarios, hoyISO, viewerUsr) {
     sin_calificar: esCalificable === 'sí'
       ? involucradosEnriq.filter(p => p.calificacion === null && p.estatus !== 'no entregada').length
       : 0,
-    no_entregadas: involucradosEnriq.filter(p => p.estatus === 'no entregada').length
+    no_entregadas: involucradosEnriq.filter(p => p.estatus === 'no entregada').length,
+    total_acciones: accionesEnriq.length,
+    acciones_solicitadas: accSolic,
+    acciones_en_curso: accCurso,
+    acciones_cumplidas: accCumpl,
+    avance_acciones_pct: accionesEnriq.length ? Math.round((accCumpl / accionesEnriq.length) * 100) : 0
   };
 
   const respInfo = mapaUsuarios[row.responsable] || null;
@@ -8555,6 +8630,7 @@ function construirActividadCoordObj_(row, mapaUsuarios, hoyISO, viewerUsr) {
     grupos_label: etqGrupos,
     involucrados: esAdminViewer ? involucradosEnriq : (miPart ? [miPart] : []),
     mi_participacion: miPart,
+    acciones: accionesEnriq,
     vencida: vencida,
     por_vencer: porVencer,
     dias_restantes: diffDias,
@@ -8617,11 +8693,21 @@ function guardarActividadCoordinacion(d) {
     const existente = idEdit ? filas('Eventos_coordinacion').find(x => String(x.id_evento || '').trim() === idEdit) : null;
     if (idEdit && !existente) throw new Error('Actividad no encontrada.');
 
-    const detPrev = existente ? parsearDetalleActividadCoord_(existente.detalle_json) : { grupos: [], involucrados: [] };
-    const gruposIn = d.grupos !== undefined ? d.grupos : (existente ? detPrev.grupos : []);
-    const personasIn = d.personas !== undefined ? d.personas : (d.involucrados !== undefined ? d.involucrados : (existente ? detPrev.involucrados.map(p => p.id_usuario) : []));
+    const detPrev = existente ? parsearDetalleActividadCoord_(existente.detalle_json) : { grupos: [], involucrados: [], acciones: [] };
+    const accionesNorm = d.acciones !== undefined
+      ? normalizarAccionesActividadCoord_(d.acciones, usuariosActivos, detPrev.acciones, a.id_usuario)
+      : (detPrev.acciones || []);
 
-    const resInv = resolverInvolucradosActivosCoord_(gruposIn, personasIn, usuariosActivos, detPrev.involucrados);
+    const gruposIn = d.grupos !== undefined ? d.grupos : (existente ? detPrev.grupos : []);
+    const personasBase = d.personas !== undefined ? d.personas : (d.involucrados !== undefined ? d.involucrados : (existente ? detPrev.involucrados.map(p => p.id_usuario) : []));
+    const personasList = parsearDestinatarios(personasBase);
+    accionesNorm.forEach(acc => {
+      if (acc.id_responsable && !personasList.includes(acc.id_responsable)) {
+        personasList.push(acc.id_responsable);
+      }
+    });
+
+    const resInv = resolverInvolucradosActivosCoord_(gruposIn, personasList, usuariosActivos, detPrev.involucrados);
     if (!resInv.involucrados.length) {
       throw new Error('Selecciona al menos un grupo o usuario vigente (estado activo) involucrado.');
     }
@@ -8649,6 +8735,7 @@ function guardarActividadCoordinacion(d) {
     const detObj = {
       grupos: resInv.grupos,
       involucrados: resInv.involucrados,
+      acciones: accionesNorm,
       actualizado_por: a.id_usuario,
       actualizado_en: ahoraTS
     };
@@ -9017,6 +9104,155 @@ function calificarParticipanteActividadCoord(d) {
       mensaje: actualizados.length === 1 ? 'Evaluación guardada correctamente.' : (actualizados.length + ' evaluaciones guardadas correctamente.'),
       actualizados: actualizados
     };
+  });
+}
+
+function guardarAccionActividadCoord(d) {
+  const u = sesion(d.token);
+  if (String(u.estado || '').trim().toLowerCase() !== 'activo') {
+    throw new Error('Tu cuenta debe estar vigente (activa) para actualizar acciones.');
+  }
+  const idEvento = String(d.id_evento || '').trim();
+  if (!idEvento) throw new Error('ID de actividad requerido.');
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const idAccion = String(d.id_accion || d.id || '').trim();
+  const esEliminar = Boolean(d.eliminar);
+
+  return conBloqueo(() => {
+    const ex = filas('Eventos_coordinacion').find(x => String(x.id_evento || '').trim() === idEvento);
+    if (!ex) throw new Error('Actividad no encontrada.');
+    const det = parsearDetalleActividadCoord_(ex.detalle_json);
+    if (!Array.isArray(det.acciones)) det.acciones = [];
+    const usuariosTodos = filas('Usuarios');
+    const activosMap = {};
+    usuariosTodos.forEach(x => {
+      if (String(x.estado || '').trim().toLowerCase() === 'activo') activosMap[x.id_usuario] = x;
+    });
+    const ahoraTS = fechaHoraActualISO();
+
+    if (esEliminar) {
+      if (!esAdmin) throw new Error('Solo coordinación puede eliminar acciones del desglose.');
+      if (!idAccion) throw new Error('ID de acción requerido.');
+      const antes = det.acciones.length;
+      det.acciones = det.acciones.filter(a => a.id !== idAccion);
+      if (det.acciones.length === antes) throw new Error('Acción no encontrada.');
+      det.actualizado_por = u.id_usuario;
+      det.actualizado_en = ahoraTS;
+      actualizar('Eventos_coordinacion', ex._fila, { detalle_json: JSON.stringify(det) });
+      return { mensaje: 'Acción eliminada del desglose.', acciones: det.acciones };
+    }
+
+    if (idAccion) {
+      const acc = det.acciones.find(a => a.id === idAccion);
+      if (!acc) throw new Error('Acción no encontrada.');
+      const esResponsable = acc.id_responsable === u.id_usuario;
+      if (!esAdmin && !esResponsable) {
+        throw new Error('Solo el responsable asignado o coordinación pueden actualizar esta acción.');
+      }
+      const prevEst = acc.estatus;
+      const prevResp = acc.id_responsable;
+
+      if (esAdmin) {
+        if (d.titulo !== undefined) {
+          const tit = String(d.titulo || '').trim();
+          if (!tit) throw new Error('El texto de la acción es obligatorio.');
+          acc.titulo = tit;
+        }
+        if (d.id_responsable !== undefined) {
+          const rId = String(d.id_responsable || '').trim();
+          if (rId && !activosMap[rId]) {
+            throw new Error('El responsable debe ser un usuario vigente (estado activo).');
+          }
+          acc.id_responsable = rId;
+          if (rId && !det.involucrados.some(p => p.id_usuario === rId)) {
+            det.involucrados.push(crearParticipanteVacioCoord_(rId));
+          }
+        }
+      }
+
+      if (d.estatus !== undefined) {
+        const estNew = String(d.estatus || '').trim().toLowerCase();
+        if (!ESTATUS_ACCION_ACTIVIDAD_COORD.includes(estNew)) {
+          throw new Error('Estatus de acción inválido (solicitada, en curso, cumplida).');
+        }
+        acc.estatus = estNew;
+      }
+      acc.actualizado_por = u.id_usuario;
+      acc.actualizado_en = ahoraTS;
+      det.actualizado_por = u.id_usuario;
+      det.actualizado_en = ahoraTS;
+
+      actualizar('Eventos_coordinacion', ex._fila, { detalle_json: JSON.stringify(det) });
+
+      // Si el responsable marcó cumplida, avisar a coordinación
+      if (!esAdmin && prevEst !== 'cumplida' && acc.estatus === 'cumplida') {
+        registrarAvisoSistema({
+          tipo: 'sistema',
+          modulo: 'actividades',
+          ref_id: idEvento,
+          destinatario: 'coordinacion',
+          titulo: 'Acción cumplida: ' + ex.nombre,
+          mensaje: u.nombre + ' marcó como cumplida la acción "' + acc.titulo + '" en "' + ex.nombre + '".',
+          prioridad: 'normal',
+          id_autor: u.id_usuario
+        });
+      } else if (esAdmin && acc.id_responsable && acc.id_responsable !== prevResp && acc.id_responsable !== u.id_usuario) {
+        registrarAvisoSistema({
+          tipo: 'sistema',
+          modulo: 'actividades',
+          ref_id: idEvento,
+          destinatario: acc.id_responsable,
+          titulo: 'Acción asignada: ' + ex.nombre,
+          mensaje: u.nombre + ' te asignó la acción "' + acc.titulo + '" en la actividad "' + ex.nombre + '".',
+          prioridad: 'normal',
+          id_autor: u.id_usuario
+        });
+      }
+
+      return { mensaje: 'Acción actualizada.', accion: acc, acciones: det.acciones };
+    }
+
+    // Alta de nueva acción dentro de la actividad (solo coordinación)
+    if (!esAdmin) throw new Error('Solo coordinación puede agregar acciones al desglose.');
+    const tituloNew = String(d.titulo || '').trim();
+    if (!tituloNew) throw new Error('Escribe la descripción de la acción.');
+    const rIdNew = String(d.id_responsable || '').trim();
+    if (rIdNew && !activosMap[rIdNew]) {
+      throw new Error('El responsable debe ser un usuario vigente (estado activo).');
+    }
+    const estRawNew = String(d.estatus || 'solicitada').trim().toLowerCase();
+    const estNew = ESTATUS_ACCION_ACTIVIDAD_COORD.includes(estRawNew) ? estRawNew : 'solicitada';
+    const nuevaAcc = {
+      id: 'ACC-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100),
+      titulo: tituloNew,
+      id_responsable: rIdNew,
+      estatus: estNew,
+      actualizado_por: u.id_usuario,
+      actualizado_en: ahoraTS
+    };
+    det.acciones.push(nuevaAcc);
+    if (rIdNew && !det.involucrados.some(p => p.id_usuario === rIdNew)) {
+      det.involucrados.push(crearParticipanteVacioCoord_(rIdNew));
+    }
+    det.actualizado_por = u.id_usuario;
+    det.actualizado_en = ahoraTS;
+
+    actualizar('Eventos_coordinacion', ex._fila, { detalle_json: JSON.stringify(det) });
+
+    if (rIdNew && rIdNew !== u.id_usuario && d.notificar !== false) {
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'actividades',
+        ref_id: idEvento,
+        destinatario: rIdNew,
+        titulo: 'Acción asignada: ' + ex.nombre,
+        mensaje: u.nombre + ' te asignó la acción "' + nuevaAcc.titulo + '" (' + nuevaAcc.estatus + ') en "' + ex.nombre + '".',
+        prioridad: 'normal',
+        id_autor: u.id_usuario
+      });
+    }
+
+    return { mensaje: 'Acción agregada al desglose.', accion: nuevaAcc, acciones: det.acciones };
   });
 }
 
