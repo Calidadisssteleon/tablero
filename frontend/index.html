@@ -12383,12 +12383,24 @@ document.addEventListener('click',async e=>{
 
   if(act==='enteradoAviso'){
     ab.disabled=true;
-    try{
-      const r=await api('confirmarEnterado',{id_aviso:id});
-      if($('md').classList.contains('on')) closeMd();
-      toast(r.mensaje||'Confirmación de enterado registrada.',true);
-      await loadDash(true);
-    }catch(err){toast(err.message,false)}finally{ab.disabled=false}
+    optimisticSync({
+      busyText:'Registrando enterado…',
+      okText:'✓ Enterado confirmado',
+      closeModal:$('md').classList.contains('on'),
+      applyLocal:d=>{
+        const av=(d.avisos||[]).find(x=>x.id_aviso===id);
+        if(av&&!av.mi_enterado){
+          av.mi_enterado=true;
+          if(!Array.isArray(av.enterados)) av.enterados=[];
+          if(d.usuario&&!av.enterados.some(x=>x.id===d.usuario.id)){
+            av.enterados.push({id:d.usuario.id,nombre:d.usuario.nombre,rol:d.usuario.rol,fecha:hoyISO()});
+          }
+          if(d.avisos_sin_enterado>0) d.avisos_sin_enterado--;
+        }
+      },
+      runApi:()=>api('confirmarEnterado',{id_aviso:id}),
+      onError:()=>{ab.disabled=false}
+    });
     return;
   }
   if(act==='delAviso'){

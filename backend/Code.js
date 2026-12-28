@@ -343,6 +343,8 @@ function normalizarTimestampAviso(a) {
   return fi ? (fi + ' 00:00:00') : fechaHoraActualISO();
 }
 
+const COLS_AVISOS_BASE = ['id_aviso', 'tipo', 'destinatario', 'titulo', 'mensaje', 'fecha_inicio', 'fecha_fin', 'prioridad', 'id_autor', 'enterados_json', 'modulo', 'ref_id', 'creado_en', 'id_padre'];
+
 function registrarAvisoSistema(cfg) {
   try {
     if (!cfg || !cfg.mensaje) return null;
@@ -361,23 +363,20 @@ function registrarAvisoSistema(cfg) {
     const autorId = String(cfg.id_autor || 'SISTEMA').trim() || 'SISTEMA';
     const idPadre = String(cfg.id_padre || '').trim();
 
-    hAvisos.appendRow([
-      idAviso,
-      String(cfg.tipo || 'sistema'),
-      dest,
-      titulo,
-      String(cfg.mensaje).trim(),
-      hoy,
-      normalizarFechaISO(cfg.fecha_fin || ''),
-      prioridad,
-      autorId
-    ]);
-    const nuevaFila = hAvisos.getDataRange().getValues().length;
-    actualizar('Avisos', nuevaFila, {
+    agregarFilaPorEncabezado('Avisos', COLS_AVISOS_BASE, {
+      id_aviso: idAviso,
+      tipo: String(cfg.tipo || 'sistema'),
+      destinatario: dest,
+      titulo: titulo,
+      mensaje: String(cfg.mensaje).trim(),
+      fecha_inicio: hoy,
+      fecha_fin: normalizarFechaISO(cfg.fecha_fin || ''),
+      prioridad: prioridad,
+      id_autor: autorId,
+      enterados_json: '[]',
       modulo: modulo,
       ref_id: String(cfg.ref_id || ''),
       creado_en: ahoraTS,
-      enterados_json: '[]',
       id_padre: idPadre
     });
     enviarPushAviso(dest, autorId, titulo, String(cfg.mensaje).trim(), idPadre || idAviso, null);
@@ -430,23 +429,20 @@ function crearAviso(d) {
     }
 
     const idAviso = 'AV' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-    hAvisos.appendRow([
-      idAviso,
-      tipo,
-      destFinal,
-      titulo,
-      mensaje,
-      hoy,
-      fechaFin,
-      prioridad,
-      u.id_usuario
-    ]);
-    const nuevaFila = hAvisos.getDataRange().getValues().length;
-    actualizar('Avisos', nuevaFila, {
+    agregarFilaPorEncabezado('Avisos', COLS_AVISOS_BASE, {
+      id_aviso: idAviso,
+      tipo: tipo,
+      destinatario: destFinal,
+      titulo: titulo,
+      mensaje: mensaje,
+      fecha_inicio: hoy,
+      fecha_fin: fechaFin,
+      prioridad: prioridad,
+      id_autor: u.id_usuario,
+      enterados_json: '[]',
       modulo: modulo,
       ref_id: refId,
       creado_en: ahoraTS,
-      enterados_json: '[]',
       id_padre: idPadre
     });
 
