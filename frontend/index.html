@@ -1206,8 +1206,8 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 /* ── Actividades de la Coordinación ── */
 .actc-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .actc-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1}
-.actc-filters select,.actc-filters input{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;min-height:36px}
-.actc-filters input{min-width:180px;flex:1;max-width:280px}
+.actc-filters select,.actc-filters input{width:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;min-height:36px}
+.actc-filters input{min-width:190px;flex:1;max-width:300px}
 .actc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px}
 .actc-kpi{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:14px;padding:12px 14px;cursor:pointer;transition:.16s}
 .actc-kpi:hover{transform:translateY(-1px);box-shadow:var(--sh)}
@@ -2253,6 +2253,7 @@ function optimisticSync(cfg){
       }
       setSyncPill('bad','No se pudo guardar');
       toast(err.message||'Error al guardar en Google Sheets',false);
+      if(typeof cfg.onError==='function') cfg.onError(err);
     }
   })();
 }
@@ -10477,7 +10478,7 @@ function openActividadCoordFormMd(actObj,opts={}){
       <div class="actc-grid2">
         <div class="fg" style="margin:0"><label>Ciclo Mar–Feb (integración Calificaciones)</label><input id="afCiclo" value="${esc(cicloDef)}" placeholder="2026-2027"></div>
         <div class="fg" style="margin:0"><label>Trimestre oficial</label>
-          <select id="afTrim">${TRIMESTRES_OFICIALES.map(t=>`<option value="${t.id}" ${t.id===trimDef?'selected':''}>${esc(t.lbl)} (${t.tCode})</option>`).join('')}</select>
+          <select id="afTrim">${TRIMESTRES_OFICIALES.map(t=>`<option value="${t.id}" ${t.id===trimDef?'selected':''}>${esc(t.lbl)}</option>`).join('')}</select>
         </div>
       </div>
       <div class="actc-grid2">
@@ -10583,12 +10584,10 @@ function openActividadCoordFormMd(actObj,opts={}){
     };
     const btn=$('btnSaveActCoord');if(btn) btn.disabled=true;
     optimisticSync({
-      label:isEdit?'Guardando actividad…':'Creando actividad…',
-      run:()=>api('guardarActividadCoordinacion',payload),
-      onSuccess:r=>{
-        toast((r&&r.mensaje)||'Actividad guardada.',true);
-        closeMd();
-      },
+      busyText:isEdit?'Guardando actividad…':'Creando actividad…',
+      okText:isEdit?'✓ Actividad actualizada':'✓ Actividad creada',
+      closeModal:true,
+      runApi:()=>api('guardarActividadCoordinacion',payload),
       onError:()=>{if(btn) btn.disabled=false}
     });
   };
@@ -10797,12 +10796,10 @@ function openActividadCoordMd(idEvento,opts={}){
         let ev;try{ev=readRowEval(tr)}catch(err){toast(err.message,false);return}
         btn.disabled=true;
         optimisticSync({
-          label:'Guardando evaluación…',
-          run:()=>api('calificarParticipanteActividadCoord',{id_evento:idEvento,evaluaciones:[ev]}),
-          onSuccess:r=>{
-            toast((r&&r.mensaje)||'Evaluación guardada.',true);
-            btn.disabled=false;
-          },
+          busyText:'Guardando evaluación…',
+          okText:'✓ Evaluación guardada',
+          runApi:()=>api('calificarParticipanteActividadCoord',{id_evento:idEvento,evaluaciones:[ev]}),
+          afterSync:()=>{btn.disabled=false},
           onError:()=>{btn.disabled=false}
         });
       };
@@ -10818,12 +10815,10 @@ function openActividadCoordMd(idEvento,opts={}){
         if(!rowsEval.length) return;
         btnAll.disabled=true;
         optimisticSync({
-          label:'Guardando evaluaciones…',
-          run:()=>api('calificarParticipanteActividadCoord',{id_evento:idEvento,evaluaciones:rowsEval}),
-          onSuccess:r=>{
-            toast((r&&r.mensaje)||'Evaluaciones guardadas.',true);
-            btnAll.disabled=false;
-          },
+          busyText:'Guardando evaluaciones…',
+          okText:'✓ Evaluaciones guardadas',
+          runApi:()=>api('calificarParticipanteActividadCoord',{id_evento:idEvento,evaluaciones:rowsEval}),
+          afterSync:()=>{btnAll.disabled=false},
           onError:()=>{btnAll.disabled=false}
         });
       };
@@ -10870,8 +10865,13 @@ function attachActividadesEvents(vc){
       const nextEst=el.dataset.nextEst||'realizado';
       el.disabled=true;
       optimisticSync({
-        label:nextEst==='realizado'?'Concluyendo actividad…':'Reabriendo actividad…',
-        run:()=>api('guardarActividadCoordinacion',{
+        busyText:nextEst==='realizado'?'Concluyendo actividad…':'Reabriendo actividad…',
+        okText:nextEst==='realizado'?'✓ Actividad concluida':'✓ Actividad reabierta',
+        applyLocal:d=>{
+          const item=(d.actividades_coordinacion||[]).find(x=>x.id_evento===a.id_evento);
+          if(item) item.estatus=nextEst;
+        },
+        runApi:()=>api('guardarActividadCoordinacion',{
           id_evento:a.id_evento,
           nombre:a.nombre,
           categoria:a.categoria,
@@ -10887,7 +10887,6 @@ function attachActividadesEvents(vc){
           personas:(a.involucrados||[]).map(p=>p.id_usuario),
           notificar:false
         }),
-        onSuccess:r=>toast((r&&r.mensaje)||'Estatus actualizado.',true),
         onError:()=>{el.disabled=false}
       });
     };
@@ -10898,9 +10897,12 @@ function attachActividadesEvents(vc){
       if(!confirm(`¿Eliminar "${nm}"?\n\nTambién se limpiarán sus registros KACT-* vinculados en Calificaciones.`)) return;
       el.disabled=true;
       optimisticSync({
-        label:'Eliminando actividad…',
-        run:()=>api('eliminarActividadCoordinacion',{id_evento:el.dataset.actDel}),
-        onSuccess:r=>toast((r&&r.mensaje)||'Actividad eliminada.',true),
+        busyText:'Eliminando actividad…',
+        okText:'✓ Actividad eliminada',
+        applyLocal:d=>{
+          d.actividades_coordinacion=(d.actividades_coordinacion||[]).filter(x=>x.id_evento!==el.dataset.actDel);
+        },
+        runApi:()=>api('eliminarActividadCoordinacion',{id_evento:el.dataset.actDel}),
         onError:()=>{el.disabled=false}
       });
     };

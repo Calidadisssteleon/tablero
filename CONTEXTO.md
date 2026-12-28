@@ -9,7 +9,7 @@
 - **Arquitectura:** PWA estática Vanilla HTML5/CSS3/JS (`frontend/`, sin build step) conectada por `POST` (`text/plain;charset=utf-8`, `redirect: 'follow'`) a Google Apps Script V8 (`backend/`) sobre Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`), Directorio Hospitalario externo (`10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc`), Google Drive y Firebase Cloud Messaging HTTP v1 (`tablero-calidad-issste`).
 - **`backend/Code.js`**: API unificada mapeada por encabezado con caché por petición, rotaciones, Calificaciones, Actividad de la clase, Tesis de Titulación y **Actividades de la Coordinación** (`guardarActividadCoordinacion`, `eliminarActividadCoordinacion`, `subirEvidenciaActividadCoord`, `eliminarEvidenciaActividadCoord`, `calificarParticipanteActividadCoord`; carpeta Drive `Actividades Coordinación Calidad ISSSTE`).
 - **`frontend/index.html`**: Todos los módulos activos (`Inicio`, `Avisos`, `Clases`, `Guardias`, `Rotaciones`, `Calificaciones`, `Tesis` / `Mi Tesis`, **`Actividades` / `Mis Actividades`**, `Solicitudes`, `Expedientes`), UI optimista (`optimisticSync` + `#syncPill`), caché SWR (`t_dash_cache_v1`), temas `light`/`gray`/`dark` y navegación paso a paso (`History API`).
-- **`frontend/sw.js` (`v23`)**, **`probar-local.bat`**, **`desplegar-backend.bat`**: PWA offline/cache `tablero-calidad-v23`, servidor local `localhost:8080`, y despliegue `clasp`.
+- **`frontend/sw.js` (`v24`)**, **`probar-local.bat`**, **`desplegar-backend.bat`**: PWA offline/cache `tablero-calidad-v24`, servidor local `localhost:8080`, y despliegue `clasp`.
 - **`test/mock_backend.test.js`**: Suite local de **69 pruebas unitarias**.
 
 ---
@@ -18,12 +18,13 @@
 - **Google Sheets en vivo (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`):**
   - `Eventos_coordinacion!G1:O1` ampliada por encabezado: `categoria`, `fecha_limite`, `ciclo`, `trimestre`, `es_calificable`, `usa_drive`, `carpeta_drive_id`, `carpeta_drive_url`, `detalle_json` (se conservaron `A1:F1`, fila `EJ-E1` y validación estricta `estatus`).
   - `Permisos_rol!D14:G14` (`Eventos y recursos`) actualizado a `ve` para `R3`, `R2`, `R1` y `rotante` (`VCEA` en `titular`/`adjunto`).
-- **Módulo Actividades de la Coordinación (`backend/Code.js`, `frontend/index.html`, `frontend/sw.js` `v23`):**
+- **Módulo Actividades de la Coordinación (`backend/Code.js`, `frontend/index.html`, `frontend/sw.js` `v24`):**
   - Participación de todos los usuarios vigentes (`estado === 'activo'`: titular, adjunto, R1–R3, rotante; exclusión automática de bajas/rechazados/pendientes) con selección por grupos y/o personas específicas.
   - Carpeta Drive opcional por actividad (`No`/`Sí`) bajo `obtenerCarpetaRaizTablero()` → `Actividades Coordinación Calidad ISSSTE / Ciclo <ciclo> / <Título (ID)>`; evidencia única por participante (bloquea reemplazo hasta eliminar y enviar a papelera), `Abrir ↗` y `📁 Carpeta Drive ↗`.
   - Evaluación individual y en lote escala `1`–`10` (sin `10` automático); sincronización automática `KACT-<id_evento>-<id_usuario>` (`actividad: 'tarea'`) en `Calificaciones` para `R1`–`R3` y `rotante` cuando `es_calificable === 'sí'`, protegida contra edición/borrado manual en `Registros adicionales` y limpiada al quitar nota, desactivar calificable, remover participante o eliminar actividad.
   - Integración con **Calificaciones (Rubro 3)** (`Activ. coord. (N)` y vínculo `↗ Actividades`), **Inicio ("Por hacer")** y **Avisos** (`modulo: 'actividades'`, navegación directa con `openAvisoRef` / `data-tile-ref`).
   - Vistas diferenciadas: gestión general filtrable con KPIs y tabla de calificación para Titular/Adjuntos + vista privada **"Mis Actividades"** para Residentes/Rotantes.
+  - Corrección `optimisticSync` (`runApi`, `busyText`, `okText`, `closeModal`, `afterSync`, `onError`) en los 5 handlers de Actividades, etiqueta de trimestre sin duplicar `(T4)` y barra de filtros horizontal (`width: auto`).
 - **Verificación:** `node --check` OK en `backend/Code.js`, `frontend/sw.js`, `test/mock_backend.test.js` y `<script #4>` de `frontend/index.html`; `node test/mock_backend.test.js` → **69/69** pruebas aprobadas (incl. #64–#69).
 
 ---
@@ -33,7 +34,7 @@
 - **Carpeta raíz de Google Drive:** `CARPETA_DRIVE_RAIZ_ID = '1hWUlnyxB7MHgp_tjJq08pJBJtzJovfMK'` (`Tablero de Control Residencia`). Subcarpetas activas: `Expedientes Residencia Calidad ISSSTE`, `Rotaciones y Proyectos Calidad ISSSTE`, `Clases y Presentaciones Calidad ISSSTE`, `Actividades Clases Calidad ISSSTE`, `Tesis Calidad ISSSTE` y `Actividades Coordinación Calidad ISSSTE`.
 - **Registros protegidos en `Calificaciones`:** `KROT-*` (Rotaciones) y `KACT-*` (Actividades de la Coordinación, `actividad: 'tarea'` respetando validación estricta `D2:D`); nunca permitir borrado/edición manual desde `Registros adicionales`.
 - **Hoja membretada dinámica:** `Config` (`membrete_oficio_drive_id`, `membrete_oficio_url`, `membrete_oficio_anio`) con respaldo a `frontend/assets/hoja-membretada-issste-2026.png`.
-- **No desplegar en Netlify hasta aviso del usuario:** usar `[skip netlify]` en commits intermedios. Temas CSS (`light`/`gray`/`dark`) y `sw.js` en `v23`.
+- **No desplegar en Netlify hasta aviso del usuario:** usar `[skip netlify]` en commits intermedios. Temas CSS (`light`/`gray`/`dark`) y `sw.js` en `v24`.
 
 ---
 
