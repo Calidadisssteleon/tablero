@@ -39,6 +39,6 @@
 ---
 
 ## 4. Siguientes pasos pendientes
-- **Ejecutar `desplegar-backend.bat` en PC (`clasp`)** para publicar `backend/Code.js` (Actividades + Tesis + Calificaciones + Actividad de la clase) en Apps Script.
-- **Probar en local con `probar-local.bat`** e indicar cuándo retirar `[skip netlify]` para desplegar en producción.
-- **Configurar `FCM_SERVICE_ACCOUNT` y vaciar `CORREO_PRUEBAS` (`''`)** al pasar a producción.
+- **Ejecutar `desplegar-backend.bat` en PC (`clasp`)** si aún no se ha publicado la versión actual de `backend/Code.js` (Actividades + checklist + Avisos atómicos + Tesis + Calificaciones) en Apps Script.
+- **Despliegue en Netlify:** disparado el 28 de diciembre de 2026 (`sw.js` `v26`); verificar actualización en producción.
+- **Configurar `FCM_SERVICE_ACCOUNT` y vaciar `CORREO_PRUEBAS` (`''`)** al pasar a producción definitiva.
