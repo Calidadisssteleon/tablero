@@ -89,6 +89,10 @@ const sheetsData = {
   Tesis: [
     ['id_tesis', 'id_usuario', 'linea_investigacion', 'fase', 'avance_pct', 'fecha_siguiente_entrega', 'asesor', 'observaciones'],
     ['EJ-T1', 'EJ-U2', 'Seguridad del paciente', 'protocolo', 45, '2026-12-01', 'EJ-U0', '']
+  ],
+  Eventos_coordinacion: [
+    ['id_evento', 'nombre', 'fecha', 'responsable', 'estatus', 'tareas'],
+    ['EJ-E1', 'Día Mundial de la Seguridad del Paciente', '2027-09-17', 'EJ-U0', 'planeado', '']
   ]
 };
 
@@ -2549,4 +2553,237 @@ if (!resTitulada.ok || resTitulada.data.estatus_titulacion !== 'titulada' || res
 }
 console.log('✓ 63. Tesis: umbral antiplagio ≤20%, 10 secciones (s4 NA), Frente 3, 100% real y estatus Titulada verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (63/63) ---');
+/* ══════════════════════════════════════════════
+   PRUEBAS #64–#69: ACTIVIDADES DE LA COORDINACIÓN
+   ══════════════════════════════════════════════ */
+const idAdminTest = dispatch('obtenerTablero', { token: adminToken }).data.usuario.id;
+
+// Crear usuario pendiente (no activo) para comprobar exclusión automática
+const resSolPendAct = dispatch('solicitarAcceso', {
+  nombre: 'Usuario Pendiente Test',
+  correo: 'pendiente.act@test.com',
+  rol: 'R1',
+  password: 'Password123'
+});
+if (!resSolPendAct.ok) throw new Error('Falló solicitarAcceso pendiente.act: ' + resSolPendAct.error);
+const idPendAct = dispatch('listarUsuarios', { token: adminToken }).data.find(u => u.correo === 'pendiente.act@test.com').id;
+
+// 64. Actividades — Creación con grupos + personas, exclusión de no activos, Drive centralizado, aviso y privacidad
+const resAct1 = dispatch('guardarActividadCoordinacion', {
+  token: adminToken,
+  nombre: 'Auditoría de Higiene de Manos',
+  categoria: 'Auditoría/Recorrido',
+  descripcion: 'Entregar cédula de observación firmada en PDF.',
+  fecha: '2026-11-02',
+  fecha_limite: '2026-11-20',
+  estatus: 'en curso',
+  ciclo: '2026-2027',
+  trimestre: 'noviembre',
+  es_calificable: 'sí',
+  usa_drive: 'sí',
+  grupos: ['rotante'],
+  personas: [idAna, idAdminTest, idPendAct],
+  notificar: true
+});
+if (!resAct1.ok) throw new Error('Falló guardarActividadCoordinacion: ' + resAct1.error);
+const idAct1 = resAct1.data.id_evento;
+const invAct1Ids = resAct1.data.actividad.involucrados.map(p => p.id_usuario);
+if (!invAct1Ids.includes(idAna) || !invAct1Ids.includes(idRotanteTest) || !invAct1Ids.includes(idAdminTest)) {
+  throw new Error('Debió incluir a Ana (R1), Rotante y Titular/Admin: ' + JSON.stringify(invAct1Ids));
+}
+if (invAct1Ids.includes(idPendAct)) {
+  throw new Error('NO debe incluir usuarios pendientes / no activos en Actividades de la Coordinación');
+}
+if (!resAct1.data.actividad.carpeta_drive_id || !resAct1.data.actividad.carpeta_drive_url) {
+  throw new Error('Debe crear/reutilizar carpeta de Drive cuando usa_drive es sí: ' + JSON.stringify(resAct1.data.actividad));
+}
+// Aviso automático modulo='actividades'
+const tabAnaAct = dispatch('obtenerTablero', { token: anaToken }).data;
+if (!tabAnaAct.avisos.some(a => a.modulo === 'actividades' && a.ref_id === idAct1)) {
+  throw new Error('Debe crear aviso automático con modulo="actividades" y ref_id=id_evento');
+}
+// Privacidad: Ana solo ve su propia participación; Luis (no involucrado) no ve la actividad
+const actAnaView = tabAnaAct.actividades_coordinacion.find(a => a.id_evento === idAct1);
+if (!actAnaView || actAnaView.involucrados.length !== 1 || actAnaView.involucrados[0].id_usuario !== idAna) {
+  throw new Error('Ana solo debe ver su propia participación: ' + JSON.stringify(actAnaView));
+}
+const tabLuisAct = dispatch('obtenerTablero', { token: luisTokenAct }).data;
+if (tabLuisAct.actividades_coordinacion.some(a => a.id_evento === idAct1)) {
+  throw new Error('Un usuario no involucrado no debe ver la actividad privada');
+}
+console.log('✓ 64. Actividades: creación con grupos/personas activas, exclusión de no activos, Drive, aviso y privacidad verificados');
+
+// 65. Actividades — Subida única en Drive (residente y rotante), bloqueo duplicado, papelera y resubida + aviso a coordinación
+const subirEvAct = (tok, idEv, nom) => dispatch('subirEvidenciaActividadCoord', {
+  token: tok,
+  id_evento: idEv,
+  archivo_nombre: nom || 'cedula.pdf',
+  archivo_mime: 'application/pdf',
+  archivo_base64: Buffer.from('%PDF-1.4 evidencia').toString('base64'),
+  comentario: 'Entrega lista'
+});
+const resUpAna = subirEvAct(anaToken, idAct1, 'ana_cedula.pdf');
+if (!resUpAna.ok || resUpAna.data.participacion.estatus !== 'entregada' || resUpAna.data.participacion.calificacion !== null) {
+  throw new Error('Subida Ana debe marcar entregada sin calificación automática: ' + JSON.stringify(resUpAna));
+}
+const resUpRot = subirEvAct(rotToken, idAct1, 'rotante_cedula.pdf');
+if (!resUpRot.ok || resUpRot.data.participacion.estatus !== 'entregada') {
+  throw new Error('Rotante vigente debe poder subir su evidencia: ' + JSON.stringify(resUpRot));
+}
+// Bloqueo de segunda subida sin eliminar
+const resUpDup = subirEvAct(anaToken, idAct1, 'ana_v2.pdf');
+if (resUpDup.ok || !String(resUpDup.error || '').includes('Elimínala primero')) {
+  throw new Error('Debe bloquear nueva carga hasta eliminar la evidencia actual: ' + JSON.stringify(resUpDup));
+}
+// Eliminar evidencia -> envía a papelera en Drive y regresa a pendiente
+const prevActFileId = resUpAna.data.participacion.archivo_id;
+const resDelEvAct = dispatch('eliminarEvidenciaActividadCoord', { token: anaToken, id_evento: idAct1 });
+if (!resDelEvAct.ok || resDelEvAct.data.participacion.estatus !== 'pendiente') {
+  throw new Error('Al eliminar evidencia debe volver a pendiente: ' + JSON.stringify(resDelEvAct));
+}
+if (!driveFiles[prevActFileId] || !driveFiles[prevActFileId].trashed) {
+  throw new Error('Al eliminar evidencia debe enviarse a papelera en Drive');
+}
+// Resubida permitida tras eliminar
+if (!subirEvAct(anaToken, idAct1, 'ana_v2.pdf').ok) {
+  throw new Error('Debe permitir subir nuevo archivo tras eliminar el anterior');
+}
+const avisosAdminAct = dispatch('obtenerTablero', { token: adminToken }).data.avisos;
+if (!avisosAdminAct.some(a => a.modulo === 'actividades' && a.ref_id === idAct1 && String(a.titulo || '').includes('Evidencia subida'))) {
+  throw new Error('Debe notificar a coordinación al subir evidencia');
+}
+console.log('✓ 65. Actividades: subida única (residente y rotante), bloqueo de duplicado, papelera en Drive y resubida verificados');
+
+// 66. Actividades — Calificación 1–10 (rechaza fuera de rango), sincronización KACT-* solo R1-R3/rotante y protección en Calificaciones
+if (dispatch('calificarParticipanteActividadCoord', { token: adminToken, id_evento: idAct1, id_usuario: idAna, calificacion: 0 }).ok) {
+  throw new Error('Debe rechazar calificación menor a 1');
+}
+if (dispatch('calificarParticipanteActividadCoord', { token: adminToken, id_evento: idAct1, id_usuario: idAna, calificacion: 11 }).ok) {
+  throw new Error('Debe rechazar calificación mayor a 10');
+}
+const resCalLote = dispatch('calificarParticipanteActividadCoord', {
+  token: adminToken,
+  id_evento: idAct1,
+  evaluaciones: [
+    { id_usuario: idAna, estatus: 'calificada', calificacion: 9.2, observaciones: 'Excelente análisis' },
+    { id_usuario: idRotanteTest, estatus: 'calificada', calificacion: 8.5, observaciones: 'Cumplió criterios' },
+    { id_usuario: idAdminTest, estatus: 'calificada', calificacion: 10, observaciones: 'Participación docente' }
+  ]
+});
+if (!resCalLote.ok) throw new Error('Falló calificarParticipanteActividadCoord en lote: ' + resCalLote.error);
+const calRowsAct = sheetsData.Calificaciones.slice(1);
+const kactAna = calRowsAct.find(r => r[0] === 'KACT-' + idAct1 + '-' + idAna);
+const kactRot = calRowsAct.find(r => r[0] === 'KACT-' + idAct1 + '-' + idRotanteTest);
+const kactAdmin = calRowsAct.find(r => r[0] === 'KACT-' + idAct1 + '-' + idAdminTest);
+if (!kactAna || kactAna[3] !== 'tarea' || Number(kactAna[5]) !== 9.2) {
+  throw new Error('Debe sincronizar KACT-* de Ana con actividad="tarea" y puntaje 9.2: ' + JSON.stringify(kactAna));
+}
+if (!kactRot || kactRot[3] !== 'tarea' || Number(kactRot[5]) !== 8.5) {
+  throw new Error('Debe sincronizar KACT-* de Rotante con actividad="tarea" y puntaje 8.5: ' + JSON.stringify(kactRot));
+}
+if (kactAdmin) {
+  throw new Error('NO debe crear KACT-* en Calificaciones para titular/adjunto');
+}
+// Protección contra edición/borrado manual de KACT-*
+if (dispatch('guardarCalificacionExtra', { token: adminToken, id_calif: 'KACT-' + idAct1 + '-' + idAna, id_usuario: idAna, actividad: 'tarea', puntaje: 7 }).ok) {
+  throw new Error('Debe bloquear edición manual de KACT-* en guardarCalificacionExtra');
+}
+if (dispatch('eliminarCalificacionExtra', { token: adminToken, id_calif: 'KACT-' + idAct1 + '-' + idAna }).ok) {
+  throw new Error('Debe bloquear borrado manual de KACT-* en eliminarCalificacionExtra');
+}
+// Aviso de calificación al participante
+if (!dispatch('obtenerTablero', { token: anaToken }).data.avisos.some(a => a.modulo === 'actividades' && String(a.titulo || '').includes('Calificación registrada'))) {
+  throw new Error('Debe notificar al participante al registrar calificación');
+}
+console.log('✓ 66. Actividades: escala 1-10, KACT-* (R1-R3/rotante sí, admin no), protección en Calificaciones y avisos verificados');
+
+// 67. Actividades — Limpieza automática de KACT-* al quitar calificación, cambiar a no calificable, remover participante o eliminar actividad
+dispatch('calificarParticipanteActividadCoord', { token: adminToken, id_evento: idAct1, id_usuario: idRotanteTest, estatus: 'entregada', calificacion: null });
+if (sheetsData.Calificaciones.slice(1).some(r => r[0] === 'KACT-' + idAct1 + '-' + idRotanteTest)) {
+  throw new Error('Al borrar calificación debe eliminarse KACT-* del participante');
+}
+dispatch('guardarActividadCoordinacion', {
+  token: adminToken,
+  id_evento: idAct1,
+  nombre: 'Auditoría de Higiene de Manos',
+  categoria: 'Auditoría/Recorrido',
+  es_calificable: 'no',
+  usa_drive: 'sí',
+  grupos: ['rotante'],
+  personas: [idAna, idAdminTest],
+  notificar: false
+});
+if (sheetsData.Calificaciones.slice(1).some(r => String(r[0]).indexOf('KACT-' + idAct1 + '-') === 0)) {
+  throw new Error('Al cambiar es_calificable a no deben limpiarse los KACT-* de la actividad');
+}
+// Restaurar calificable y re-calificar para probar eliminarActividadCoordinacion
+dispatch('guardarActividadCoordinacion', {
+  token: adminToken,
+  id_evento: idAct1,
+  nombre: 'Auditoría de Higiene de Manos',
+  categoria: 'Auditoría/Recorrido',
+  es_calificable: 'sí',
+  usa_drive: 'sí',
+  grupos: ['rotante'],
+  personas: [idAna, idAdminTest],
+  notificar: false
+});
+if (!sheetsData.Calificaciones.slice(1).some(r => r[0] === 'KACT-' + idAct1 + '-' + idAna)) {
+  throw new Error('Al reactivar es_calificable debe re-sincronizarse KACT-* de calificaciones previas');
+}
+const resDelAct1 = dispatch('eliminarActividadCoordinacion', { token: adminToken, id_evento: idAct1 });
+if (!resDelAct1.ok || sheetsData.Calificaciones.slice(1).some(r => String(r[0]).indexOf('KACT-' + idAct1 + '-') === 0)) {
+  throw new Error('Al eliminar actividad deben limpiarse sus KACT-*: ' + JSON.stringify(resDelAct1));
+}
+console.log('✓ 67. Actividades: limpieza automática de KACT-* al quitar nota, desactivar calificable y eliminar actividad verificada');
+
+// 68. Actividades — Pendientes en Inicio ("Por hacer") para participante y entregas por revisar para coordinación
+const resAct2 = dispatch('guardarActividadCoordinacion', {
+  token: adminToken,
+  nombre: 'Comisión de Seguridad del Paciente',
+  categoria: 'Comisión especial',
+  fecha: '2026-11-10',
+  fecha_limite: '2026-12-30',
+  estatus: 'en curso',
+  es_calificable: 'sí',
+  usa_drive: 'sí',
+  personas: [idAna, idLuis]
+});
+if (!resAct2.ok) throw new Error('Falló crear Act2: ' + resAct2.error);
+const idAct2 = resAct2.data.id_evento;
+const pendAnaAct2 = dispatch('obtenerTablero', { token: anaToken }).data.pendientes;
+if (!pendAnaAct2.some(p => p.nav_to === 'actividades' && p.ref_id === idAct2)) {
+  throw new Error('Inicio debe mostrar actividad pendiente para el participante: ' + JSON.stringify(pendAnaAct2));
+}
+subirEvAct(anaToken, idAct2, 'comision_ana.pdf');
+const pendAdminAct2 = dispatch('obtenerTablero', { token: adminToken }).data.pendientes;
+if (!pendAdminAct2.some(p => p.nav_to === 'actividades' && String(p.titulo || '').includes('Entregas por revisar'))) {
+  throw new Error('Inicio de coordinación debe mostrar entregas por revisar en Actividades: ' + JSON.stringify(pendAdminAct2));
+}
+console.log('✓ 68. Actividades: integración con Inicio ("Por hacer") para participantes y coordinación verificada');
+
+// 69. Actividades — Sin Drive bloquea subida y No calificable rechaza nota numérica permitiendo estatus/observaciones
+const resActNoDr = dispatch('guardarActividadCoordinacion', {
+  token: adminToken,
+  nombre: 'Sesión Extraordinaria Presencial',
+  categoria: 'Sesión extraordinaria',
+  estatus: 'planeado',
+  es_calificable: 'no',
+  usa_drive: 'no',
+  personas: [idAna]
+});
+if (!resActNoDr.ok) throw new Error('Falló crear actividad sin Drive / no calificable: ' + resActNoDr.error);
+const idActNoDr = resActNoDr.data.id_evento;
+if (subirEvAct(anaToken, idActNoDr, 'no_debe.pdf').ok) {
+  throw new Error('Actividad con usa_drive="no" debe bloquear subida de evidencia');
+}
+if (dispatch('calificarParticipanteActividadCoord', { token: adminToken, id_evento: idActNoDr, id_usuario: idAna, calificacion: 9 }).ok) {
+  throw new Error('Actividad no calificable debe rechazar calificación numérica');
+}
+const resObsNoCal = dispatch('calificarParticipanteActividadCoord', { token: adminToken, id_evento: idActNoDr, id_usuario: idAna, estatus: 'entregada', observaciones: 'Asistencia confirmada' });
+if (!resObsNoCal.ok || sheetsData.Calificaciones.slice(1).some(r => String(r[0]).indexOf('KACT-' + idActNoDr + '-') === 0)) {
+  throw new Error('Actividad no calificable debe permitir estatus/observaciones sin crear KACT-*: ' + JSON.stringify(resObsNoCal));
+}
+console.log('✓ 69. Actividades: bloqueo de Drive desactivado y seguimiento no calificable sin KACT-* verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (69/69) ---');

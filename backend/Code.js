@@ -28,6 +28,7 @@ const CARPETA_DRIVE_ROTACIONES = 'Rotaciones y Proyectos Calidad ISSSTE';
 const CARPETA_DRIVE_CLASES_PRES = 'Clases y Presentaciones Calidad ISSSTE';
 const CARPETA_DRIVE_ACTIVIDADES_CLASE = 'Actividades Clases Calidad ISSSTE';
 const CARPETA_DRIVE_TESIS = 'Tesis Calidad ISSSTE';
+const CARPETA_DRIVE_ACTIVIDADES_COORD = 'Actividades Coordinación Calidad ISSSTE';
 const DIRECTORIO_SHEET_ID = '10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc';
 // Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
 // Al pasar a producción, dejar vacío ('') y configurar los destinatarios definitivos.
@@ -167,6 +168,11 @@ function doPost(e) {
       subirDocumentoTesis,
       eliminarDocumentoTesis,
       revisarElementoTesis,
+      guardarActividadCoordinacion,
+      eliminarActividadCoordinacion,
+      subirEvidenciaActividadCoord,
+      eliminarEvidenciaActividadCoord,
+      calificarParticipanteActividadCoord,
       registrarTokenPush,
       eliminarTokenPush,
       probarPush
@@ -237,7 +243,7 @@ function fechaHoraActualISO() {
 }
 
 /* ---------- AVISOS, CHAT INTERNO Y NOTIFICACIONES ---------- */
-const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'calificaciones', 'tesis', 'expediente', 'evaluaciones', 'disciplina'];
+const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'calificaciones', 'tesis', 'actividades', 'expediente', 'evaluaciones', 'disciplina'];
 
 function parsearDestinatarios(destStr) {
   if (Array.isArray(destStr)) {
@@ -1814,6 +1820,35 @@ function obtenerTablero(d) {
     }
   }
 
+  // 5c. Actividades de la Coordinación (todos los usuarios vigentes)
+  const actividadesCoord = obtenerActividadesCoordTablero_(u, mapaUsuarios, hoyISO);
+  actividadesCoord.forEach(a => {
+    if (a.estatus !== 'realizado' && a.mi_participacion && a.mi_participacion.estatus === 'pendiente') {
+      pendientes.push({
+        titulo: 'Actividad pendiente: ' + a.nombre,
+        detalle: a.fecha_limite
+          ? (a.vencida ? 'Vencida el ' + a.fecha_limite : 'Fecha límite: ' + a.fecha_limite)
+          : (a.categoria || 'Actividad de la coordinación'),
+        urgente: Boolean(a.vencida || a.por_vencer),
+        nav_to: 'actividades',
+        ref_id: a.id_evento
+      });
+    }
+  });
+  if (esAdmin) {
+    const actsConEntregas = actividadesCoord.filter(a => a.resumen && a.resumen.por_revisar > 0);
+    if (actsConEntregas.length > 0) {
+      const totalPorRevisar = actsConEntregas.reduce((sum, a) => sum + a.resumen.por_revisar, 0);
+      pendientes.push({
+        titulo: 'Entregas por revisar en Actividades: ' + totalPorRevisar,
+        detalle: actsConEntregas.length + ' actividad(es) con evidencias pendientes de revisión/calificación',
+        urgente: true,
+        nav_to: 'actividades',
+        ref_id: actsConEntregas.length === 1 ? actsConEntregas[0].id_evento : ''
+      });
+    }
+  }
+
   // 7. Tarjetas de resumen
   const proxGuardia = guardias.find(g => g.id_usuario === u.id_usuario && g.fecha >= hoyISO);
   let tarjetas = [];
@@ -1886,7 +1921,9 @@ function obtenerTablero(d) {
     categorias_retro: categoriasRetro,
     recursos: recursos,
     tesis: tesisLista,
-    catalogo_tesis: u.rol === 'rotante' ? null : obtenerCatalogoTesis_()
+    catalogo_tesis: u.rol === 'rotante' ? null : obtenerCatalogoTesis_(),
+    actividades_coordinacion: actividadesCoord,
+    categorias_actividades: CATEGORIAS_ACTIVIDAD_COORD
   };
   } finally {
     _CACHE_LECTURA_ACTIVO = false;
@@ -6547,6 +6584,9 @@ function guardarCalificacionExtra(d) {
       if (idCalif.indexOf('KROT-') === 0) {
         throw new Error('Las calificaciones de rotación (KROT-*) se editan desde el módulo de Rotaciones.');
       }
+      if (idCalif.indexOf('KACT-') === 0) {
+        throw new Error('Las calificaciones de actividades de coordinación (KACT-*) se gestionan desde el módulo de Actividades.');
+      }
       const ex = filas('Calificaciones').find(x => x.id_calif === idCalif);
       if (!ex) throw new Error('Registro de calificación no encontrado');
       actualizar('Calificaciones', ex._fila, {
@@ -6600,6 +6640,9 @@ function eliminarCalificacionExtra(d) {
   if (!idCalif) throw new Error('ID de calificación requerido');
   if (idCalif.indexOf('KROT-') === 0) {
     throw new Error('Las calificaciones de rotación (KROT-*) se gestionan desde el módulo de Rotaciones.');
+  }
+  if (idCalif.indexOf('KACT-') === 0) {
+    throw new Error('Las calificaciones de actividades de coordinación (KACT-*) se gestionan desde el módulo de Actividades.');
   }
   return conBloqueo(() => {
     const ex = filas('Calificaciones').find(x => x.id_calif === idCalif);
@@ -8182,6 +8225,797 @@ function revisarElementoTesis(d) {
       mensaje: decision === 'correccion' ? 'Correcciones enviadas y notificadas al residente.' : 'Elemento aprobado y notificado al residente.',
       avance_pct: resumen.avance_pct,
       resumen: resumen
+    };
+  });
+}
+
+/* ================================================================
+   MÓDULO: ACTIVIDADES DE LA COORDINACIÓN (Eventos_coordinacion)
+   Participan todos los usuarios vigentes: titular, adjunto, R1-R3 y rotante.
+   Sincroniza KACT-<id_evento>-<id_usuario> (actividad: 'tarea') en Calificaciones
+   para R1-R3 y rotantes cuando es_calificable === 'sí'.
+================================================================ */
+const CATEGORIAS_ACTIVIDAD_COORD = [
+  'Comité',
+  'Auditoría/Recorrido',
+  'Comisión especial',
+  'Tarea académica',
+  'Proyecto institucional',
+  'Sesión extraordinaria',
+  'Otro'
+];
+const ESTATUS_ACTIVIDAD_COORD = ['planeado', 'en curso', 'realizado'];
+const ESTATUS_PART_ACTIVIDAD_COORD = ['pendiente', 'entregada', 'calificada', 'no entregada'];
+const COLS_EVENTOS_COORD = [
+  'id_evento',
+  'nombre',
+  'fecha',
+  'responsable',
+  'estatus',
+  'tareas',
+  'categoria',
+  'fecha_limite',
+  'ciclo',
+  'trimestre',
+  'es_calificable',
+  'usa_drive',
+  'carpeta_drive_id',
+  'carpeta_drive_url',
+  'detalle_json'
+];
+const ROLES_BOLETA_ACT_COORD = ['R1', 'R2', 'R3', 'rotante'];
+
+function esValorSi_(val, defaultVal) {
+  if (val === undefined || val === null || String(val).trim() === '') return Boolean(defaultVal);
+  if (val === true) return true;
+  if (val === false) return false;
+  const s = String(val).trim().toLowerCase();
+  if (['sí', 'si', 'true', '1', 'yes', 's'].includes(s)) return true;
+  if (['no', 'false', '0', 'n'].includes(s)) return false;
+  return Boolean(defaultVal);
+}
+
+function trimestrePorFecha_(fechaISO) {
+  const f = normalizarFechaISO(fechaISO) || fechaHoyISO();
+  const m = Number(String(f).slice(5, 7)) || 11;
+  if (m >= 3 && m <= 6) return 'junio';
+  if (m >= 7 && m <= 9) return 'septiembre';
+  if (m >= 10 && m <= 11) return 'noviembre';
+  return 'febrero';
+}
+
+function parsearDetalleActividadCoord_(raw) {
+  const base = { grupos: [], involucrados: [], actualizado_por: '', actualizado_en: '' };
+  if (!raw) return base;
+  if (typeof raw === 'object') {
+    return {
+      grupos: Array.isArray(raw.grupos) ? raw.grupos : [],
+      involucrados: Array.isArray(raw.involucrados) ? raw.involucrados : [],
+      actualizado_por: String(raw.actualizado_por || ''),
+      actualizado_en: String(raw.actualizado_en || '')
+    };
+  }
+  try {
+    const parsed = JSON.parse(String(raw));
+    if (!parsed || typeof parsed !== 'object') return base;
+    return {
+      grupos: Array.isArray(parsed.grupos) ? parsed.grupos : [],
+      involucrados: Array.isArray(parsed.involucrados) ? parsed.involucrados : [],
+      actualizado_por: String(parsed.actualizado_por || ''),
+      actualizado_en: String(parsed.actualizado_en || '')
+    };
+  } catch (_) {
+    return base;
+  }
+}
+
+function crearParticipanteVacioCoord_(idUsuario) {
+  return {
+    id_usuario: idUsuario,
+    estatus: 'pendiente',
+    archivo_id: '',
+    archivo_nombre: '',
+    archivo_url: '',
+    archivo_mime: '',
+    comentario_entrega: '',
+    subido_en: '',
+    calificacion: null,
+    observaciones: '',
+    calificado_por: '',
+    calificado_en: ''
+  };
+}
+
+function resolverInvolucradosActivosCoord_(gruposIn, personasIn, usuariosActivos, prevInvolucrados) {
+  const tokensGrupoRaw = parsearDestinatarios(gruposIn);
+  const personasRaw = parsearDestinatarios(personasIn);
+  const gruposNorm = [];
+  const idsSet = {};
+  const prevMap = {};
+  (prevInvolucrados || []).forEach(p => {
+    if (p && p.id_usuario) prevMap[p.id_usuario] = p;
+  });
+
+  const activosMap = {};
+  (usuariosActivos || []).forEach(usr => {
+    if (String(usr.estado || '').trim().toLowerCase() === 'activo') {
+      activosMap[usr.id_usuario] = usr;
+    }
+  });
+
+  const tokensGrupoValidos = ['todos', 'coordinacion', 'residentes', 'r1', 'r2', 'r3', 'rotante'];
+  tokensGrupoRaw.forEach(tok => {
+    const tl = String(tok || '').trim().toLowerCase();
+    if (!tl) return;
+    if (tokensGrupoValidos.includes(tl)) {
+      const canonical = tl === 'r1' ? 'R1' : (tl === 'r2' ? 'R2' : (tl === 'r3' ? 'R3' : tl));
+      if (!gruposNorm.includes(canonical)) gruposNorm.push(canonical);
+    } else if (activosMap[tok]) {
+      idsSet[tok] = true;
+    }
+  });
+
+  (usuariosActivos || []).forEach(usr => {
+    if (String(usr.estado || '').trim().toLowerCase() !== 'activo') return;
+    if (gruposNorm.length && destinatarioCoincideUsuario(gruposNorm, usr)) {
+      idsSet[usr.id_usuario] = true;
+    }
+  });
+
+  personasRaw.forEach(pid => {
+    if (activosMap[pid]) idsSet[pid] = true;
+  });
+
+  const idsOrdenados = Object.keys(idsSet);
+  const involucrados = idsOrdenados.map(id => {
+    const prev = prevMap[id];
+    if (prev) {
+      return Object.assign(crearParticipanteVacioCoord_(id), prev, { id_usuario: id });
+    }
+    return crearParticipanteVacioCoord_(id);
+  });
+  const removidos = (prevInvolucrados || [])
+    .map(p => p && p.id_usuario)
+    .filter(id => id && !idsSet[id]);
+  const nuevos = idsOrdenados.filter(id => !prevMap[id]);
+
+  return { grupos: gruposNorm, involucrados, removidos, nuevos, ids: idsOrdenados };
+}
+
+function obtenerOCrearCarpetaActividadCoord_(actObj) {
+  if (typeof DriveApp === 'undefined') return { id: '', url: '', folder: null };
+  try {
+    if (actObj.carpeta_drive_id) {
+      try {
+        const existing = DriveApp.getFolderById(actObj.carpeta_drive_id);
+        return { id: existing.getId(), url: existing.getUrl(), folder: existing };
+      } catch (_) { /* crear nuevamente si fue movida o eliminada */ }
+    }
+    const raiz = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_ACTIVIDADES_COORD);
+    const ciclo = String(actObj.ciclo || '').trim() || calcularCicloResidencia(actObj.fecha_limite || actObj.fecha || fechaHoyISO());
+    const carpCiclo = obtenerOCrearCarpetaDrive(raiz, 'Ciclo ' + ciclo);
+    const tituloClean = String(actObj.nombre || 'Actividad').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60).trim() || 'Actividad';
+    const nombreSub = tituloClean + ' (' + actObj.id_evento + ')';
+    const carpAct = obtenerOCrearCarpetaDrive(carpCiclo, nombreSub);
+    try {
+      carpAct.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (_) {}
+    return { id: carpAct.getId(), url: carpAct.getUrl(), folder: carpAct };
+  } catch (_) {
+    return { id: '', url: '', folder: null };
+  }
+}
+
+function limpiarCalifActividadCoord_(idEvento, idUsuarioOpcional) {
+  if (!idEvento || !hoja('Calificaciones')) return 0;
+  const hCal = hoja('Calificaciones');
+  const pref = 'KACT-' + idEvento + '-';
+  const targetExact = idUsuarioOpcional ? (pref + idUsuarioOpcional) : '';
+  const aBorrar = filas('Calificaciones')
+    .filter(x => {
+      const id = String(x.id_calif || '').trim();
+      return targetExact ? (id === targetExact) : (id.indexOf(pref) === 0);
+    })
+    .sort((a, b) => b._fila - a._fila);
+  aBorrar.forEach(item => hCal.deleteRow(item._fila));
+  if (aBorrar.length) delete _MEM_FILAS['Calificaciones'];
+  return aBorrar.length;
+}
+
+function sincronizarCalifActividadCoord_(actObj, partObj, usuarioPart, actor) {
+  if (!hoja('Calificaciones') || !actObj || !partObj || !partObj.id_usuario) return false;
+  const esCalif = String(actObj.es_calificable || '').trim().toLowerCase() === 'sí';
+  const rolPart = usuarioPart ? String(usuarioPart.rol || '').trim() : '';
+  const llevaBoleta = ROLES_BOLETA_ACT_COORD.includes(rolPart);
+  const rawNota = partObj.calificacion;
+  const tieneNota = rawNota !== null && rawNota !== undefined && String(rawNota).trim() !== '' && !isNaN(Number(rawNota));
+
+  if (!esCalif || !llevaBoleta || !tieneNota) {
+    limpiarCalifActividadCoord_(actObj.id_evento, partObj.id_usuario);
+    return false;
+  }
+
+  const puntaje = Number(Number(rawNota).toFixed(2));
+  const idCalif = 'KACT-' + actObj.id_evento + '-' + partObj.id_usuario;
+  const obsTxt = String(actObj.nombre || 'Actividad') + (partObj.observaciones ? ' · ' + String(partObj.observaciones).trim() : '');
+  const ahoraTS = fechaHoraActualISO();
+  const colsCal = ['id_calif', 'id_usuario', 'periodo', 'actividad', 'id_referencia', 'puntaje', 'peso'].concat(COLUMNAS_EXTRA_CALIFICACIONES);
+  const ex = filas('Calificaciones').find(x => String(x.id_calif || '').trim() === idCalif);
+  const payload = {
+    id_calif: idCalif,
+    id_usuario: partObj.id_usuario,
+    periodo: String(actObj.ciclo || '').trim() || calcularCicloResidencia(actObj.fecha_limite || actObj.fecha || fechaHoyISO()),
+    trimestre: String(actObj.trimestre || '').trim().toLowerCase() || trimestrePorFecha_(actObj.fecha_limite || actObj.fecha || fechaHoyISO()),
+    actividad: 'tarea',
+    id_referencia: actObj.id_evento,
+    puntaje: puntaje,
+    peso: 1,
+    observaciones: obsTxt,
+    detalle_json: '',
+    actualizado_por: (actor && actor.id_usuario) || '',
+    actualizado_en: ahoraTS
+  };
+  if (ex) {
+    actualizar('Calificaciones', ex._fila, payload);
+  } else {
+    agregarFilaPorEncabezado('Calificaciones', colsCal, payload);
+  }
+  return true;
+}
+
+function construirActividadCoordObj_(row, mapaUsuarios, hoyISO, viewerUsr) {
+  const esAdminViewer = viewerUsr && ADMIN_ROLES.includes(viewerUsr.rol);
+  const viewerId = viewerUsr ? viewerUsr.id_usuario : '';
+  const det = parsearDetalleActividadCoord_(row.detalle_json);
+  const fecha = normalizarFechaISO(row.fecha);
+  const fechaLimite = normalizarFechaISO(row.fecha_limite);
+  const ciclo = String(row.ciclo || '').trim() || calcularCicloResidencia(fechaLimite || fecha || hoyISO);
+  const trimestre = String(row.trimestre || '').trim().toLowerCase() || trimestrePorFecha_(fechaLimite || fecha || hoyISO);
+  const estatus = ESTATUS_ACTIVIDAD_COORD.includes(String(row.estatus || '').trim().toLowerCase())
+    ? String(row.estatus || '').trim().toLowerCase()
+    : 'planeado';
+  const esCalificable = esValorSi_(row.es_calificable, true) ? 'sí' : 'no';
+  const usaDrive = esValorSi_(row.usa_drive, false) ? 'sí' : 'no';
+
+  const involucradosEnriq = det.involucrados.map(p => {
+    const uInfo = mapaUsuarios[p.id_usuario] || null;
+    const califNum = (p.calificacion !== null && p.calificacion !== undefined && String(p.calificacion).trim() !== '' && !isNaN(Number(p.calificacion)))
+      ? Number(p.calificacion)
+      : null;
+    const estP = ESTATUS_PART_ACTIVIDAD_COORD.includes(String(p.estatus || '').trim().toLowerCase())
+      ? String(p.estatus || '').trim().toLowerCase()
+      : 'pendiente';
+    return {
+      id_usuario: p.id_usuario,
+      nombre: uInfo ? uInfo.nombre : p.id_usuario,
+      rol: uInfo ? uInfo.rol : '',
+      grado: uInfo ? (uInfo.grado || uInfo.rol) : '',
+      estado_usuario: uInfo ? (uInfo.estado || '') : '',
+      estatus: estP,
+      archivo_id: p.archivo_id || '',
+      archivo_nombre: p.archivo_nombre || '',
+      archivo_url: p.archivo_url || '',
+      archivo_mime: p.archivo_mime || '',
+      comentario_entrega: p.comentario_entrega || '',
+      subido_en: p.subido_en || '',
+      calificacion: califNum,
+      observaciones: p.observaciones || '',
+      calificado_por: p.calificado_por || '',
+      nombre_califica: (p.calificado_por && mapaUsuarios[p.calificado_por]) ? mapaUsuarios[p.calificado_por].nombre : '',
+      calificado_en: p.calificado_en || ''
+    };
+  });
+
+  const miPart = involucradosEnriq.find(p => p.id_usuario === viewerId) || null;
+  if (!esAdminViewer && !miPart) return null;
+
+  let diffDias = null;
+  if (fechaLimite) {
+    const dLim = new Date(fechaLimite + 'T12:00:00Z');
+    const dHoy = new Date(hoyISO + 'T12:00:00Z');
+    if (!isNaN(dLim.getTime()) && !isNaN(dHoy.getTime())) {
+      diffDias = Math.round((dLim.getTime() - dHoy.getTime()) / 86400000);
+    }
+  }
+  const vencida = estatus !== 'realizado' && diffDias !== null && diffDias < 0;
+  const porVencer = estatus !== 'realizado' && diffDias !== null && diffDias >= 0 && diffDias <= 3;
+
+  const resumen = {
+    total_involucrados: involucradosEnriq.length,
+    pendientes: involucradosEnriq.filter(p => p.estatus === 'pendiente').length,
+    entregadas: involucradosEnriq.filter(p => Boolean(p.archivo_url || p.archivo_id) || p.estatus === 'entregada' || p.estatus === 'calificada').length,
+    por_revisar: involucradosEnriq.filter(p => p.estatus === 'entregada').length,
+    calificadas: involucradosEnriq.filter(p => p.calificacion !== null || p.estatus === 'calificada').length,
+    sin_calificar: esCalificable === 'sí'
+      ? involucradosEnriq.filter(p => p.calificacion === null && p.estatus !== 'no entregada').length
+      : 0,
+    no_entregadas: involucradosEnriq.filter(p => p.estatus === 'no entregada').length
+  };
+
+  const respInfo = mapaUsuarios[row.responsable] || null;
+  const etqGrupos = det.grupos.length ? formatearEtiquetaDestinatario(det.grupos.join(','), mapaUsuarios) : '';
+
+  return {
+    id_evento: String(row.id_evento || '').trim(),
+    nombre: String(row.nombre || '').trim(),
+    categoria: String(row.categoria || '').trim() || 'Otro',
+    descripcion: String(row.tareas || '').trim(),
+    fecha: fecha,
+    fecha_limite: fechaLimite,
+    ciclo: ciclo,
+    trimestre: trimestre,
+    responsable: String(row.responsable || '').trim(),
+    nombre_responsable: respInfo ? respInfo.nombre : (row.responsable || ''),
+    estatus: estatus,
+    es_calificable: esCalificable,
+    usa_drive: usaDrive,
+    carpeta_drive_id: String(row.carpeta_drive_id || '').trim(),
+    carpeta_drive_url: String(row.carpeta_drive_url || '').trim(),
+    grupos: det.grupos,
+    grupos_label: etqGrupos,
+    involucrados: esAdminViewer ? involucradosEnriq : (miPart ? [miPart] : []),
+    mi_participacion: miPart,
+    vencida: vencida,
+    por_vencer: porVencer,
+    dias_restantes: diffDias,
+    resumen: resumen,
+    actualizado_por: det.actualizado_por || '',
+    actualizado_en: det.actualizado_en || ''
+  };
+}
+
+function obtenerActividadesCoordTablero_(u, mapaUsuarios, hoyISO) {
+  if (!hoja('Eventos_coordinacion')) return [];
+  const lista = filas('Eventos_coordinacion')
+    .filter(r => r.id_evento && !esEjemplo(r.id_evento))
+    .map(r => construirActividadCoordObj_(r, mapaUsuarios, hoyISO, u))
+    .filter(Boolean);
+  lista.sort((a, b) => {
+    const aDone = a.estatus === 'realizado' ? 1 : 0;
+    const bDone = b.estatus === 'realizado' ? 1 : 0;
+    if (aDone !== bDone) return aDone - bDone;
+    const fa = a.fecha_limite || a.fecha || '9999-12-31';
+    const fb = b.fecha_limite || b.fecha || '9999-12-31';
+    if (aDone === 0 && fa !== fb) return fa.localeCompare(fb);
+    return fb.localeCompare(fa);
+  });
+  return lista;
+}
+
+function guardarActividadCoordinacion(d) {
+  const a = admin(d.token);
+  const nombre = String(d.nombre || d.titulo || '').trim();
+  if (!nombre) throw new Error('El título de la actividad es obligatorio.');
+  const categoria = String(d.categoria || '').trim() || 'Otro';
+  const descripcion = String(d.descripcion !== undefined ? d.descripcion : (d.tareas || '')).trim();
+  const hoy = fechaHoyISO();
+  const fecha = normalizarFechaISO(d.fecha || '') || hoy;
+  const fechaLimite = normalizarFechaISO(d.fecha_limite || '');
+  if (fechaLimite && fecha && fechaLimite < fecha) {
+    throw new Error('La fecha límite no puede ser anterior a la fecha de inicio.');
+  }
+  const refFecha = fechaLimite || fecha || hoy;
+  const ciclo = String(d.ciclo || '').trim() || calcularCicloResidencia(refFecha);
+  let trimestre = String(d.trimestre || '').trim().toLowerCase();
+  if (trimestre && !PERIODOS_TRIMESTRALES_VALIDOS.includes(trimestre)) {
+    throw new Error('Trimestre inválido (junio, septiembre, noviembre, febrero)');
+  }
+  if (!trimestre) trimestre = trimestrePorFecha_(refFecha);
+
+  const estatusRaw = String(d.estatus || 'planeado').trim().toLowerCase();
+  const estatus = ESTATUS_ACTIVIDAD_COORD.includes(estatusRaw) ? estatusRaw : 'planeado';
+  const esCalificable = esValorSi_(d.es_calificable, true) ? 'sí' : 'no';
+  const usaDrive = esValorSi_(d.usa_drive, false) ? 'sí' : 'no';
+
+  return conBloqueo(() => {
+    const usuariosTodos = filas('Usuarios');
+    const mapaUsuarios = {};
+    usuariosTodos.forEach(x => { mapaUsuarios[x.id_usuario] = x; });
+    const usuariosActivos = usuariosTodos.filter(x => String(x.estado || '').trim().toLowerCase() === 'activo');
+
+    const idEdit = String(d.id_evento || '').trim();
+    const existente = idEdit ? filas('Eventos_coordinacion').find(x => String(x.id_evento || '').trim() === idEdit) : null;
+    if (idEdit && !existente) throw new Error('Actividad no encontrada.');
+
+    const detPrev = existente ? parsearDetalleActividadCoord_(existente.detalle_json) : { grupos: [], involucrados: [] };
+    const gruposIn = d.grupos !== undefined ? d.grupos : (existente ? detPrev.grupos : []);
+    const personasIn = d.personas !== undefined ? d.personas : (d.involucrados !== undefined ? d.involucrados : (existente ? detPrev.involucrados.map(p => p.id_usuario) : []));
+
+    const resInv = resolverInvolucradosActivosCoord_(gruposIn, personasIn, usuariosActivos, detPrev.involucrados);
+    if (!resInv.involucrados.length) {
+      throw new Error('Selecciona al menos un grupo o usuario vigente (estado activo) involucrado.');
+    }
+
+    const idEvento = existente
+      ? String(existente.id_evento).trim()
+      : ('ACT-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100));
+
+    let carpetaId = existente ? String(existente.carpeta_drive_id || '').trim() : '';
+    let carpetaUrl = existente ? String(existente.carpeta_drive_url || '').trim() : '';
+    if (usaDrive === 'sí' && (!carpetaId || !carpetaUrl)) {
+      const carp = obtenerOCrearCarpetaActividadCoord_({
+        id_evento: idEvento,
+        nombre: nombre,
+        fecha: fecha,
+        fecha_limite: fechaLimite,
+        ciclo: ciclo,
+        carpeta_drive_id: carpetaId
+      });
+      if (carp.id) carpetaId = carp.id;
+      if (carp.url) carpetaUrl = carp.url;
+    }
+
+    const ahoraTS = fechaHoraActualISO();
+    const detObj = {
+      grupos: resInv.grupos,
+      involucrados: resInv.involucrados,
+      actualizado_por: a.id_usuario,
+      actualizado_en: ahoraTS
+    };
+
+    const rowData = {
+      id_evento: idEvento,
+      nombre: nombre,
+      fecha: fecha,
+      responsable: (existente && existente.responsable) ? existente.responsable : a.id_usuario,
+      estatus: estatus,
+      tareas: descripcion,
+      categoria: categoria,
+      fecha_limite: fechaLimite,
+      ciclo: ciclo,
+      trimestre: trimestre,
+      es_calificable: esCalificable,
+      usa_drive: usaDrive,
+      carpeta_drive_id: carpetaId,
+      carpeta_drive_url: carpetaUrl,
+      detalle_json: JSON.stringify(detObj)
+    };
+
+    if (existente) {
+      actualizar('Eventos_coordinacion', existente._fila, rowData);
+    } else {
+      agregarFilaPorEncabezado('Eventos_coordinacion', COLS_EVENTOS_COORD, rowData);
+    }
+
+    // Limpiar KACT-* de participantes removidos
+    resInv.removidos.forEach(uidRem => limpiarCalifActividadCoord_(idEvento, uidRem));
+
+    // Re-sincronizar KACT-* si cambió calificable, ciclo, trimestre o título
+    if (existente) {
+      resInv.involucrados.forEach(part => {
+        if (part.calificacion !== null && part.calificacion !== undefined && String(part.calificacion).trim() !== '') {
+          sincronizarCalifActividadCoord_(rowData, part, mapaUsuarios[part.id_usuario], a);
+        }
+      });
+    }
+
+    // Avisos automáticos (modulo: 'actividades')
+    const debenNotifIds = !existente
+      ? (d.notificar === false ? [] : resInv.ids)
+      : (d.notificar === true ? resInv.ids : (d.notificar === false ? [] : resInv.nuevos));
+
+    if (debenNotifIds.length) {
+      const etqBase = !existente ? 'Nueva actividad asignada: ' : 'Actividad actualizada / asignada: ';
+      const msg = a.nombre + ' asignó la actividad "' + nombre + '" (' + categoria + ')' +
+        (fechaLimite ? ' · Fecha límite: ' + fechaLimite : '') +
+        (usaDrive === 'sí' ? ' · Requiere evidencia en Drive.' : '.') +
+        (descripcion ? ' ' + descripcion : '');
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'actividades',
+        ref_id: idEvento,
+        destinatario: debenNotifIds,
+        titulo: etqBase + nombre,
+        mensaje: msg,
+        prioridad: d.prioridad === 'urgente' ? 'urgente' : 'normal',
+        id_autor: a.id_usuario
+      });
+    }
+
+    const objResp = construirActividadCoordObj_(rowData, mapaUsuarios, hoy, a);
+    return {
+      mensaje: existente ? 'Actividad actualizada correctamente.' : 'Actividad creada y avisos enviados.',
+      id_evento: idEvento,
+      actividad: objResp,
+      nuevos_notificados: debenNotifIds.length
+    };
+  });
+}
+
+function eliminarActividadCoordinacion(d) {
+  admin(d.token);
+  const idEvento = String(d.id_evento || '').trim();
+  if (!idEvento) throw new Error('ID de actividad requerido.');
+  return conBloqueo(() => {
+    const ex = filas('Eventos_coordinacion').find(x => String(x.id_evento || '').trim() === idEvento);
+    if (!ex) throw new Error('Actividad no encontrada.');
+    hoja('Eventos_coordinacion').deleteRow(ex._fila);
+    delete _MEM_FILAS['Eventos_coordinacion'];
+    const borradasCalif = limpiarCalifActividadCoord_(idEvento);
+    return {
+      mensaje: 'Actividad eliminada' + (borradasCalif ? ' y ' + borradasCalif + ' calificación(es) KACT-* limpiada(s).' : '.'),
+      id_evento: idEvento,
+      calificaciones_eliminadas: borradasCalif
+    };
+  });
+}
+
+function subirEvidenciaActividadCoord(d) {
+  const u = sesion(d.token);
+  if (String(u.estado || '').trim().toLowerCase() !== 'activo') {
+    throw new Error('Tu cuenta debe estar vigente (activa) para subir evidencia.');
+  }
+  const idEvento = String(d.id_evento || '').trim();
+  if (!idEvento) throw new Error('ID de actividad requerido.');
+
+  return conBloqueo(() => {
+    const ex = filas('Eventos_coordinacion').find(x => String(x.id_evento || '').trim() === idEvento);
+    if (!ex) throw new Error('Actividad no encontrada.');
+    if (!esValorSi_(ex.usa_drive, false)) {
+      throw new Error('Esta actividad no tiene habilitada la carga de evidencias en Drive.');
+    }
+    const det = parsearDetalleActividadCoord_(ex.detalle_json);
+    const part = det.involucrados.find(p => p.id_usuario === u.id_usuario);
+    if (!part) {
+      throw new Error('Solo los participantes involucrados en esta actividad pueden subir evidencia.');
+    }
+    if (part.archivo_url || part.archivo_id) {
+      throw new Error('Ya subiste tu evidencia para esta actividad. Elimínala primero si deseas subir un archivo nuevo.');
+    }
+
+    let urlFinal = String(d.url || '').trim();
+    let nombreArchivo = String(d.archivo_nombre || d.nombre_archivo || '').trim();
+    let mimeArchivo = String(d.archivo_mime || '').trim();
+    let driveFileId = '';
+
+    let carpetaId = String(ex.carpeta_drive_id || '').trim();
+    let carpetaUrl = String(ex.carpeta_drive_url || '').trim();
+
+    if (d.archivo_base64) {
+      if (typeof DriveApp === 'undefined') {
+        throw new Error('DriveApp no está disponible en este entorno.');
+      }
+      const carp = obtenerOCrearCarpetaActividadCoord_({
+        id_evento: idEvento,
+        nombre: ex.nombre,
+        fecha: normalizarFechaISO(ex.fecha),
+        fecha_limite: normalizarFechaISO(ex.fecha_limite),
+        ciclo: String(ex.ciclo || '').trim(),
+        carpeta_drive_id: carpetaId
+      });
+      if (carp.id) carpetaId = carp.id;
+      if (carp.url) carpetaUrl = carp.url;
+      const bytes = Utilities.base64Decode(String(d.archivo_base64));
+      const prefUsr = String(u.nombre || u.id_usuario).replace(/[\\/:*?"<>|]/g, '_').slice(0, 35);
+      const cleanName = String(nombreArchivo || 'evidencia.pdf').replace(/[\\/:*?"<>|]/g, '_');
+      const finalFileName = '[' + prefUsr + '] ' + cleanName;
+      const blob = Utilities.newBlob(bytes, mimeArchivo || 'application/octet-stream', finalFileName);
+      const archivo = carp.folder
+        ? carp.folder.createFile(blob)
+        : obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_ACTIVIDADES_COORD).createFile(blob);
+      try {
+        archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (_) {}
+      driveFileId = archivo.getId();
+      urlFinal = archivo.getUrl();
+      nombreArchivo = cleanName;
+    } else if (urlFinal) {
+      if (!/^https?:\/\//i.test(urlFinal)) {
+        throw new Error('Ingresa un enlace válido que inicie con https://');
+      }
+      if (!nombreArchivo) nombreArchivo = 'Enlace de evidencia';
+      if (!mimeArchivo) mimeArchivo = 'text/url';
+    }
+
+    if (!urlFinal) {
+      throw new Error('Adjunta un archivo o pega un enlace válido de Google Drive / Docs.');
+    }
+
+    const ahoraTS = fechaHoraActualISO();
+    part.archivo_id = driveFileId;
+    part.archivo_nombre = nombreArchivo || 'Evidencia';
+    part.archivo_url = urlFinal;
+    part.archivo_mime = mimeArchivo;
+    part.comentario_entrega = String(d.comentario || d.comentario_entrega || '').trim();
+    part.subido_en = ahoraTS;
+    if (part.estatus === 'pendiente' || part.estatus === 'no entregada') {
+      part.estatus = 'entregada';
+    }
+    det.actualizado_por = u.id_usuario;
+    det.actualizado_en = ahoraTS;
+
+    const patch = {
+      carpeta_drive_id: carpetaId,
+      carpeta_drive_url: carpetaUrl,
+      detalle_json: JSON.stringify(det)
+    };
+    actualizar('Eventos_coordinacion', ex._fila, patch);
+
+    registrarAvisoSistema({
+      tipo: 'sistema',
+      modulo: 'actividades',
+      ref_id: idEvento,
+      destinatario: 'coordinacion',
+      titulo: 'Evidencia subida: ' + ex.nombre,
+      mensaje: u.nombre + ' subió "' + part.archivo_nombre + '" en la actividad "' + ex.nombre + '"' + (part.comentario_entrega ? ' · ' + part.comentario_entrega : '.'),
+      prioridad: 'normal',
+      id_autor: u.id_usuario
+    });
+
+    return {
+      mensaje: 'Evidencia subida correctamente.',
+      participacion: part,
+      carpeta_drive_url: carpetaUrl
+    };
+  });
+}
+
+function eliminarEvidenciaActividadCoord(d) {
+  const u = sesion(d.token);
+  const idEvento = String(d.id_evento || '').trim();
+  if (!idEvento) throw new Error('ID de actividad requerido.');
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const targetUid = (esAdmin && d.id_usuario) ? String(d.id_usuario).trim() : u.id_usuario;
+
+  return conBloqueo(() => {
+    const ex = filas('Eventos_coordinacion').find(x => String(x.id_evento || '').trim() === idEvento);
+    if (!ex) throw new Error('Actividad no encontrada.');
+    const det = parsearDetalleActividadCoord_(ex.detalle_json);
+    const part = det.involucrados.find(p => p.id_usuario === targetUid);
+    if (!part) throw new Error('Participante no encontrado en esta actividad.');
+    if (!esAdmin && part.id_usuario !== u.id_usuario) {
+      throw new Error('Solo puedes eliminar tu propia evidencia.');
+    }
+    if (!part.archivo_id && !part.archivo_url) {
+      throw new Error('No hay evidencia registrada para eliminar.');
+    }
+
+    const oldFileId = part.archivo_id;
+    if (oldFileId && typeof DriveApp !== 'undefined') {
+      try {
+        DriveApp.getFileById(oldFileId).setTrashed(true);
+      } catch (_) {}
+    }
+
+    part.archivo_id = '';
+    part.archivo_nombre = '';
+    part.archivo_url = '';
+    part.archivo_mime = '';
+    part.comentario_entrega = '';
+    part.subido_en = '';
+    if (part.estatus === 'entregada' && (part.calificacion === null || part.calificacion === undefined || String(part.calificacion).trim() === '')) {
+      part.estatus = 'pendiente';
+    }
+    det.actualizado_por = u.id_usuario;
+    det.actualizado_en = fechaHoraActualISO();
+
+    actualizar('Eventos_coordinacion', ex._fila, { detalle_json: JSON.stringify(det) });
+
+    return {
+      mensaje: 'Evidencia eliminada' + (oldFileId ? ' y enviada a la papelera de Drive.' : '.'),
+      participacion: part
+    };
+  });
+}
+
+function calificarParticipanteActividadCoord(d) {
+  const a = admin(d.token);
+  const idEvento = String(d.id_evento || '').trim();
+  if (!idEvento) throw new Error('ID de actividad requerido.');
+
+  const listaEval = Array.isArray(d.evaluaciones) && d.evaluaciones.length
+    ? d.evaluaciones
+    : [{
+        id_usuario: d.id_usuario,
+        estatus: d.estatus,
+        calificacion: d.calificacion,
+        observaciones: d.observaciones
+      }];
+
+  return conBloqueo(() => {
+    const ex = filas('Eventos_coordinacion').find(x => String(x.id_evento || '').trim() === idEvento);
+    if (!ex) throw new Error('Actividad no encontrada.');
+    const esCalif = esValorSi_(ex.es_calificable, true);
+    const det = parsearDetalleActividadCoord_(ex.detalle_json);
+    const usuariosMap = {};
+    filas('Usuarios').forEach(x => { usuariosMap[x.id_usuario] = x; });
+    const ahoraTS = fechaHoraActualISO();
+
+    const actMeta = {
+      id_evento: idEvento,
+      nombre: String(ex.nombre || '').trim(),
+      fecha: normalizarFechaISO(ex.fecha),
+      fecha_limite: normalizarFechaISO(ex.fecha_limite),
+      ciclo: String(ex.ciclo || '').trim() || calcularCicloResidencia(normalizarFechaISO(ex.fecha_limite || ex.fecha) || fechaHoyISO()),
+      trimestre: String(ex.trimestre || '').trim().toLowerCase() || trimestrePorFecha_(normalizarFechaISO(ex.fecha_limite || ex.fecha) || fechaHoyISO()),
+      es_calificable: esCalif ? 'sí' : 'no'
+    };
+
+    const actualizados = [];
+    const avisosPendientes = [];
+
+    listaEval.forEach(item => {
+      const uid = String((item && item.id_usuario) || '').trim();
+      if (!uid) throw new Error('ID de participante requerido.');
+      const part = det.involucrados.find(p => p.id_usuario === uid);
+      if (!part) throw new Error('Participante no encontrado en la actividad: ' + uid);
+
+      const prevNota = (part.calificacion !== null && part.calificacion !== undefined && String(part.calificacion).trim() !== '') ? Number(part.calificacion) : null;
+      const prevObs = String(part.observaciones || '').trim();
+      const prevEst = String(part.estatus || 'pendiente').trim().toLowerCase();
+
+      let nuevaNota = prevNota;
+      if (item.calificacion !== undefined) {
+        const raw = item.calificacion;
+        if (raw === null || String(raw).trim() === '') {
+          nuevaNota = null;
+        } else {
+          if (!esCalif) {
+            throw new Error('Esta actividad no es calificable; no se puede asignar calificación numérica.');
+          }
+          const num = Number(raw);
+          if (isNaN(num) || !isFinite(num) || num < 1 || num > 10) {
+            throw new Error('La calificación debe estar en la escala institucional de 1 a 10.');
+          }
+          nuevaNota = Number(num.toFixed(2));
+        }
+      }
+
+      let nuevoEst = String(item.estatus !== undefined ? item.estatus : prevEst).trim().toLowerCase();
+      if (!ESTATUS_PART_ACTIVIDAD_COORD.includes(nuevoEst)) {
+        nuevoEst = nuevaNota !== null ? 'calificada' : ((part.archivo_url || part.archivo_id) ? 'entregada' : 'pendiente');
+      }
+      if (nuevaNota !== null && nuevoEst !== 'no entregada') {
+        nuevoEst = 'calificada';
+      } else if (nuevaNota === null && nuevoEst === 'calificada') {
+        nuevoEst = (part.archivo_url || part.archivo_id) ? 'entregada' : 'pendiente';
+      }
+
+      const nuevaObs = item.observaciones !== undefined ? String(item.observaciones || '').trim() : prevObs;
+
+      part.calificacion = nuevaNota;
+      part.estatus = nuevoEst;
+      part.observaciones = nuevaObs;
+      part.calificado_por = a.id_usuario;
+      part.calificado_en = ahoraTS;
+
+      const sincKact = sincronizarCalifActividadCoord_(actMeta, part, usuariosMap[uid], a);
+      actualizados.push({ id_usuario: uid, estatus: nuevoEst, calificacion: nuevaNota, sincronizado_kact: sincKact });
+
+      const cambioAlgo = (prevNota !== nuevaNota) || (prevObs !== nuevaObs) || (prevEst !== nuevoEst);
+      if (cambioAlgo && d.notificar !== false && uid !== a.id_usuario) {
+        avisosPendientes.push({
+          uid,
+          nota: nuevaNota,
+          est: nuevoEst,
+          obs: nuevaObs
+        });
+      }
+    });
+
+    det.actualizado_por = a.id_usuario;
+    det.actualizado_en = ahoraTS;
+    actualizar('Eventos_coordinacion', ex._fila, { detalle_json: JSON.stringify(det) });
+
+    avisosPendientes.forEach(av => {
+      const msg = a.nombre + ' actualizó tu evaluación en "' + actMeta.nombre + '": ' +
+        (av.nota !== null ? av.nota + '/10' : ('estatus ' + av.est)) +
+        (av.obs ? ' · ' + av.obs : '.');
+      registrarAvisoSistema({
+        tipo: 'sistema',
+        modulo: 'actividades',
+        ref_id: idEvento,
+        destinatario: av.uid,
+        titulo: av.nota !== null ? ('Calificación registrada: ' + actMeta.nombre) : ('Revisión de actividad: ' + actMeta.nombre),
+        mensaje: msg,
+        prioridad: (av.nota !== null && av.nota < 8) || av.est === 'no entregada' ? 'urgente' : 'normal',
+        id_autor: a.id_usuario
+      });
+    });
+
+    return {
+      mensaje: actualizados.length === 1 ? 'Evaluación guardada correctamente.' : (actualizados.length + ' evaluaciones guardadas correctamente.'),
+      actualizados: actualizados
     };
   });
 }

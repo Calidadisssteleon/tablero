@@ -1203,6 +1203,59 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
   .tesis-bar{flex-direction:column;align-items:stretch}
   .tesis-filters select,.tesis-filters input{flex:1;min-width:120px}
 }
+/* ── Actividades de la Coordinación ── */
+.actc-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.actc-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1}
+.actc-filters select,.actc-filters input{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;min-height:36px}
+.actc-filters input{min-width:180px;flex:1;max-width:280px}
+.actc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px}
+.actc-kpi{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:14px;padding:12px 14px;cursor:pointer;transition:.16s}
+.actc-kpi:hover{transform:translateY(-1px);box-shadow:var(--sh)}
+.actc-kpi b{display:block;font-size:24px;line-height:1.1;color:var(--title);font-weight:800}
+.actc-kpi span{font-size:11.5px;color:var(--mut);font-weight:600}
+.actc-kpi.ok{border-left-color:var(--ok)}
+.actc-kpi.warn{border-left-color:var(--warn)}
+.actc-kpi.bad{border-left-color:var(--bad)}
+.actc-kpi.gd{border-left-color:var(--gold)}
+.actc-list{display:grid;gap:12px}
+.actc-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;transition:.16s}
+.actc-card:hover{box-shadow:var(--sh)}
+.actc-card.vencida{border-left:4px solid var(--bad)}
+.actc-card.porvencer{border-left:4px solid var(--warn)}
+.actc-card.done{opacity:.88;border-left:4px solid var(--ok)}
+.actc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.actc-title{font-size:15.5px;font-weight:800;color:var(--title);line-height:1.25}
+.actc-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut)}
+.actc-desc{font-size:13px;color:var(--ink);line-height:1.45;white-space:pre-line}
+.actc-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)}
+.actc-stats{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut);align-items:center}
+.actc-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.actc-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actc-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.actc-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.actc-toggle-grp{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.actc-toggle-grp button{border:0;background:transparent;color:var(--mut);padding:5px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.actc-toggle-grp button.on{background:var(--navy);color:#fff}
+.actc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.actc-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer}
+.actc-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.actc-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:6px;max-height:190px;overflow:auto;padding:8px;background:var(--chip);border:1px solid var(--line);border-radius:10px}
+.actc-person{display:flex;align-items:center;gap:7px;font-size:12.5px;padding:4px 6px;border-radius:7px;cursor:pointer;background:var(--card);border:1px solid var(--line)}
+.actc-person input{accent-color:var(--navy);width:15px;height:15px;flex:none}
+.actc-tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.actc-tbl{width:100%;border-collapse:collapse;min-width:740px;font-size:12.5px}
+.actc-tbl th{background:var(--chip);color:var(--title);font-weight:700;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.actc-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.actc-tbl tr:last-child td{border-bottom:0}
+.actc-tbl input,.actc-tbl select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:12.5px}
+.actc-upload-box{background:var(--chip);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.actc-done-box{background:var(--chip);border:1px solid var(--ok);border-left:4px solid var(--ok);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.actc-eval-box{background:var(--chip);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+@media(max-width:780px){
+  .actc-grid2,.actc-grid3{grid-template-columns:1fr}
+  .actc-bar{flex-direction:column;align-items:stretch}
+  .actc-filters select,.actc-filters input{flex:1;min-width:120px;max-width:none}
+}
 @media print{
   .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#syncPill,#pwaSplash{display:none!important}
   .main-area,.content{padding:0!important}
@@ -1520,6 +1573,11 @@ let tesisFase='todas';
 let tesisSem='todos';
 let tesisQuery='';
 let tesisMyTab='datos';
+let actCiclo='';
+let actTrim='todos';
+let actEst='activas';
+let actRol='todos';
+let actQuery='';
 let mcY=new Date().getFullYear(),mcM=new Date().getMonth();
 let mcSelD=null;
 let temTab='resumen'; // 'resumen' | 'original'
@@ -1545,6 +1603,7 @@ const IC={
   avisos:_i('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',18),
   expediente:_i('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="12" cy="13" r="2.2"/><path d="M8.5 18.5c.8-1.6 2-2.3 3.5-2.3s2.7.7 3.5 2.3"/>',18),
   tesis:_i('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',18),
+  actividades:_i('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M9 14l2 2 4-4"/>',18),
   book:_i('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
   list:_i('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
   print:_i('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
@@ -1782,6 +1841,15 @@ function _restaurarModalDesdeHistorial(mdState){
     openTesisResidenteMd(mdState.uid,mdState.tab||'datos',{_fromPopstate:true});
     return;
   }
+  if(mdState.type==='actDet'&&mdState.id){
+    openActividadCoordMd(mdState.id,{_fromPopstate:true});
+    return;
+  }
+  if(mdState.type==='actEdit'){
+    const act=mdState.id?((D&&D.actividades_coordinacion)||[]).find(x=>x.id_evento===mdState.id):null;
+    openActividadCoordFormMd(act||null,{_fromPopstate:true});
+    return;
+  }
   _closeMdDom();
   _curMdState=null;
 }
@@ -1828,6 +1896,11 @@ function getSnapshot(){
     tesisSem,
     tesisQuery,
     tesisMyTab,
+    actCiclo,
+    actTrim,
+    actEst,
+    actRol,
+    actQuery,
     mcY,
     mcM,
     scrollY:window.scrollY||0
@@ -1900,6 +1973,12 @@ function applySnapshot(snap){
   tesisSem=snap.tesisSem||'todos';
   tesisQuery=snap.tesisQuery||'';
   tesisMyTab=snap.tesisMyTab||'datos';
+  if(snap.actCiclo) actCiclo=snap.actCiclo;
+  else if(!actCiclo) actCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  actTrim=snap.actTrim||'todos';
+  actEst=snap.actEst||'activas';
+  actRol=snap.actRol||'todos';
+  actQuery=snap.actQuery||'';
   if(typeof snap.mcY==='number') mcY=snap.mcY;
   if(typeof snap.mcM==='number') mcM=snap.mcM;
 
@@ -1950,6 +2029,11 @@ function nav(nextView,opts={}){
   if(opts.tesisSem!==undefined) tesisSem=opts.tesisSem;
   if(opts.tesisQuery!==undefined) tesisQuery=opts.tesisQuery;
   if(opts.tesisMyTab!==undefined) tesisMyTab=opts.tesisMyTab;
+  if(opts.actCiclo!==undefined) actCiclo=opts.actCiclo;
+  if(opts.actTrim!==undefined) actTrim=opts.actTrim;
+  if(opts.actEst!==undefined) actEst=opts.actEst;
+  if(opts.actRol!==undefined) actRol=opts.actRol;
+  if(opts.actQuery!==undefined) actQuery=opts.actQuery;
   if(opts.temTab!==undefined) temTab=opts.temTab;
   if(opts.expTab!==undefined) expTab=opts.expTab;
   if(opts.avTab!==undefined) avTab=opts.avTab;
@@ -2096,6 +2180,7 @@ function aplicarDashEnPantalla(preserveState,isBg){
   if(!D) return;
   if(!clsCiclo) clsCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
   if(!rotCiclo) rotCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
+  if(!actCiclo) actCiclo=D.ciclo_actual||calcularCicloResidencia(hoyISO());
   $('authSection').style.display='none';
   $('appSection').style.display='flex';
   syncAppBadgeAndNotifs(D,false);
@@ -2221,6 +2306,7 @@ function getNavItems(){
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['calificaciones','Mis Calificaciones',IC.chart]);
   if(isAdmin()) items.push(['tesis','Tesis',IC.tesis]);
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['tesis','Mi Tesis',IC.tesis]);
+  items.push(['actividades',isAdmin()?'Actividades':'Mis Actividades',IC.actividades]);
   items.push(['solic','Solicitudes',IC.solic]);
   if(isAdmin()) items.push(['expediente','Expedientes',IC.expediente]);
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['expediente','Mi Expediente',IC.expediente]);
@@ -2236,6 +2322,7 @@ const TITLES={
   rotaciones:['Rotaciones','Cronograma anual Mar–Feb, sede intrahospitalaria, externas y vacaciones oficiales'],
   calificaciones:['Calificaciones','Evaluación trimestral oficial ISSSTE León, rubros integrados y boletas'],
   tesis:['Tesis de Titulación','Seguimiento normativo NOM-001 / NOM-012 / NOM-004, comités CI/CEI, 10 secciones y Drive'],
+  actividades:['Actividades de la Coordinación','Comités, auditorías, comisiones, evidencias en Drive y calificación integrada'],
   solic:['Solicitudes e Incidencias','Vacaciones, permisos y aprobaciones'],
   expediente:['Expedientes','Datos personales, documentos, evaluaciones y trayectoria'],
   claseDetail:['Detalle de Clase','Presentación, plazos y retroalimentación'],
@@ -2253,7 +2340,8 @@ function renderApp(){
   const salNom=u.nombre.split(' ').slice(0,2).join(' ');
   const expTitle=isAdmin()?'Expedientes':(u.rol==='rotante'?'Mi Perfil':'Mi Expediente');
   const tesisTitle=isAdmin()?'Tesis de Titulación':'Mi Tesis';
-  $('pageTitle').textContent=view==='inicio'?'Hola, '+salNom:(view==='expediente'?expTitle:(view==='tesis'?tesisTitle:ti[0]));
+  const actTitle=isAdmin()?'Actividades de la Coordinación':'Mis Actividades';
+  $('pageTitle').textContent=view==='inicio'?'Hola, '+salNom:(view==='expediente'?expTitle:(view==='tesis'?tesisTitle:(view==='actividades'?actTitle:ti[0])));
   $('pageSub').textContent=ti[1];
   $('userName').textContent=u.nombre;
   $('userRole').textContent=roleLabelLong(u.rol);
@@ -2293,7 +2381,7 @@ function renderApp(){
   }).join('');
   $('navBtns').innerHTML=navHtml;
 
-  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,calificaciones:vCalificaciones,tesis:vTesis,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
+  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,calificaciones:vCalificaciones,tesis:vTesis,actividades:vActividades,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
   $('viewCont').innerHTML=(fns[view]||vInicio)();
   attachEv();
 }
@@ -2385,7 +2473,7 @@ function vInicio(){
     h+=D.pendientes.map(p=>{
       let attr='';
       if(p.id_clase) attr=`data-nav-cls="${esc(p.id_clase)}" style="cursor:pointer"`;
-      else if(p.nav_to) attr=`data-tile-nav="${esc(p.nav_to)}" data-tile-gf="${esc(p.guard_filter||'')}" style="cursor:pointer"`;
+      else if(p.nav_to) attr=`data-tile-nav="${esc(p.nav_to)}" data-tile-gf="${esc(p.guard_filter||'')}" data-tile-ref="${esc(p.ref_id||'')}" style="cursor:pointer"`;
       return`<div class="row" ${attr}>
         <div class="rm"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></div>
         <span class="pill ${p.urgente?'c':'g'}">${p.urgente?'Urgente':'Pendiente'}</span>
@@ -2439,6 +2527,7 @@ const AV_MODS={
   rotaciones:'Rotaciones',
   calificaciones:'Calificaciones',
   tesis:'Tesis',
+  actividades:'Actividades',
   solic:'Solicitudes',
   expediente:'Expedientes',
   evaluaciones:'Evaluaciones',
@@ -2468,6 +2557,13 @@ function openAvisoRef(a){
     if(a.ref_id&&(isAdmin()||a.ref_id!==D.usuario.id)){
       const found=(D.tesis||[]).find(t=>t.id_usuario===a.ref_id);
       if(found) openTesisResidenteMd(a.ref_id,'revision');
+    }
+    return;
+  }
+  if(mod==='actividades'){
+    nav('actividades');
+    if(a.ref_id&&((D.actividades_coordinacion)||[]).some(x=>x.id_evento===a.ref_id)){
+      openActividadCoordMd(a.ref_id);
     }
     return;
   }
@@ -2566,7 +2662,7 @@ function vAvisos(){
         ${pends.length?pends.map(p=>{
           let attr='';
           if(p.id_clase) attr=`data-nav-cls="${esc(p.id_clase)}" style="cursor:pointer"`;
-          else if(p.nav_to) attr=`data-tile-nav="${esc(p.nav_to)}" data-tile-gf="${esc(p.guard_filter||'')}" style="cursor:pointer"`;
+          else if(p.nav_to) attr=`data-tile-nav="${esc(p.nav_to)}" data-tile-gf="${esc(p.guard_filter||'')}" data-tile-ref="${esc(p.ref_id||'')}" style="cursor:pointer"`;
           return`<div class="row" ${attr}>
             <div class="rm"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></div>
             <span class="pill ${p.urgente?'c':'g'}">${p.urgente?'Urgente':'Pendiente'}</span>
@@ -7756,6 +7852,8 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
     k.puntaje!==null&&!isNaN(Number(k.puntaje))
   );
   const extrasAct=extrasUsr.filter(k=>['guardia','tarea'].includes(String(k.actividad||'').toLowerCase()));
+  const actCoordRegs=extrasAct.filter(k=>String(k.id||'').indexOf('KACT-')===0);
+  const extrasManualAct=extrasAct.filter(k=>String(k.id||'').indexOf('KACT-')!==0);
   const partesAct=[];
   if(c1Vals.length) partesAct.push(_avgNums(c1Vals));
   extrasAct.forEach(k=>partesAct.push(Number(k.puntaje)));
@@ -7801,7 +7899,7 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
   const rubros=[
     {k:'examen',num:1,bloque:'Aprendizaje teórico en aula y auto dirigido',titulo:'Examen Departamental',corto:'Examen',peso:cfg.ponderacion_evaluacion,valor:valExamen,auto:autoExamen,manual:(bRub.examen!==''&&bRub.examen!==undefined&&bRub.examen!==null),fuente:evalsAcad.length?`${evalsAcad.length} examen(es) registrado(s)`:'Falta por calificar · Sin examen registrado'},
     {k:'proyecto',num:2,bloque:'Aprendizaje en práctica clínica',titulo:'Proyecto de rotación / proyecto de mejora',corto:'Proyecto',peso:cfg.ponderacion_proyecto,valor:valProyecto,auto:autoProyecto,manual:(bRub.proyecto!==''&&bRub.proyecto!==undefined&&bRub.proyecto!==null),fuente:desempVals.length?`Céd. 2 Desempeño (${desempVals.length} reactivos) · ${proysRot.length} proyecto(s)`:(rotsUsr.length?`Falta por evaluar · ${rotsUsr.length} rotación(es), ${proysRot.length} proyecto(s)`:'Falta por calificar · Sin rotación en periodo')},
-    {k:'actividades',num:3,bloque:'Aprendizaje en práctica clínica',titulo:'Actividades diarias del servicio y complementarias',corto:'Activ. diarias',peso:cfg.ponderacion_actividades,valor:valAct,auto:autoAct,manual:(bRub.actividades!==''&&bRub.actividades!==undefined&&bRub.actividades!==null),fuente:[c1Vals.length?`Céd. 1 (${c1Vals.length} reactivos)`:'',extrasAct.length?`Extras (${extrasAct.length})`:'',guardiasEval.length?`Ref. guardias ${guardiasCumpl}/${guardiasEval.length} (no califica automático)`:''].filter(Boolean).join(' · ')||'Falta por calificar · Sin Cédula 1 ni registro'},
+    {k:'actividades',num:3,bloque:'Aprendizaje en práctica clínica',titulo:'Actividades diarias del servicio y complementarias',corto:'Activ. diarias',peso:cfg.ponderacion_actividades,valor:valAct,auto:autoAct,manual:(bRub.actividades!==''&&bRub.actividades!==undefined&&bRub.actividades!==null),fuente:[c1Vals.length?`Céd. 1 (${c1Vals.length} reactivos)`:'',actCoordRegs.length?`Activ. coord. (${actCoordRegs.length})`:'',extrasManualAct.length?`Extras (${extrasManualAct.length})`:'',guardiasEval.length?`Ref. guardias ${guardiasCumpl}/${guardiasEval.length} (no califica automático)`:''].filter(Boolean).join(' · ')||'Falta por calificar · Sin Cédula 1 ni registro'},
     {k:'sesiones',num:4,bloque:'Aprendizaje en práctica clínica',titulo:'Participación en sesiones de comités y casos clínicos',corto:'Sesiones',peso:cfg.ponderacion_sesiones,valor:valSesiones,auto:autoSesiones,manual:(bRub.sesiones!==''&&bRub.sesiones!==undefined&&bRub.sesiones!==null),fuente:[vespCalif.length?`Vesp. calificadas: ${vespCalif.length}`:'',pag2Vals.length?`Pág. 2 (${pag2Vals.length}/11)`:'',matVenc.length?`Ref. matutinas ${matImp}/${matVenc.length} (no califica automático)`:''].filter(Boolean).join(' · ')||(clasesTrim.length?`Falta por calificar · ${clasesTrim.length} clase(s) sin rúbrica`:'Falta por calificar · Sin clases evaluadas')},
     {k:'competencias',num:5,bloque:'Aprendizaje en práctica clínica',titulo:'Adquisición de habilidades, destreza o competencias',corto:'Competencias',peso:cfg.ponderacion_competencias,valor:valComp,auto:autoComp,manual:(bRub.competencias!==''&&bRub.competencias!==undefined&&bRub.competencias!==null),fuente:compVals.length?`Céd. 2 Competencias (${compVals.length} reactivos)`:(rotsUsr.length?`Falta por evaluar · ${rotsUsr.length} rotación(es) sin Cédula 2`:'Falta por calificar · Sin evaluación de competencias')}
   ];
@@ -7842,7 +7940,7 @@ function calcularCalifResidenteTrimestre(uid,ciclo,periodo){
     boletaRow,boletaDet,
     sesionesRubrica:sesRub,
     promPag2,
-    evalsAcad,rotsUsr,proysRot,clasesTrim,guardiasTrim,guardiasEval,guardiasCumpl,extrasUsr
+    evalsAcad,rotsUsr,proysRot,clasesTrim,guardiasTrim,guardiasEval,guardiasCumpl,extrasUsr,actCoordRegs
   };
 }
 
@@ -7921,6 +8019,11 @@ function irARubroCalif(uid,ciclo,periodo,rubroKey,opts={}){
     return;
   }
   if(rubroKey==='actividades'){
+    if(opts.verActividades){
+      if($('md').classList.contains('on')) closeMd();
+      nav('actividades',{actCiclo:ciclo,actTrim:periodo});
+      return;
+    }
     if(opts.verGuardias){
       _irAGuardiasPeriodo(calc);
       return;
@@ -7991,6 +8094,7 @@ function renderLinksRubroCalif(calc,rb,opts={}){
         links.push(mkBtn(`Evaluar Céd. 1 (${esc(r.servicio||r.id_rotacion)}) →`,`data-rjump-k="actividades" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-rot="${esc(r.id_rotacion)}" data-rjump-rottab="cierre"`,rb.faltante&&!isResView));
       });
     }
+    links.push(mkBtn(`↗ Actividades (${(calc.actCoordRegs||[]).length})`,`data-rjump-k="actividades" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-act="1"`));
     links.push(mkBtn(`Guardias (${calc.guardiasCumpl}/${calc.guardiasEval.length} ref.) →`,`data-rjump-k="actividades" data-rjump-uid="${esc(calc.uid)}" data-rjump-trim="${esc(calc.periodo)}" data-rjump-guard="1"`));
     if(admin&&!isResView){
       links.push(mkBtn('Calificar en cédula',`data-rjump-ced="1" data-rjump-focus="actividades"`));
@@ -8102,7 +8206,7 @@ function vCalificaciones(){
     const extras=((D&&D.calificaciones)||[]).filter(k=>k.periodo===califCiclo&&String(k.id||'').indexOf('BOLETA-')!==0);
     h+=`<div class="card" style="padding:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-        <div><h3 style="font-size:15px;color:var(--title)">Registros en hoja Calificaciones (${esc(califCiclo)})</h3><small style="color:var(--mut)">Incluye KROT-* sincronizados desde Rotaciones y registros adicionales KEXT-*.</small></div>
+        <div><h3 style="font-size:15px;color:var(--title)">Registros en hoja Calificaciones (${esc(califCiclo)})</h3><small style="color:var(--mut)">Incluye KROT-* (Rotaciones), KACT-* (Actividades de la Coordinación) y registros adicionales KEXT-*.</small></div>
         <button type="button" class="btn btn-nv btn-sm" id="btnCalifNewExtraTab">+ Nuevo registro</button>
       </div>`;
     if(!extras.length){
@@ -8113,14 +8217,15 @@ function vCalificaciones(){
         ${extras.map(k=>{
           const usr=(D.usuarios||[]).find(u=>u.id===k.id_usuario);
           const esRot=String(k.id||'').indexOf('KROT-')===0;
+          const esAct=String(k.id||'').indexOf('KACT-')===0;
           return`<tr>
             <td class="tl"><b>${esc(usr?usr.nombre:k.id_usuario)}</b><br><small style="color:var(--mut)">${esc(k.id)}</small></td>
             <td>${esc(k.trimestre||'Anual')}</td>
-            <td>${pill(k.actividad,esRot?'b':'gd')}</td>
+            <td>${pill(k.actividad,(esRot||esAct)?'b':'gd')}</td>
             <td class="tl">${esc(k.id_referencia||'—')}${k.observaciones?`<br><small style="color:var(--mut)">${esc(k.observaciones)}</small>`:''}</td>
             <td class="calif-score">${fmtCalif(k.puntaje,2)}</td>
             <td>${esc(k.peso)}</td>
-            <td>${esRot?`<span style="font-size:11px;color:var(--mut)">Desde Rotaciones</span>`:`<button type="button" class="btn btn-gh btn-sm" data-calif-edit-ext="${esc(k.id)}">Editar</button> <button type="button" class="btn btn-bd btn-sm" data-calif-del-ext="${esc(k.id)}">✕</button>`}</td>
+            <td>${esRot?`<span style="font-size:11px;color:var(--mut)">Desde Rotaciones</span>`:(esAct?`<span style="font-size:11px;color:var(--mut)">Desde Actividades</span> ${k.id_referencia?`<button type="button" class="calif-link-btn" style="padding:2px 7px;font-size:11px;margin-left:4px" data-open-act-ref="${esc(k.id_referencia)}">↗ Ver</button>`:''}`:`<button type="button" class="btn btn-gh btn-sm" data-calif-edit-ext="${esc(k.id)}">Editar</button> <button type="button" class="btn btn-bd btn-sm" data-calif-del-ext="${esc(k.id)}">✕</button>`)}</td>
           </tr>`;
         }).join('')}
         </tbody></table></div>`;
@@ -8451,7 +8556,8 @@ function openCalifResidenteMd(uid,periodo,tab='resumen',mdOpts={}){
       claseId:b.dataset.rjumpCls||'',
       verExpediente:b.dataset.rjumpExp==='1',
       verGuardias:b.dataset.rjumpGuard==='1',
-      verListaClases:b.dataset.rjumpClslist==='1'
+      verListaClases:b.dataset.rjumpClslist==='1',
+      verActividades:b.dataset.rjumpAct==='1'
     });
   });
   document.querySelectorAll('[data-rjump-ced]').forEach(b=>{
@@ -8970,8 +9076,16 @@ function attachCalifEvents(vc){
         claseId:el.dataset.rjumpCls||'',
         verExpediente:el.dataset.rjumpExp==='1',
         verGuardias:el.dataset.rjumpGuard==='1',
-        verListaClases:el.dataset.rjumpClslist==='1'
+        verListaClases:el.dataset.rjumpClslist==='1',
+        verActividades:el.dataset.rjumpAct==='1'
       });
+    };
+  });
+  vc.querySelectorAll('[data-open-act-ref]').forEach(el=>{
+    el.onclick=e=>{
+      e.stopPropagation();
+      const idEv=el.dataset.openActRef||'';
+      if(idEv) openActividadCoordMd(idEv);
     };
   });
   vc.querySelectorAll('[data-calif-print]').forEach(el=>{
@@ -10062,6 +10176,737 @@ function attachTesisEvents(vc){
   }
 }
 
+/* ═══════════════════════════════════════════════════
+   MÓDULO: ACTIVIDADES DE LA COORDINACIÓN
+   (Todos los vigentes: Titular, Adjuntos, R1–R3, Rotantes)
+═══════════════════════════════════════════════════ */
+const ACTC_CATEGORIAS_DEFAULT=['Comité','Auditoría/Recorrido','Comisión especial','Tarea académica','Proyecto institucional','Sesión extraordinaria','Otro'];
+const ACTC_GRUPOS_DEF=[
+  ['todos','Todos los vigentes'],
+  ['coordinacion','Coordinación (Titular y Adjuntos)'],
+  ['residentes','Residentes (R1–R3)'],
+  ['R1','R1'],
+  ['R2','R2'],
+  ['R3','R3'],
+  ['rotante','Rotantes']
+];
+
+function obtenerCiclosActDisponibles(){
+  const set=new Set();
+  const act=(D&&D.ciclo_actual)||calcularCicloResidencia(hoyISO());
+  if(act) set.add(act);
+  if(actCiclo) set.add(actCiclo);
+  ((D&&D.actividades_coordinacion)||[]).forEach(a=>{if(a.ciclo) set.add(a.ciclo)});
+  return Array.from(set).sort().reverse();
+}
+function actEstatusPill(est){
+  const mp={planeado:['Planeada','b'], 'en curso':['En curso','g'], realizado:['Concluida','ok']};
+  const info=mp[String(est||'planeado').toLowerCase()]||[est||'Planeada','b'];
+  return`<span class="pill ${info[1]}">${esc(info[0])}</span>`;
+}
+function actPartPill(est){
+  const e=String(est||'pendiente').toLowerCase();
+  const mp={pendiente:['Pendiente','g'],entregada:['Entregada · Por revisar','b'],calificada:['Calificada','ok'],'no entregada':['No entregada','c']};
+  const info=mp[e]||[e,''];
+  return`<span class="pill ${info[1]}">${esc(info[0])}</span>`;
+}
+function actTrimLabel(tr){
+  const t=TRIMESTRES_OFICIALES.find(x=>x.id===tr);
+  return t?t.corto:(tr||'—');
+}
+function actCategoriasList(){
+  return (D&&Array.isArray(D.categorias_actividades)&&D.categorias_actividades.length)?D.categorias_actividades:ACTC_CATEGORIAS_DEFAULT;
+}
+function getActById(id){
+  return ((D&&D.actividades_coordinacion)||[]).find(x=>x.id_evento===id)||null;
+}
+
+function vActividades(){
+  if(!actCiclo) actCiclo=(D&&D.ciclo_actual)||calcularCicloResidencia(hoyISO());
+  return isAdmin()?vActividadesAdmin():vActividadesResidente();
+}
+
+function vActividadesAdmin(){
+  const todas=(D&&D.actividades_coordinacion)||[];
+  const ciclos=obtenerCiclosActDisponibles();
+  const q=(actQuery||'').trim().toLowerCase();
+
+  const enCiclo=todas.filter(a=>actCiclo==='todos'||!actCiclo||a.ciclo===actCiclo);
+  const cntActivas=enCiclo.filter(a=>a.estatus!=='realizado').length;
+  const cntPorRev=enCiclo.reduce((s,a)=>s+((a.resumen&&a.resumen.por_revisar)||0),0);
+  const cntSinCal=enCiclo.reduce((s,a)=>s+(a.es_calificable==='sí'?((a.resumen&&a.resumen.sin_calificar)||0):0),0);
+  const cntVenc=enCiclo.filter(a=>a.vencida).length;
+
+  const filtradas=enCiclo.filter(a=>{
+    if(actTrim!=='todos'&&a.trimestre!==actTrim) return false;
+    if(actEst==='activas'&&a.estatus==='realizado') return false;
+    if(actEst==='concluidas'&&a.estatus!=='realizado') return false;
+    if(actEst==='por_calificar'&&!(a.resumen&&(a.resumen.por_revisar>0||(a.es_calificable==='sí'&&a.resumen.sin_calificar>0)))) return false;
+    if(actEst==='vencidas'&&!a.vencida) return false;
+    if(actRol!=='todos'){
+      const tieneRol=(a.involucrados||[]).some(p=>p.rol===actRol);
+      if(!tieneRol) return false;
+    }
+    if(q){
+      const hay=[a.nombre,a.categoria,a.descripcion,a.grupos_label,(a.involucrados||[]).map(p=>p.nombre).join(' ')].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  let h=`<div class="actc-bar">
+    <div class="actc-filters">
+      <select id="actCicloSel" aria-label="Ciclo Mar-Feb">
+        <option value="todos" ${actCiclo==='todos'?'selected':''}>Todos los ciclos</option>
+        ${ciclos.map(c=>`<option value="${esc(c)}" ${c===actCiclo?'selected':''}>Ciclo ${esc(c)}</option>`).join('')}
+      </select>
+      <select id="actTrimSel" aria-label="Trimestre">
+        <option value="todos" ${actTrim==='todos'?'selected':''}>Todos los trim.</option>
+        ${TRIMESTRES_OFICIALES.map(t=>`<option value="${t.id}" ${actTrim===t.id?'selected':''}>${esc(t.lbl)}</option>`).join('')}
+      </select>
+      <select id="actEstSel" aria-label="Estatus">
+        <option value="activas" ${actEst==='activas'?'selected':''}>Activas</option>
+        <option value="por_calificar" ${actEst==='por_calificar'?'selected':''}>Por revisar / calificar</option>
+        <option value="vencidas" ${actEst==='vencidas'?'selected':''}>Vencidas</option>
+        <option value="concluidas" ${actEst==='concluidas'?'selected':''}>Concluidas</option>
+        <option value="todas" ${actEst==='todas'?'selected':''}>Todas</option>
+      </select>
+      <select id="actRolSel" aria-label="Rol o grado">
+        <option value="todos" ${actRol==='todos'?'selected':''}>Todos los roles</option>
+        <option value="titular" ${actRol==='titular'?'selected':''}>Titular</option>
+        <option value="adjunto" ${actRol==='adjunto'?'selected':''}>Adjunto</option>
+        <option value="R3" ${actRol==='R3'?'selected':''}>R3</option>
+        <option value="R2" ${actRol==='R2'?'selected':''}>R2</option>
+        <option value="R1" ${actRol==='R1'?'selected':''}>R1</option>
+        <option value="rotante" ${actRol==='rotante'?'selected':''}>Rotante</option>
+      </select>
+      <input id="actSearch" type="search" value="${esc(actQuery)}" placeholder="Buscar actividad, categoría o persona…">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-gh btn-sm" id="btnRefreshAct">${IC.refresh} Actualizar</button>
+      <button type="button" class="btn btn-nv btn-sm" id="btnNewAct">+ Nueva actividad</button>
+    </div>
+  </div>`;
+
+  h+=`<div class="actc-kpis">
+    <div class="actc-kpi" data-act-kpi="activas"><b>${cntActivas}</b><span>Actividades activas</span></div>
+    <div class="actc-kpi gd" data-act-kpi="por_calificar"><b>${cntPorRev}</b><span>Entregas por revisar</span></div>
+    <div class="actc-kpi warn" data-act-kpi="por_calificar"><b>${cntSinCal}</b><span>Pendientes de calificar</span></div>
+    <div class="actc-kpi bad" data-act-kpi="vencidas"><b>${cntVenc}</b><span>Vencidas</span></div>
+  </div>`;
+
+  if(!filtradas.length){
+    h+=`<section class="card" style="text-align:center;padding:28px 18px">
+      <p style="color:var(--mut);font-size:14px;margin-bottom:12px">No hay actividades de la coordinación para los filtros seleccionados.</p>
+      <button type="button" class="btn btn-nv btn-sm" id="btnNewActEmpty">+ Crear primera actividad</button>
+    </section>`;
+    return h;
+  }
+
+  h+=`<div class="actc-list">${filtradas.map(a=>{
+    const r=a.resumen||{};
+    const cls=a.estatus==='realizado'?'done':(a.vencida?'vencida':(a.por_vencer?'porvencer':''));
+    const fLimTxt=a.fecha_limite?(a.vencida?`Vencida el ${fShort(a.fecha_limite)}`:(a.dias_restantes===0?'Vence hoy':`Límite: ${fShort(a.fecha_limite)}`)):`Sin fecha límite`;
+    return`<article class="actc-card ${cls}">
+      <div class="actc-head">
+        <div style="min-width:220px;flex:1">
+          <div class="actc-title">${esc(a.nombre)}</div>
+          <div class="actc-meta" style="margin-top:5px">
+            <span class="pill b">${esc(a.categoria)}</span>
+            ${actEstatusPill(a.estatus)}
+            <span class="pill">${esc(a.ciclo)} · ${esc(actTrimLabel(a.trimestre))}</span>
+            ${a.es_calificable==='sí'?`<span class="pill gd">Calificable (Rubro 3)</span>`:`<span class="pill">No calificable</span>`}
+            ${a.usa_drive==='sí'?`<span class="pill ok">Drive</span>`:''}
+            ${a.vencida?`<span class="pill c">${esc(fLimTxt)}</span>`:(a.por_vencer?`<span class="pill g">${esc(fLimTxt)}</span>`:`<span>${esc(fLimTxt)}</span>`)}
+          </div>
+        </div>
+      </div>
+      ${a.descripcion?`<div class="actc-desc">${esc(a.descripcion.length>220?a.descripcion.slice(0,220)+'…':a.descripcion)}</div>`:''}
+      <div class="actc-foot">
+        <div class="actc-stats">
+          <span><b>${r.total_involucrados||0}</b> involucrados</span>
+          ${a.usa_drive==='sí'?`<span>· <b>${r.entregadas||0}</b> entrega(s)</span>`:''}
+          ${r.por_revisar?`<span class="pill g">${r.por_revisar} por revisar</span>`:''}
+          ${a.es_calificable==='sí'?`<span>· <b>${r.calificadas||0}/${r.total_involucrados||0}</b> calificadas</span>`:''}
+          ${a.grupos_label?`<span>· ${esc(a.grupos_label)}</span>`:''}
+        </div>
+        <div class="actc-actions">
+          ${a.carpeta_drive_url?`<a class="btn btn-gh btn-sm" href="${esc(a.carpeta_drive_url)}" target="_blank" rel="noopener">📁 Drive ↗</a>`:''}
+          <button type="button" class="btn btn-nv btn-sm" data-act-open="${esc(a.id_evento)}">Revisar / Calificar</button>
+          <button type="button" class="btn btn-gh btn-sm" data-act-edit="${esc(a.id_evento)}">Editar</button>
+          <button type="button" class="btn btn-gh btn-sm" data-act-toggle-done="${esc(a.id_evento)}" data-next-est="${a.estatus==='realizado'?'en curso':'realizado'}">${a.estatus==='realizado'?'Reabrir':'Concluir'}</button>
+          <button type="button" class="btn btn-bd btn-sm" data-act-del="${esc(a.id_evento)}" data-act-name="${esc(a.nombre)}" title="Eliminar actividad">✕</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('')}</div>`;
+  return h;
+}
+
+function vActividadesResidente(){
+  const todas=(D&&D.actividades_coordinacion)||[];
+  const ciclos=obtenerCiclosActDisponibles();
+  const q=(actQuery||'').trim().toLowerCase();
+  const estMine=(actEst==='activas')?'pendientes':actEst;
+
+  const enCiclo=todas.filter(a=>actCiclo==='todos'||!actCiclo||a.ciclo===actCiclo);
+  const cntPend=enCiclo.filter(a=>a.mi_participacion&&a.mi_participacion.estatus==='pendiente'&&a.estatus!=='realizado').length;
+  const cntRev=enCiclo.filter(a=>a.mi_participacion&&a.mi_participacion.estatus==='entregada').length;
+  const cntCal=enCiclo.filter(a=>a.mi_participacion&&(a.mi_participacion.calificacion!==null||a.mi_participacion.estatus==='calificada')).length;
+  const cntVenc=enCiclo.filter(a=>a.vencida&&a.mi_participacion&&a.mi_participacion.estatus==='pendiente').length;
+
+  const filtradas=enCiclo.filter(a=>{
+    const mp=a.mi_participacion||{};
+    if(estMine==='pendientes'&&mp.estatus!=='pendiente') return false;
+    if(estMine==='entregadas'&&mp.estatus!=='entregada') return false;
+    if(estMine==='calificadas'&&!(mp.calificacion!==null||mp.estatus==='calificada')) return false;
+    if(estMine==='vencidas'&&!(a.vencida&&mp.estatus==='pendiente')) return false;
+    if(q){
+      const hay=[a.nombre,a.categoria,a.descripcion,mp.observaciones||''].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  let h=`<div class="actc-bar">
+    <div class="actc-filters">
+      <select id="actCicloSel" aria-label="Ciclo Mar-Feb">
+        <option value="todos" ${actCiclo==='todos'?'selected':''}>Todos los ciclos</option>
+        ${ciclos.map(c=>`<option value="${esc(c)}" ${c===actCiclo?'selected':''}>Ciclo ${esc(c)}</option>`).join('')}
+      </select>
+      <select id="actEstSel" aria-label="Mi estatus">
+        <option value="pendientes" ${estMine==='pendientes'?'selected':''}>Pendientes</option>
+        <option value="entregadas" ${estMine==='entregadas'?'selected':''}>En revisión</option>
+        <option value="calificadas" ${estMine==='calificadas'?'selected':''}>Calificadas</option>
+        <option value="vencidas" ${estMine==='vencidas'?'selected':''}>Vencidas</option>
+        <option value="todas" ${estMine==='todas'?'selected':''}>Todas</option>
+      </select>
+      <input id="actSearch" type="search" value="${esc(actQuery)}" placeholder="Buscar en mis actividades…">
+    </div>
+    <button type="button" class="btn btn-gh btn-sm" id="btnRefreshAct">${IC.refresh} Actualizar</button>
+  </div>`;
+
+  h+=`<div class="actc-kpis">
+    <div class="actc-kpi warn" data-act-kpi="pendientes"><b>${cntPend}</b><span>Pendientes</span></div>
+    <div class="actc-kpi gd" data-act-kpi="entregadas"><b>${cntRev}</b><span>En revisión</span></div>
+    <div class="actc-kpi ok" data-act-kpi="calificadas"><b>${cntCal}</b><span>Calificadas</span></div>
+    <div class="actc-kpi bad" data-act-kpi="vencidas"><b>${cntVenc}</b><span>Vencidas</span></div>
+  </div>`;
+
+  if(!filtradas.length){
+    return h+`<section class="card" style="text-align:center;padding:28px 18px"><p style="color:var(--mut);font-size:14px">No tienes actividades asignadas en esta vista.</p></section>`;
+  }
+
+  h+=`<div class="actc-list">${filtradas.map(a=>{
+    const mp=a.mi_participacion||{};
+    const cls=mp.estatus==='calificada'?'done':(a.vencida&&mp.estatus==='pendiente'?'vencida':(a.por_vencer&&mp.estatus==='pendiente'?'porvencer':''));
+    const fLimTxt=a.fecha_limite?(a.vencida&&mp.estatus==='pendiente'?`Vencida el ${fShort(a.fecha_limite)}`:`Fecha límite: ${fShort(a.fecha_limite)}`):`Sin fecha límite`;
+    return`<article class="actc-card ${cls}">
+      <div class="actc-head">
+        <div style="flex:1;min-width:210px">
+          <div class="actc-title">${esc(a.nombre)}</div>
+          <div class="actc-meta" style="margin-top:5px">
+            <span class="pill b">${esc(a.categoria)}</span>
+            ${actPartPill(mp.estatus)}
+            <span class="pill">${esc(a.ciclo)} · ${esc(actTrimLabel(a.trimestre))}</span>
+            ${a.usa_drive==='sí'?`<span class="pill ok">Evidencia Drive</span>`:''}
+            ${a.vencida&&mp.estatus==='pendiente'?`<span class="pill c">${esc(fLimTxt)}</span>`:`<span>${esc(fLimTxt)}</span>`}
+          </div>
+        </div>
+        ${a.es_calificable==='sí'?`<div style="text-align:right">
+          <div style="font-size:11px;color:var(--mut);font-weight:700">Calificación</div>
+          <div style="font-size:20px;font-weight:800;color:var(--title)">${mp.calificacion!==null&&mp.calificacion!==undefined?`${fmtCalif(mp.calificacion,2)}/10`:'—'}</div>
+        </div>`:''}
+      </div>
+      ${a.descripcion?`<div class="actc-desc">${esc(a.descripcion.length>220?a.descripcion.slice(0,220)+'…':a.descripcion)}</div>`:''}
+      ${mp.observaciones?`<div style="font-size:12.5px;background:var(--chip);border-left:3px solid var(--gold);padding:7px 10px;border-radius:8px"><b>Coordinación:</b> ${esc(mp.observaciones)}</div>`:''}
+      <div class="actc-foot">
+        <div class="actc-stats">
+          ${mp.archivo_url?`<span style="color:var(--ok);font-weight:700">✓ Archivo subido</span>`:(a.usa_drive==='sí'?`<span>Sin evidencia subida aún</span>`:`<span>Sin carga de archivo requerida</span>`)}
+        </div>
+        <div class="actc-actions">
+          ${mp.archivo_url?`<a class="btn btn-gh btn-sm" href="${esc(mp.archivo_url)}" target="_blank" rel="noopener">Abrir entrega ↗</a>`:''}
+          <button type="button" class="btn btn-nv btn-sm" data-act-open="${esc(a.id_evento)}">${a.usa_drive==='sí'&&!mp.archivo_url?'Abrir / Entregar':'Ver detalle'}</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('')}</div>`;
+  return h;
+}
+
+function openActividadCoordFormMd(actObj,opts={}){
+  if(!isAdmin()) return;
+  const isEdit=Boolean(actObj&&actObj.id_evento);
+  const hoy=hoyISO();
+  const fIni=(actObj&&actObj.fecha)||hoy;
+  const fLim=(actObj&&actObj.fecha_limite)||'';
+  const refF=fLim||fIni||hoy;
+  const cicloDef=(actObj&&actObj.ciclo)||calcularCicloResidencia(refF);
+  const trimDef=(actObj&&actObj.trimestre)||periodoDeFecha(refF)||'noviembre';
+  const esCalifInit=isEdit?(actObj.es_calificable!=='no'):true;
+  const usaDriveInit=isEdit?(actObj.usa_drive==='sí'):false;
+  const gruposSel=new Set(isEdit?(actObj.grupos||[]):[]);
+  const personasSel=new Set(isEdit?(actObj.involucrados||[]).map(p=>p.id_usuario):[]);
+  const usuariosActivos=(D.usuarios||[]).filter(u=>String(u.estado||'').toLowerCase()==='activo');
+  const ordenRol={titular:0,adjunto:1,R3:2,R2:3,R1:4,rotante:5};
+  usuariosActivos.sort((a,b)=>((ordenRol[a.rol]??9)-(ordenRol[b.rol]??9))||String(a.nombre||'').localeCompare(String(b.nombre||'')));
+  const cats=actCategoriasList();
+  const catActual=(actObj&&actObj.categoria)||cats[0];
+  const catsOpts=cats.includes(catActual)?cats:[catActual].concat(cats);
+
+  const html=`<h3>${isEdit?'Editar actividad de coordinación':'Nueva actividad de la coordinación'}</h3>
+    <form id="formActCoord" style="display:flex;flex-direction:column;gap:12px">
+      <div class="actc-grid2">
+        <div class="fg" style="margin:0"><label>Título de la actividad *</label><input id="afTitulo" required value="${esc(actObj?actObj.nombre:'')}" placeholder="Ej. Comité de Calidad · Auditoría de expedientes"></div>
+        <div class="fg" style="margin:0"><label>Categoría / tipo</label>
+          <select id="afCat">${catsOpts.map(c=>`<option value="${esc(c)}" ${c===catActual?'selected':''}>${esc(c)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="fg" style="margin:0"><label>Descripción / instrucciones</label><textarea id="afDesc" rows="3" placeholder="Objetivo, entregable esperado, criterios o enlaces de referencia…">${esc(actObj?actObj.descripcion:'')}</textarea></div>
+      <div class="actc-grid3">
+        <div class="fg" style="margin:0"><label>Fecha inicio / asignación</label><input id="afFecha" type="date" value="${esc(fIni)}"></div>
+        <div class="fg" style="margin:0"><label>Fecha límite (opcional)</label><input id="afFechaLim" type="date" value="${esc(fLim)}"></div>
+        <div class="fg" style="margin:0"><label>Estatus</label>
+          <select id="afEstatus">
+            <option value="planeado" ${actObj&&actObj.estatus==='planeado'?'selected':''}>Planeada</option>
+            <option value="en curso" ${!actObj||actObj.estatus==='en curso'?'selected':''}>En curso</option>
+            <option value="realizado" ${actObj&&actObj.estatus==='realizado'?'selected':''}>Concluida</option>
+          </select>
+        </div>
+      </div>
+      <div class="actc-grid2">
+        <div class="fg" style="margin:0"><label>Ciclo Mar–Feb (integración Calificaciones)</label><input id="afCiclo" value="${esc(cicloDef)}" placeholder="2026-2027"></div>
+        <div class="fg" style="margin:0"><label>Trimestre oficial</label>
+          <select id="afTrim">${TRIMESTRES_OFICIALES.map(t=>`<option value="${t.id}" ${t.id===trimDef?'selected':''}>${esc(t.lbl)} (${t.tCode})</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="actc-grid2">
+        <div class="actc-toggle-row">
+          <div><b style="font-size:13px;color:var(--title)">¿Es calificable?</b><div style="font-size:11.5px;color:var(--mut)">Sincroniza KACT-* al Rubro 3 (R1–R3 / Rotantes).</div></div>
+          <div class="actc-toggle-grp" id="afCalifGrp">
+            <button type="button" data-val="sí" class="${esCalifInit?'on':''}">Sí</button>
+            <button type="button" data-val="no" class="${!esCalifInit?'on':''}">No</button>
+          </div>
+          <input type="hidden" id="afCalifVal" value="${esCalifInit?'sí':'no'}">
+        </div>
+        <div class="actc-toggle-row">
+          <div><b style="font-size:13px;color:var(--title)">¿Carpeta en Google Drive?</b><div style="font-size:11.5px;color:var(--mut)">Crea subcarpeta para entrega única por participante.</div></div>
+          <div class="actc-toggle-grp" id="afDriveGrp">
+            <button type="button" data-val="no" class="${!usaDriveInit?'on':''}">No</button>
+            <button type="button" data-val="sí" class="${usaDriveInit?'on':''}">Sí</button>
+          </div>
+          <input type="hidden" id="afDriveVal" value="${usaDriveInit?'sí':'no'}">
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <label style="font-weight:700;font-size:13px;color:var(--title)">Involucrados (solo usuarios activos / vigentes) *</label>
+          <span id="afInvCount" class="pill b">0 seleccionados</span>
+        </div>
+        <div class="actc-chips" id="afGruposChips">
+          ${ACTC_GRUPOS_DEF.map(([k,lbl])=>`<button type="button" class="actc-chip ${gruposSel.has(k)?'on':''}" data-grp="${k}">${esc(lbl)}</button>`).join('')}
+        </div>
+        <div class="actc-people" id="afPeopleList">
+          ${usuariosActivos.map(u=>`<label class="actc-person"><input type="checkbox" value="${esc(u.id)}" data-rol="${esc(u.rol)}" ${personasSel.has(u.id)?'checked':''}><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(u.rol)}</b> · ${esc(u.nombre)}</span></label>`).join('')}
+        </div>
+        <small style="color:var(--mut)">Los usuarios con estado baja, rechazado o pendiente quedan excluidos automáticamente.</small>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+        <input type="checkbox" id="afNotif" ${!isEdit?'checked':''} style="accent-color:var(--navy);width:16px;height:16px">
+        <span>${isEdit?'Reenviar aviso en Avisos a todos los involucrados (los nuevos siempre se notifican)':'Enviar aviso automático en Avisos a todos los involucrados'}</span>
+      </label>
+      <div class="md-foot">
+        <button type="button" class="btn btn-gh" onclick="closeMd()">Cancelar</button>
+        <button type="submit" class="btn btn-nv" id="btnSaveActCoord">${isEdit?'Guardar cambios':'Crear actividad'}</button>
+      </div>
+    </form>`;
+
+  openMd(html,'md-lg',{mdState:{type:'actEdit',id:isEdit?actObj.id_evento:''},_fromPopstate:opts._fromPopstate});
+
+  const bindToggle=(grpId,inpId)=>{
+    const grp=$(grpId),inp=$(inpId);
+    if(!grp||!inp) return;
+    grp.querySelectorAll('button').forEach(b=>{
+      b.onclick=()=>{
+        inp.value=b.dataset.val;
+        grp.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+      };
+    });
+  };
+  bindToggle('afCalifGrp','afCalifVal');
+  bindToggle('afDriveGrp','afDriveVal');
+
+  const syncCicloTrim=()=>{
+    const ref=($('afFechaLim')&&$('afFechaLim').value)||($('afFecha')&&$('afFecha').value)||hoy;
+    if($('afCiclo')) $('afCiclo').value=calcularCicloResidencia(ref);
+    const tr=periodoDeFecha(ref);
+    if(tr&&$('afTrim')) $('afTrim').value=tr;
+  };
+  if($('afFecha')) $('afFecha').onchange=syncCicloTrim;
+  if($('afFechaLim')) $('afFechaLim').onchange=syncCicloTrim;
+
+  const updCount=()=>{
+    const grps=Array.from(document.querySelectorAll('#afGruposChips .actc-chip.on')).map(x=>x.dataset.grp);
+    const checked=new Set(Array.from(document.querySelectorAll('#afPeopleList input:checked')).map(x=>x.value));
+    usuariosActivos.forEach(u=>{
+      const inGrp=grps.some(g=>g==='todos'||(g==='coordinacion'&&['titular','adjunto'].includes(u.rol))||(g==='residentes'&&['R1','R2','R3'].includes(u.rol))||g===u.rol);
+      if(inGrp) checked.add(u.id);
+    });
+    if($('afInvCount')) $('afInvCount').textContent=`${checked.size} involucrado(s)`;
+  };
+  document.querySelectorAll('#afGruposChips .actc-chip').forEach(chip=>{
+    chip.onclick=()=>{chip.classList.toggle('on');updCount()};
+  });
+  document.querySelectorAll('#afPeopleList input').forEach(chk=>{chk.onchange=updCount});
+  updCount();
+
+  $('formActCoord').onsubmit=async e=>{
+    e.preventDefault();
+    const grps=Array.from(document.querySelectorAll('#afGruposChips .actc-chip.on')).map(x=>x.dataset.grp);
+    const pers=Array.from(document.querySelectorAll('#afPeopleList input:checked')).map(x=>x.value);
+    if(!grps.length&&!pers.length){toast('Selecciona al menos un grupo o persona vigente.',false);return}
+    const payload={
+      id_evento:isEdit?actObj.id_evento:'',
+      nombre:$('afTitulo').value.trim(),
+      categoria:$('afCat').value,
+      descripcion:$('afDesc').value.trim(),
+      fecha:$('afFecha').value,
+      fecha_limite:$('afFechaLim').value,
+      estatus:$('afEstatus').value,
+      ciclo:$('afCiclo').value.trim(),
+      trimestre:$('afTrim').value,
+      es_calificable:$('afCalifVal').value,
+      usa_drive:$('afDriveVal').value,
+      grupos:grps,
+      personas:pers,
+      notificar:$('afNotif').checked
+    };
+    const btn=$('btnSaveActCoord');if(btn) btn.disabled=true;
+    optimisticSync({
+      label:isEdit?'Guardando actividad…':'Creando actividad…',
+      run:()=>api('guardarActividadCoordinacion',payload),
+      onSuccess:r=>{
+        toast((r&&r.mensaje)||'Actividad guardada.',true);
+        closeMd();
+      },
+      onError:()=>{if(btn) btn.disabled=false}
+    });
+  };
+}
+
+function openActividadCoordMd(idEvento,opts={}){
+  const a=getActById(idEvento);
+  if(!a){toast('Actividad no encontrada.',false);return}
+  const admin=isAdmin();
+  const me=D.usuario;
+  const miPart=a.mi_participacion||null;
+  const esCalif=a.es_calificable==='sí';
+  const usaDrive=a.usa_drive==='sí';
+
+  let html=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+    <div style="flex:1;min-width:220px">
+      <h3 style="margin:0 0 6px">${esc(a.nombre)}</h3>
+      <div class="actc-meta">
+        <span class="pill b">${esc(a.categoria)}</span>
+        ${actEstatusPill(a.estatus)}
+        <span class="pill">${esc(a.ciclo)} · ${esc(actTrimLabel(a.trimestre))}</span>
+        ${esCalif?`<span class="pill gd">Calificable · Rubro 3</span>`:`<span class="pill">No calificable</span>`}
+        ${a.fecha?`<span>Inicio: ${fShort(a.fecha)}</span>`:''}
+        ${a.fecha_limite?`<span class="${a.vencida?'pill c':''}">Límite: ${fShort(a.fecha_limite)}</span>`:`<span>Sin fecha límite</span>`}
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${a.carpeta_drive_url?`<a class="btn btn-gh btn-sm" href="${esc(a.carpeta_drive_url)}" target="_blank" rel="noopener">📁 Carpeta Drive ↗</a>`:''}
+      ${admin?`<button type="button" class="btn btn-gh btn-sm" id="btnActMdEdit">Editar</button>`:''}
+    </div>
+  </div>`;
+
+  if(a.descripcion){
+    html+=`<div class="card" style="padding:11px 13px;margin-bottom:12px;background:var(--chip)"><div style="font-size:11.5px;font-weight:700;color:var(--mut);margin-bottom:3px">Instrucciones / descripción</div><div class="actc-desc">${esc(a.descripcion)}</div></div>`;
+  }
+
+  // Bloque de entrega propia (para residentes/rotantes o admin participante cuando Drive está activo)
+  if(miPart&&usaDrive){
+    html+=`<div style="margin-bottom:14px">
+      <div style="font-size:13px;font-weight:800;color:var(--title);margin-bottom:6px">Mi evidencia en Drive (archivo único)</div>`;
+    if(miPart.archivo_url||miPart.archivo_id){
+      html+=`<div class="actc-done-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div><b style="color:var(--ok)">✓ Evidencia subida correctamente</b><div style="font-size:12.5px;color:var(--title);margin-top:2px">${esc(miPart.archivo_nombre||'Archivo')}</div><small style="color:var(--mut)">Subido: ${esc(fDateTime(miPart.subido_en))}${miPart.comentario_entrega?' · '+esc(miPart.comentario_entrega):''}</small></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <a class="btn btn-nv btn-sm" href="${esc(miPart.archivo_url)}" target="_blank" rel="noopener">Abrir ↗</a>
+            <button type="button" class="btn btn-bd btn-sm" id="btnActDelMyEv">Eliminar evidencia</button>
+          </div>
+        </div>
+        <small style="color:var(--mut)">Solo se permite un archivo por participante. Para subir uno nuevo, elimina primero el actual (se enviará a la papelera de Drive).</small>
+      </div>`;
+    } else {
+      html+=`<form id="formActUploadEv" class="actc-upload-box">
+        <div style="font-size:12.5px;color:var(--mut)">Sube un archivo (PDF, DOCX, XLSX o imagen) o pega un enlace de Google Drive / Docs.</div>
+        <div class="actc-grid2">
+          <div><label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px">Archivo desde tu dispositivo</label><input id="aeFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" style="width:100%;font-size:12.5px"></div>
+          <div><label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px">O enlace Drive / Docs (https://)</label><input id="aeUrl" type="url" placeholder="https://drive.google.com/..." style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></div>
+        </div>
+        <input id="aeCom" type="text" placeholder="Comentario opcional de tu entrega…" style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
+        <div style="display:flex;justify-content:flex-end"><button type="submit" class="btn btn-nv btn-sm" id="btnActSubEv">${IC.upload} Subir evidencia</button></div>
+      </form>`;
+    }
+    html+=`</div>`;
+  } else if(miPart&&!usaDrive){
+    html+=`<div class="card" style="padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:var(--mut)">Esta actividad no requiere carga de archivo en Drive.</div>`;
+  }
+
+  // Bloque de calificación propia (para residentes/rotantes)
+  if(!admin&&miPart){
+    html+=`<div class="actc-eval-box" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div><b style="font-size:13px;color:var(--title)">Mi estatus y evaluación</b><div style="margin-top:4px">${actPartPill(miPart.estatus)}</div></div>
+        ${esCalif?`<div style="text-align:right"><small style="color:var(--mut);font-weight:700">Calificación (1–10)</small><div style="font-size:22px;font-weight:800;color:var(--title)">${miPart.calificacion!==null&&miPart.calificacion!==undefined?fmtCalif(miPart.calificacion,2):'Pendiente'}</div></div>`:''}
+      </div>
+      <div style="font-size:12.5px;color:var(--ink);margin-top:4px"><b>Observaciones de coordinación:</b> ${esc(miPart.observaciones||'Sin comentarios aún.')}</div>
+      ${miPart.calificado_en?`<small style="color:var(--mut)">Actualizado por ${esc(miPart.nombre_califica||'Coordinación')} · ${esc(fDateTime(miPart.calificado_en))}</small>`:''}
+    </div>`;
+  }
+
+  // Tabla completa para coordinación (Titular y Adjuntos)
+  if(admin){
+    const parts=a.involucrados||[];
+    html+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px">
+      <b style="font-size:13.5px;color:var(--title)">Participantes involucrados (${parts.length})</b>
+      <button type="button" class="btn btn-nv btn-sm" id="btnActSaveAllEval">Guardar todas las evaluaciones</button>
+    </div>
+    <div class="actc-tbl-wrap"><table class="actc-tbl">
+      <thead><tr>
+        <th>Participante</th>
+        <th>Evidencia</th>
+        <th>Estatus</th>
+        ${esCalif?`<th>Calif. (1–10)</th>`:''}
+        <th>Observaciones</th>
+        <th>Acción</th>
+      </tr></thead>
+      <tbody id="actEvalBody">
+      ${parts.map(p=>{
+        const llevaBoleta=['R1','R2','R3','rotante'].includes(p.rol);
+        return`<tr data-eval-uid="${esc(p.id_usuario)}">
+          <td><b>${esc(p.nombre)}</b><br><span class="pill b" style="font-size:10px">${esc(p.rol||'—')}</span>${llevaBoleta&&esCalif?` <small style="color:var(--mut)">→ Rubro 3</small>`:''}</td>
+          <td>${p.archivo_url?`<div style="display:flex;flex-direction:column;gap:4px"><a href="${esc(p.archivo_url)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--navy)">Abrir ↗</a><small style="color:var(--mut);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.archivo_nombre||'Archivo')}</small><button type="button" class="btn btn-bd btn-sm" style="padding:2px 6px;font-size:11px;width:fit-content" data-act-del-ev="${esc(p.id_usuario)}">Eliminar</button></div>`:`<small style="color:var(--mut)">${usaDrive?'Sin subir':'No aplica'}</small>`}</td>
+          <td><select class="ae-est" aria-label="Estatus de ${esc(p.nombre)}">
+            <option value="pendiente" ${p.estatus==='pendiente'?'selected':''}>Pendiente</option>
+            <option value="entregada" ${p.estatus==='entregada'?'selected':''}>Entregada</option>
+            <option value="calificada" ${p.estatus==='calificada'?'selected':''}>Calificada</option>
+            <option value="no entregada" ${p.estatus==='no entregada'?'selected':''}>No entregada</option>
+          </select></td>
+          ${esCalif?`<td><input class="ae-nota" type="number" step="0.1" min="1" max="10" placeholder="—" value="${p.calificacion!==null&&p.calificacion!==undefined?esc(p.calificacion):''}" style="width:74px"></td>`:''}
+          <td><input class="ae-obs" type="text" value="${esc(p.observaciones||'')}" placeholder="Observaciones…" style="width:100%;min-width:150px"></td>
+          <td><button type="button" class="btn btn-gh btn-sm" data-act-save-one="${esc(p.id_usuario)}">Guardar</button></td>
+        </tr>`;
+      }).join('')}
+      </tbody></table></div>`;
+    if(esCalif){
+      html+=`<small style="display:block;color:var(--mut);margin-top:6px">Las calificaciones de R1–R3 y Rotantes se sincronizan automáticamente en <b>Calificaciones</b> como <code>KACT-*</code> (<code>actividad: tarea</code>, Rubro 3). Titular y Adjuntos pueden participar y recibir evaluación interna sin generar boleta.</small>`;
+    }
+  }
+
+  html+=`<div class="md-foot"><button type="button" class="btn btn-gh" onclick="closeMd()">Cerrar</button></div>`;
+  openMd(html,'md-xl',{mdState:{type:'actDet',id:idEvento},_fromPopstate:opts._fromPopstate});
+
+  const btnEdit=$('btnActMdEdit');
+  if(btnEdit) btnEdit.onclick=()=>openActividadCoordFormMd(a);
+
+  const fUp=$('formActUploadEv');
+  if(fUp){
+    fUp.onsubmit=async e=>{
+      e.preventDefault();
+      const btn=$('btnActSubEv');if(btn) btn.disabled=true;
+      const orig=btn?btn.innerHTML:'';
+      if(btn) btn.textContent='Subiendo…';
+      try{
+        const fileInp=$('aeFile');
+        const file=(fileInp&&fileInp.files&&fileInp.files[0])||null;
+        const urlVal=($('aeUrl')&&$('aeUrl').value||'').trim();
+        const comVal=($('aeCom')&&$('aeCom').value||'').trim();
+        const pl={id_evento:idEvento,comentario:comVal};
+        if(file){
+          const info=await leerArchivoBase64(file);
+          pl.archivo_base64=info.base64;
+          pl.archivo_nombre=info.nombre;
+          pl.archivo_mime=info.mime;
+        } else if(urlVal){
+          pl.url=urlVal;
+          pl.archivo_nombre='Enlace Drive / Docs';
+        } else {
+          throw new Error('Selecciona un archivo o pega un enlace válido.');
+        }
+        const r=await api('subirEvidenciaActividadCoord',pl);
+        toast((r&&r.mensaje)||'Evidencia subida.',true);
+        await loadDash(true,{background:true});
+        openActividadCoordMd(idEvento,{_fromPopstate:true});
+      }catch(err){
+        toast(err.message,false);
+        if(btn){btn.disabled=false;btn.innerHTML=orig}
+      }
+    };
+  }
+
+  const btnDelMy=$('btnActDelMyEv');
+  if(btnDelMy){
+    btnDelMy.onclick=async()=>{
+      if(!confirm('¿Eliminar tu evidencia actual? Se enviará a la papelera de Drive y podrás subir un archivo nuevo.')) return;
+      btnDelMy.disabled=true;
+      try{
+        const r=await api('eliminarEvidenciaActividadCoord',{id_evento:idEvento});
+        toast((r&&r.mensaje)||'Evidencia eliminada.',true);
+        await loadDash(true,{background:true});
+        openActividadCoordMd(idEvento,{_fromPopstate:true});
+      }catch(err){toast(err.message,false);btnDelMy.disabled=false}
+    };
+  }
+
+  if(admin){
+    document.querySelectorAll('[data-act-del-ev]').forEach(btn=>{
+      btn.onclick=async()=>{
+        if(!confirm('¿Eliminar la evidencia de este participante y enviarla a la papelera de Drive?')) return;
+        btn.disabled=true;
+        try{
+          const r=await api('eliminarEvidenciaActividadCoord',{id_evento:idEvento,id_usuario:btn.dataset.actDelEv});
+          toast((r&&r.mensaje)||'Evidencia eliminada.',true);
+          await loadDash(true,{background:true});
+          openActividadCoordMd(idEvento,{_fromPopstate:true});
+        }catch(err){toast(err.message,false);btn.disabled=false}
+      };
+    });
+
+    const readRowEval=tr=>{
+      const notaInp=tr.querySelector('.ae-nota');
+      const rawNota=notaInp?notaInp.value.trim():'';
+      if(rawNota!==''){
+        const n=Number(rawNota);
+        if(isNaN(n)||n<1||n>10) throw new Error('Cada calificación debe estar en la escala de 1 a 10.');
+      }
+      return{
+        id_usuario:tr.dataset.evalUid,
+        estatus:tr.querySelector('.ae-est').value,
+        calificacion:rawNota===''?null:Number(rawNota),
+        observaciones:tr.querySelector('.ae-obs').value.trim()
+      };
+    };
+
+    document.querySelectorAll('[data-act-save-one]').forEach(btn=>{
+      btn.onclick=()=>{
+        const tr=btn.closest('tr');if(!tr) return;
+        let ev;try{ev=readRowEval(tr)}catch(err){toast(err.message,false);return}
+        btn.disabled=true;
+        optimisticSync({
+          label:'Guardando evaluación…',
+          run:()=>api('calificarParticipanteActividadCoord',{id_evento:idEvento,evaluaciones:[ev]}),
+          onSuccess:r=>{
+            toast((r&&r.mensaje)||'Evaluación guardada.',true);
+            btn.disabled=false;
+          },
+          onError:()=>{btn.disabled=false}
+        });
+      };
+    });
+
+    const btnAll=$('btnActSaveAllEval');
+    if(btnAll){
+      btnAll.onclick=()=>{
+        const rowsEval=[];
+        try{
+          document.querySelectorAll('#actEvalBody tr').forEach(tr=>rowsEval.push(readRowEval(tr)));
+        }catch(err){toast(err.message,false);return}
+        if(!rowsEval.length) return;
+        btnAll.disabled=true;
+        optimisticSync({
+          label:'Guardando evaluaciones…',
+          run:()=>api('calificarParticipanteActividadCoord',{id_evento:idEvento,evaluaciones:rowsEval}),
+          onSuccess:r=>{
+            toast((r&&r.mensaje)||'Evaluaciones guardadas.',true);
+            btnAll.disabled=false;
+          },
+          onError:()=>{btnAll.disabled=false}
+        });
+      };
+    }
+  }
+}
+
+function attachActividadesEvents(vc){
+  if(view!=='actividades'||!vc) return;
+  const cSel=$('actCicloSel');if(cSel) cSel.onchange=()=>{pushStep(()=>{actCiclo=cSel.value})};
+  const tSel=$('actTrimSel');if(tSel) tSel.onchange=()=>{pushStep(()=>{actTrim=tSel.value})};
+  const eSel=$('actEstSel');if(eSel) eSel.onchange=()=>{pushStep(()=>{actEst=eSel.value})};
+  const rSel=$('actRolSel');if(rSel) rSel.onchange=()=>{pushStep(()=>{actRol=rSel.value})};
+  const qInp=$('actSearch');
+  if(qInp) qInp.oninput=()=>{
+    const pos=qInp.selectionStart;
+    actQuery=qInp.value;
+    syncCurrentState();
+    renderApp();
+    const nq=$('actSearch');
+    if(nq){nq.focus();if(typeof pos==='number') nq.setSelectionRange(pos,pos)}
+  };
+  const btnRef=$('btnRefreshAct');
+  if(btnRef) btnRef.onclick=async()=>{
+    btnRef.disabled=true;
+    try{await loadDash(true);toast('Actividades actualizadas.',true)}finally{btnRef.disabled=false}
+  };
+  const btnNew=$('btnNewAct'),btnNew2=$('btnNewActEmpty');
+  if(btnNew) btnNew.onclick=()=>openActividadCoordFormMd(null);
+  if(btnNew2) btnNew2.onclick=()=>openActividadCoordFormMd(null);
+
+  vc.querySelectorAll('[data-act-kpi]').forEach(el=>{
+    el.onclick=()=>{pushStep(()=>{actEst=el.dataset.actKpi})};
+  });
+  vc.querySelectorAll('[data-act-open]').forEach(el=>{
+    el.onclick=()=>openActividadCoordMd(el.dataset.actOpen);
+  });
+  vc.querySelectorAll('[data-act-edit]').forEach(el=>{
+    el.onclick=()=>{const a=getActById(el.dataset.actEdit);if(a) openActividadCoordFormMd(a)};
+  });
+  vc.querySelectorAll('[data-act-toggle-done]').forEach(el=>{
+    el.onclick=()=>{
+      const a=getActById(el.dataset.actToggleDone);if(!a) return;
+      const nextEst=el.dataset.nextEst||'realizado';
+      el.disabled=true;
+      optimisticSync({
+        label:nextEst==='realizado'?'Concluyendo actividad…':'Reabriendo actividad…',
+        run:()=>api('guardarActividadCoordinacion',{
+          id_evento:a.id_evento,
+          nombre:a.nombre,
+          categoria:a.categoria,
+          descripcion:a.descripcion,
+          fecha:a.fecha,
+          fecha_limite:a.fecha_limite,
+          ciclo:a.ciclo,
+          trimestre:a.trimestre,
+          estatus:nextEst,
+          es_calificable:a.es_calificable,
+          usa_drive:a.usa_drive,
+          grupos:a.grupos||[],
+          personas:(a.involucrados||[]).map(p=>p.id_usuario),
+          notificar:false
+        }),
+        onSuccess:r=>toast((r&&r.mensaje)||'Estatus actualizado.',true),
+        onError:()=>{el.disabled=false}
+      });
+    };
+  });
+  vc.querySelectorAll('[data-act-del]').forEach(el=>{
+    el.onclick=()=>{
+      const nm=el.dataset.actName||'esta actividad';
+      if(!confirm(`¿Eliminar "${nm}"?\n\nTambién se limpiarán sus registros KACT-* vinculados en Calificaciones.`)) return;
+      el.disabled=true;
+      optimisticSync({
+        label:'Eliminando actividad…',
+        run:()=>api('eliminarActividadCoordinacion',{id_evento:el.dataset.actDel}),
+        onSuccess:r=>toast((r&&r.mensaje)||'Actividad eliminada.',true),
+        onError:()=>{el.disabled=false}
+      });
+    };
+  });
+}
+
 function vExpediente(){
   const admin=isAdmin();const me=D.usuario;
   const esRotantePropio=me.rol==='rotante';
@@ -10495,6 +11340,7 @@ function attachEv(){
   const vc=$('viewCont');if(!vc) return;
   attachCalifEvents(vc);
   attachTesisEvents(vc);
+  attachActividadesEvents(vc);
 
   // Avisos y chat interno
   const bna=$('btnNuevoAviso'),bna2=$('btnNuevoAvisoEmpty'),bna3=$('btnNuevoAvisoCenter');
@@ -10644,7 +11490,11 @@ function attachEv(){
     el.onclick=()=>{
       const dest=el.dataset.tileNav;
       const gf=el.dataset.tileGf||'';
+      const refId=el.dataset.tileRef||'';
       nav(dest,gf?{guardFilter:gf}:{});
+      if(dest==='actividades'&&refId&&getActById(refId)){
+        openActividadCoordMd(refId);
+      }
     };
   });
 
