@@ -3681,16 +3681,54 @@ function vTemario(){
 }
 
 /* ── DETALLE DE CLASE (subview) ── */
-function toEmbedUrl(raw){
-  const u=String(raw||'').trim();
+function extraerUrlPresentacion(raw){
+  let u=String(raw||'').trim();
   if(!u) return '';
   if(u.startsWith('blob:')) return u;
-  const gd=u.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+  const iframeSrc=u.match(/src\s*=\s*["'](https?:\/\/[^"']+)["']/i);
+  if(iframeSrc&&iframeSrc[1]) u=iframeSrc[1].trim();
+  u=u.replace(/&amp;/gi,'&');
+  if(/^www\./i.test(u)) u='https://'+u;
+  return u;
+}
+
+function toEmbedUrl(raw){
+  const u=extraerUrlPresentacion(raw);
+  if(!u) return '';
+  if(u.startsWith('blob:')) return u;
+
+  // Google Drive: /file/d/ID, /file/u/0/d/ID, open?id=ID, uc?id=ID
+  const gd=u.match(/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([^/?#]+)/i);
   if(gd) return `https://drive.google.com/file/d/${gd[1]}/preview`;
-  const gdId=u.match(/drive\.google\.com\/open\?id=([^&]+)/);
-  if(gdId) return `https://drive.google.com/file/d/${gdId[1]}/preview`;
-  if(u.includes('docs.google.com/presentation')) return u.split('/edit')[0].split('/view')[0]+'/embed';
-  if(u.includes('canva.com')&&!u.includes('embed')) return u.replace('/view','/embed');
+  const gdOpen=u.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([^&#]+)/i);
+  if(gdOpen) return `https://drive.google.com/file/d/${gdOpen[1]}/preview`;
+
+  // Google Slides publicado en la web: /presentation/d/e/PUB_ID/...
+  const gsPub=u.match(/docs\.google\.com\/presentation\/(?:u\/\d+\/)?d\/e\/([^/?#]+)/i);
+  if(gsPub) return `https://docs.google.com/presentation/d/e/${gsPub[1]}/embed?start=false&loop=false&delayms=3000`;
+
+  // Google Slides (o .pptx alojado en Drive abierto en Slides con rtpof=true / sd=true)
+  const gs=u.match(/docs\.google\.com\/presentation\/(?:u\/\d+\/)?d\/([^/?#]+)/i);
+  if(gs){
+    if(/[?&](?:rtpof|sd)=true/i.test(u)) return `https://drive.google.com/file/d/${gs[1]}/preview`;
+    return `https://docs.google.com/presentation/d/${gs[1]}/preview`;
+  }
+
+  // Google Docs / Sheets
+  const gds=u.match(/docs\.google\.com\/(document|spreadsheets)\/(?:u\/\d+\/)?d\/([^/?#]+)/i);
+  if(gds) return `https://docs.google.com/${gds[1].toLowerCase()}/d/${gds[2]}/preview`;
+
+  // Canva: siempre usar /view?embed (soporta /view, /edit, /watch, /watch?embed, /embed)
+  const cv=u.match(/canva\.com\/design\/([^/?#]+)(?:\/([^/?#]+))?/i);
+  if(cv){
+    const id=cv[1];
+    const seg2=cv[2]||'';
+    const isAction=!seg2||/^(view|edit|watch|embed|present)$/i.test(seg2);
+    return isAction
+      ? `https://www.canva.com/design/${id}/view?embed`
+      : `https://www.canva.com/design/${id}/${seg2}/view?embed`;
+  }
+
   return u;
 }
 
@@ -3733,7 +3771,7 @@ function vClaseDetail(){
         ${selFileInfo}
       </div>
       <div class="url-row" style="margin-top:10px">
-        <input id="presUrl" type="url" value="${esc(viewState.presUrl||c.url_presentacion||'')}" placeholder="O pega enlace de Google Drive / Slides / Canva…" autocomplete="url">
+        <input id="presUrl" type="text" value="${esc(viewState.presUrl||c.url_presentacion||'')}" placeholder="O pega enlace o código iframe de Google Drive / Slides / Canva…" autocomplete="off">
         <button class="btn btn-gh" type="button" id="btnLoadUrl">Previsualizar</button>
       </div>
       <div id="presUploadProg" style="display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);border:1px solid var(--line)">
@@ -3754,6 +3792,7 @@ function vClaseDetail(){
 
   let presSection='';
   if(activeUrl){
+    const openUrl=extraerUrlPresentacion(activeUrl);
     const embedSrc=toEmbedUrl(activeUrl);
     presSection=`<div class="pres-viewer-card">
       <div class="pres-viewer-hd">
@@ -3763,11 +3802,12 @@ function vClaseDetail(){
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${puedeRetro?`<button type="button" class="btn btn-gd btn-sm" data-act="openReviewFocus" data-id="${esc(c.id)}">${IC.note} Retroalimentación</button>`:''}
-          ${!activeUrl.startsWith('blob:')?`<a class="btn btn-gh btn-sm" href="${esc(activeUrl)}" target="_blank" rel="noopener">Abrir ↗</a>`:''}
+          ${!openUrl.startsWith('blob:')?`<a class="btn btn-gh btn-sm" href="${esc(openUrl)}" target="_blank" rel="noopener">Abrir ↗</a>`:''}
           ${puedeSubirPres&&!showUploader?`<button type="button" class="btn btn-gh btn-sm" id="btnToggleUploadPres">${IC.upload} Cambiar</button>`:''}
         </div>
       </div>
-      <iframe class="pres-frame" src="${esc(embedSrc)}" allowfullscreen loading="lazy"></iframe>
+      <iframe class="pres-frame" src="${esc(embedSrc)}" allow="fullscreen; autoplay; encrypted-media" referrerpolicy="no-referrer-when-downgrade" allowfullscreen loading="lazy"></iframe>
+      ${!openUrl.startsWith('blob:')?`<div style="font-size:11.5px;color:var(--mut);padding:8px 12px;border-top:1px solid var(--line);background:var(--chip)">Si la vista previa aparece en blanco o bloqueada, verifica que el enlace sea público ("Cualquier persona con el enlace puede ver" en Drive/Slides, o Compartir → Insertar / Enlace de vista pública en Canva) o ábrelo con <b>Abrir ↗</b>.</div>`:''}
     </div>`;
   } else {
     presSection=`<div class="pres-ph"><span style="color:var(--mut)">${IC.docLg}</span><p>Aún no hay presentación cargada para esta clase.</p><small>${puedeSubirPres?(esMatutina?'Sube tu archivo .pptx / .pdf o pega un enlace abajo para dejar la presentación registrada en la sesión matutina.':'Sube tu archivo .pptx / .pdf o pega un enlace abajo para habilitar el visor y la pantalla completa de retroalimentación.'):'Cuando el ponente o coordinación suba el material, aparecerá aquí.'}</small></div>
@@ -4089,7 +4129,7 @@ function vClaseReview(){
   const panelHidden=Boolean(viewState.rfPanelHidden);
 
   const viewerHtml=activeUrl
-    ?`<iframe src="${esc(toEmbedUrl(activeUrl))}" allowfullscreen loading="lazy" title="${esc(activeName)}"></iframe>`
+    ?`<iframe src="${esc(toEmbedUrl(activeUrl))}" allow="fullscreen; autoplay; encrypted-media" referrerpolicy="no-referrer-when-downgrade" allowfullscreen loading="lazy" title="${esc(activeName)}"></iframe>`
     :`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:28px;text-align:center;color:var(--mut);gap:10px">
         <span>${IC.docLg}</span>
         <b style="color:var(--title);font-size:15px">Aún no hay presentación cargada</b>
@@ -11993,8 +12033,10 @@ function attachEv(){
         payload.nombre_archivo=info.nombre;
       } else {
         btnSendPres.textContent='Guardando enlace…';
-        const rawUrl=($('presUrl')?$('presUrl').value.trim():'')||(viewState.presUrl&&!viewState.presUrl.startsWith('blob:')?viewState.presUrl:'');
-        if(!rawUrl) throw new Error('Selecciona un archivo (.pptx / .pdf) o pega un enlace válido.');
+        const rawInput=($('presUrl')?$('presUrl').value.trim():'')||(viewState.presUrl&&!viewState.presUrl.startsWith('blob:')?viewState.presUrl:'');
+        const rawUrl=extraerUrlPresentacion(rawInput);
+        if(!rawUrl||!/^https?:\/\//i.test(rawUrl)) throw new Error('Selecciona un archivo (.pptx / .pdf) o pega un enlace válido (https://…) de Drive, Slides o Canva.');
+        if($('presUrl')) $('presUrl').value=rawUrl;
         payload.url_presentacion=rawUrl;
       }
       const r=await api('subirPresentacion',payload);
@@ -12013,7 +12055,9 @@ function attachEv(){
   };
   const btnLoadUrl=$('btnLoadUrl');
   if(btnLoadUrl) btnLoadUrl.onclick=()=>{
-    const url=$('presUrl').value.trim();if(!url){toast('Ingresa un enlace válido',false);return}
+    const url=extraerUrlPresentacion($('presUrl')?$('presUrl').value:'');
+    if(!url||!/^https?:\/\//i.test(url)){toast('Ingresa un enlace válido (https://…) o código iframe de Drive, Slides o Canva.',false);return}
+    if($('presUrl')) $('presUrl').value=url;
     viewState.presFile=null;
     viewState.presUrl=url;
     viewState.showPresUploader=true;
