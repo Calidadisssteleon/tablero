@@ -204,18 +204,21 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .theme-btns button.on{border-color:var(--gold);background:var(--gold-lt);color:var(--gold-ink)}
 .tut-side-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:8px;padding:8px 10px;border-radius:11px;border:1.5px solid var(--sidebar-sep,var(--line));background:var(--card);color:var(--title);font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--sh);transition:all .18s}
 .tut-side-btn:hover{border-color:var(--gold);background:var(--gold-lt);color:var(--gold-ink)}
-.tut-prog{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 12px}
-.tut-prog i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .25s ease}
-.tut-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
-.tut-chip{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--mut);border-radius:99px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s}
-.tut-chip:hover{border-color:var(--gold);color:var(--title)}
-.tut-chip.on{background:var(--gold-lt);border-color:var(--gold);color:var(--gold-ink)}
-.tut-hero{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:14px;background:var(--chip);border:1.5px solid var(--line);margin-bottom:12px}
-.tut-ico{width:44px;height:44px;border-radius:12px;background:var(--gold-lt);border:1.5px solid var(--gold);color:var(--gold-ink);display:flex;align-items:center;justify-content:center;flex:none}
-.tut-list{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;padding:0;list-style:none}
-.tut-list li{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;color:var(--tx);padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
-.tut-list li b{color:var(--title)}
-.tut-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
+.tour-layer{position:fixed;inset:0;z-index:620;pointer-events:auto}
+.tour-shade{position:fixed;inset:0;background:rgba(8,16,34,.62);backdrop-filter:blur(1.5px)}
+.tour-spot{position:fixed;border-radius:14px;border:2.5px solid var(--gold);box-shadow:0 0 0 9999px rgba(8,16,34,.62),0 0 0 6px color-mix(in srgb,var(--gold) 32%,transparent);pointer-events:none;transition:top .24s ease,left .24s ease,width .24s ease,height .24s ease;animation:tourPulse 1.8s ease-in-out infinite}
+@keyframes tourPulse{0%,100%{box-shadow:0 0 0 9999px rgba(8,16,34,.62),0 0 0 4px color-mix(in srgb,var(--gold) 28%,transparent)}50%{box-shadow:0 0 0 9999px rgba(8,16,34,.62),0 0 0 9px color-mix(in srgb,var(--gold) 48%,transparent)}}
+.tour-card{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--card);color:var(--tx);border:1.5px solid var(--gold);border-radius:16px;padding:14px 16px;box-shadow:var(--sh2);z-index:630;transition:top .22s ease,left .22s ease}
+.tour-card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.tour-step-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--gold-ink);background:var(--gold-lt);border:1px solid var(--gold);padding:2px 8px;border-radius:99px}
+.tour-card-title{font-size:15.5px;font-weight:800;color:var(--title);line-height:1.25;margin-bottom:5px}
+.tour-card-desc{font-size:13px;color:var(--tx);line-height:1.45;margin-bottom:10px}
+.tour-card-desc b{color:var(--title)}
+.tour-prog{height:4px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:11px}
+.tour-prog i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .25s ease}
+.tour-card-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tour-mode-lnk{background:transparent;border:none;color:var(--gold-ink);font-size:11.5px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;text-underline-offset:2px}
+.tour-mode-lnk:hover{opacity:.85}
 
 /* Colapsado de menú lateral en PC */
 @media(min-width:921px){
@@ -1741,6 +1744,11 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 <div id="tt"></div>
 <div id="syncPill" class="sync-pill" aria-live="polite"></div>
 <div id="bgUploadDock" class="bg-up-dock" aria-live="polite"></div>
+<div id="tourLayer" class="tour-layer" aria-live="polite" style="display:none">
+  <div id="tourShade" class="tour-shade"></div>
+  <div id="tourSpot" class="tour-spot" style="display:none"></div>
+  <div id="tourCard" class="tour-card" role="dialog" aria-modal="true"></div>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -2021,233 +2029,340 @@ document.querySelectorAll('[data-theme-set]').forEach(btn=>{
 });
 (function(){const t=localStorage.getItem('t_theme')||'light';document.documentElement.dataset.theme=t;document.querySelectorAll(`[data-theme-set="${t}"]`).forEach(b=>b.classList.add('on'))})();
 
-/* ── MINI TUTORIAL DE BIENVENIDA Y POR APARTADO ── */
+/* ── TOUR EN VIVO CON SPOTLIGHT (BIENVENIDA Y DENTRO DE CADA APARTADO) ── */
 let _tourCheckedUid='';
-function getTutorialSteps(){
-  const u=(D&&D.usuario)||{nombre:'',rol:''};
-  const adm=isAdmin();
-  const navKeys=new Set((D?getNavItems():[]).map(x=>x[0]));
-  const salNom=(u.nombre||'').split(' ').slice(0,2).join(' ')||'compañero(a)';
-  const all=[
-    {
-      key:'bienvenida',
-      label:'Bienvenida',
-      title:`¡Bienvenido(a), ${salNom}!`,
-      sub:'Guía rápida del Tablero de Control · Especialidad en Calidad de la Atención Clínica (ISSSTE León)',
-      ico:IC.grad,
-      bullets:[
-        '<b>Todo en un solo lugar:</b> clases, guardias, rotaciones, avisos, herramientas, tesis, solicitudes y expediente conectados en tiempo real.',
-        '<b>Menú lateral y apariencia:</b> navega desde el menú izquierdo y elige tu tema visual (<b>Claro, Gris u Oscuro</b>) en la parte inferior.',
-        '<b>Vuelve cuando quieras:</b> esta guía aparece solo la primera vez que entras, pero puedes abrirla en cualquier momento con el botón <b>Tutorial</b> junto al tema visual.'
-      ]
-    },
-    {
-      key:'inicio',
-      label:'Inicio',
-      title:'Inicio — Resumen del día',
-      sub:'Vista rápida de tus pendientes y actividad inmediata.',
-      ico:IC.inicio,
-      bullets:[
-        '<b>Alertas y pendientes:</b> muestra avisos sin confirmar, clases próximas, guardias cercanas y actividades activas.',
-        '<b>Accesos en 1 clic:</b> toca cualquier tarjeta para abrir directo el apartado correspondiente.',
-        '<b>Perfil y notificaciones:</b> toca tu foto o iniciales arriba a la derecha para ver tu perfil, activar notificaciones o cerrar sesión.'
-      ]
-    },
-    {
-      key:'avisos',
-      label:'Avisos',
-      title:'Avisos y Chat Interno',
-      sub:'Comunicación oficial del servicio y alertas automáticas.',
-      ico:IC.avisos,
-      bullets:[
-        '<b>Confirmación de lectura:</b> pulsa <b>Enterado</b> en cada aviso para confirmar que lo leíste y limpiar el contador pendiente.',
-        '<b>Chat y filtros:</b> filtra por <i>Sin enterado</i>, <i>Chat</i> o <i>Apartados</i>, y responde en los hilos activos.',
-        '<b>Navegación directa:</b> los avisos vinculados a una clase, actividad o documento te llevan directo al elemento en 1 clic.'
-      ]
-    },
-    {
-      key:'clases',
-      label:'Clases',
-      title:'Clases, Temario y Panorama',
-      sub:'Programa de exposiciones, entregas en Drive y seguimiento del ciclo.',
-      ico:IC.clases,
-      bullets:[
-        '<b>Buscador y filtros:</b> encuentra cualquier tema o bloque al instante, y cambia de ciclo (Mar–Feb) o grado.',
-        '<b>Panorama y proyección:</b> abre el botón <i>Panorama y proyección</i> para ver el calendario anual por bloques y si el tiempo restante alcanza para cubrir el temario.',
-        '<b>Presentaciones y revisión:</b> entra a una clase para subir archivos (con barra flotante en segundo plano para archivos pesados), pegar enlaces o consultar retroalimentación.'
-      ]
-    },
-    {
-      key:'guardias',
-      label:'Guardias',
-      title:'Rol de Guardias',
-      sub:'Programación mensual de SAME, Calidad Hospitalaria y Servicio Rotante.',
-      ico:IC.guardias,
-      bullets:[
-        '<b>Calendario mensual:</b> toca cualquier día para ver el detalle completo de quién cubre cada servicio.',
-        '<b>Filtros rápidos:</b> consulta tus guardias del mes, todas las del servicio o cambia de mes con las flechas.',
-        adm?'<b>Gestión y calificaciones:</b> registra, ajusta roles y captura calificaciones de guardia desde el mismo módulo.':'<b>Consulta de desempeño:</b> revisa tus guardias asignadas y calificaciones registradas.'
-      ]
-    },
-    {
-      key:'rotaciones',
-      label:'Rotaciones',
-      title:'Rotaciones y Vacaciones',
-      sub:'Cronograma anual Mar–Feb, sedes intrahospitalarias, externas y vacaciones.',
-      ico:IC.rotaciones,
-      bullets:[
-        '<b>Calendario anual:</b> visualiza de un vistazo el mapa Mar–Feb de rotaciones y periodos vacacionales oficiales.',
-        '<b>Proyectos y cierres:</b> registra o consulta el proyecto de mejora, evidencias en Drive y evaluación de cada rotación.',
-        '<b>Filtros por grado o residente:</b> alterna entre tu calendario personal y la matriz general del servicio.'
-      ]
-    },
-    {
-      key:'calificaciones',
-      label:'Calificaciones',
-      title:adm?'Calificaciones y Boletas':'Mis Calificaciones',
-      sub:'Evaluación trimestral oficial ISSSTE León y rubros integrados.',
-      ico:IC.chart,
-      bullets:[
-        '<b>Promedios integrados:</b> concentra calificaciones de clases, guardias, rotaciones, actividades y evaluaciones trimestrales.',
-        '<b>Boletas listas para imprimir:</b> genera la vista oficial de boleta por residente y trimestre.',
-        adm?'<b>Captura centralizada:</b> registra y actualiza calificaciones trimestrales con respaldo directo en Sheets.':'<b>Seguimiento continuo:</b> consulta tu avance y desglose por rubro en cualquier momento.'
-      ]
-    },
-    {
-      key:'tesis',
-      label:'Tesis',
-      title:adm?'Tesis de Titulación':'Mi Tesis',
-      sub:'Seguimiento normativo (NOM-001 / NOM-012 / NOM-004), comités y Drive.',
-      ico:IC.tesis,
-      bullets:[
-        '<b>Avance de 10 secciones:</b> controla protocolo, registro ante comités CI/CEI, recolección de datos y redacción final.',
-        '<b>Carpeta en Drive:</b> sube y consulta borradores, dictámenes y anexos vinculados directamente a tu proyecto.',
-        '<b>Semáforo de avance:</b> identifica rápidamente qué hitos siguen pendientes para titulación.'
-      ]
-    },
-    {
-      key:'actividades',
-      label:'Actividades',
-      title:adm?'Actividades de la Coordinación':'Mis Actividades',
-      sub:'Comités, auditorías, comisiones y evidencias en Google Drive.',
-      ico:IC.actividades,
-      bullets:[
-        '<b>Asignaciones y fechas límite:</b> consulta tus comisiones, auditorías o tareas de coordinación pendientes.',
-        '<b>Entrega de evidencias:</b> sube archivos o enlaces de respaldo que se organizan automáticamente en Drive.',
-        '<b>Integración automática:</b> la calificación de actividades se refleja directo en el concentrado de evaluaciones.'
-      ]
-    },
-    {
-      key:'herramientas',
-      label:'Herramientas',
-      title:'Herramientas y Biblioteca',
-      sub:'Normas, reglamentos, formatos, manuales y enlaces de apoyo.',
-      ico:IC.herramientas,
-      bullets:[
-        '<b>Carpetas por color y Destacados:</b> navega documentos ISSSTE, Residencia, SAME, NOM/GPC, Formatos y Enlaces útiles.',
-        '<b>Buscador global:</b> localiza cualquier norma o formato por título, etiqueta o carpeta sin entrar una por una.',
-        '<b>Vista previa y compartir en 1 clic:</b> previsualiza PDFs/Docs en pantalla, copia el enlace o compártelo rápido.'
-      ]
-    },
-    {
-      key:'solic',
-      label:'Solicitudes',
-      title:'Solicitudes e Incidencias',
-      sub:'Vacaciones, permisos, cambios y aprobaciones.',
-      ico:IC.solic,
-      bullets:[
-        '<b>Registro rápido:</b> crea solicitudes de permiso, vacaciones o incidencias con fechas y motivo.',
-        '<b>Seguimiento de estatus:</b> revisa si tu solicitud está pendiente, aprobada o rechazada con comentarios.',
-        adm?'<b>Resolución en 1 clic:</b> aprueba o rechaza solicitudes con notificación automática en Avisos.':'<b>Historial completo:</b> mantén respaldo ordenado de todas tus solicitudes del ciclo.'
-      ]
-    },
-    {
-      key:'expediente',
-      label:'Expediente',
-      title:adm?'Expedientes del Personal':'Mi Expediente',
-      sub:'Documentos obligatorios en Drive, perfil y trayectoria.',
-      ico:IC.expediente,
-      bullets:[
-        '<b>Checklist de documentos:</b> identifica qué documentos personales, académicos o laborales están completos o pendientes.',
-        '<b>Carga directa a Drive:</b> sube tus PDFs o constancias y visualízalos al instante desde el tablero.',
-        '<b>Datos de contacto y foto:</b> mantén actualizada tu foto de perfil, teléfono y constancias adicionales.'
-      ]
-    }
-  ];
-  return all.filter(s=>s.key==='bienvenida'||navKeys.has(s.key));
-}
+let _tourActive=null; // { mode:'general'|'view', steps:[], idx:0, prevCollapsed:false }
+
 function markTutorialSeen(){
   const uid=D&&D.usuario&&D.usuario.id;
   if(!uid) return;
   try{localStorage.setItem('t_tour_v1_'+uid,'1')}catch(_){}
 }
-function openTutorialModal(startKeyOrIdx,isAuto){
-  if(!D||!D.usuario) return;
-  const steps=getTutorialSteps();
-  if(!steps.length) return;
-  if(isAuto) markTutorialSeen();
-  let idx=0;
-  if(typeof startKeyOrIdx==='number'){
-    idx=Math.max(0,Math.min(steps.length-1,startKeyOrIdx));
-  } else if(typeof startKeyOrIdx==='string'&&startKeyOrIdx){
-    const mapView={claseDetail:'clases',claseReview:'clases',clasesPanorama:'clases',temario:'clases'};
-    const k=mapView[startKeyOrIdx]||startKeyOrIdx;
-    const f=steps.findIndex(s=>s.key===k);
-    idx=f>=0?f:0;
-  }
-  const renderStep=(i,replace)=>{
-    const st=steps[i];
-    const pct=Math.round(((i+1)/steps.length)*100);
-    const isFirst=i===0,isLast=i===steps.length-1;
-    const canGoView=st.key!=='bienvenida'&&st.key!==view;
-    const html=`
-      <div class="mh" style="margin-bottom:4px">
-        <span style="display:inline-flex;align-items:center;gap:8px">${IC.book} Guía del Tablero <span class="pill b" style="font-size:11px">Paso ${i+1} de ${steps.length}</span></span>
-        <button type="button" class="m-x" id="btnTutClose" aria-label="Cerrar">✕</button>
-      </div>
-      <div class="tut-prog"><i style="width:${pct}%"></i></div>
-      <div class="tut-chips" id="tutChips">
-        ${steps.map((s,j)=>`<button type="button" class="tut-chip ${j===i?'on':''}" data-tut-idx="${j}">${esc(s.label)}</button>`).join('')}
-      </div>
-      <div class="tut-hero">
-        <div class="tut-ico">${st.ico||IC.book}</div>
-        <div style="min-width:0;flex:1">
-          <div style="font-size:16px;font-weight:800;color:var(--title);line-height:1.25">${esc(st.title)}</div>
-          <div style="font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.4">${esc(st.sub)}</div>
-        </div>
-      </div>
-      <ul class="tut-list">
-        ${st.bullets.map(b=>`<li><span style="color:var(--gold-ink);font-weight:800;flex:none">✦</span><div>${b}</div></li>`).join('')}
-      </ul>
-      <div class="tut-foot">
-        <button type="button" class="btn btn-gh btn-sm" id="btnTutSkip">${isLast?'Cerrar':'Omitir'}</button>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-          ${!isFirst?`<button type="button" class="btn btn-gh btn-sm" id="btnTutPrev">← Anterior</button>`:''}
-          ${canGoView?`<button type="button" class="btn btn-nv btn-sm" id="btnTutGoView">Ir a ${esc(st.label)} ↗</button>`:''}
-          ${!isLast
-            ?`<button type="button" class="btn btn-gd btn-sm" id="btnTutNext">Siguiente →</button>`
-            :`<button type="button" class="btn btn-gd btn-sm" id="btnTutDone">¡Entendido, empezar!</button>`}
-        </div>
-      </div>`;
-    openMd(html,'',{replace:Boolean(replace),mdState:{type:'tutorial',step:i}});
-    const onChip=$('tutChips');
-    if(onChip){
-      const act=onChip.querySelector('.tut-chip.on');
-      if(act&&act.scrollIntoView) act.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+function isVisibleEl(el){
+  if(!el) return false;
+  const r=el.getBoundingClientRect();
+  const cs=getComputedStyle(el);
+  return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none';
+}
+function getGeneralTourSteps(){
+  const u=(D&&D.usuario)||{nombre:'',rol:''};
+  const salNom=(u.nombre||'').split(' ').slice(0,2).join(' ')||'compañero(a)';
+  return [
+    {
+      sel:null,
+      title:`¡Bienvenido(a), ${salNom}!`,
+      desc:'Este es el <b>Tablero de Control de la Residencia en Calidad ISSSTE León</b>. Hagamos un recorrido rápido señalando dónde está cada herramienta clave.'
+    },
+    {
+      sel:'#navBtns [data-v="inicio"]',needsSidebar:true,
+      title:'Inicio — Resumen del día',
+      desc:'Aquí ves tus <b>pendientes inmediatos</b>, avisos sin enterado, próximas clases, guardias cercanas y accesos rápidos en 1 clic.'
+    },
+    {
+      sel:'#navBtns [data-v="avisos"]',needsSidebar:true,
+      title:'Avisos y Chat Interno',
+      desc:'Aquí recibes comunicados oficiales, alertas de otros apartados y el chat del servicio. Pulsa <b>Enterado</b> para confirmar lectura.'
+    },
+    {
+      sel:'#navBtns [data-v="clases"]',needsSidebar:true,
+      title:'Clases y Temario',
+      desc:'Aquí consultas tus clases, buscas temas/bloques, subes presentaciones a Drive y abres el <b>Panorama y proyección</b> del ciclo.'
+    },
+    {
+      sel:'#navBtns [data-v="guardias"]',needsSidebar:true,
+      title:'Rol de Guardias',
+      desc:'Aquí revisas el calendario mensual de guardias (SAME, Calidad Hospitalaria y Servicio Rotante) y tus calificaciones de guardia.'
+    },
+    {
+      sel:'#navBtns [data-v="rotaciones"]',needsSidebar:true,
+      title:'Rotaciones y Vacaciones',
+      desc:'Aquí ves tu cronograma anual Mar–Feb, rotaciones intrahospitalarias y externas, proyectos de mejora y vacaciones oficiales.'
+    },
+    {
+      sel:'#navBtns [data-v="calificaciones"]',needsSidebar:true,
+      title:isAdmin()?'Calificaciones y Boletas':'Mis Calificaciones',
+      desc:'Aquí consultas el concentrado trimestral oficial ISSSTE León, rubros integrados y boletas listas para imprimir.'
+    },
+    {
+      sel:'#navBtns [data-v="tesis"]',needsSidebar:true,
+      title:isAdmin()?'Tesis de Titulación':'Mi Tesis',
+      desc:'Aquí llevas el seguimiento normativo (NOM-001/012/004), comités CI/CEI, las 10 secciones y tus documentos en Google Drive.'
+    },
+    {
+      sel:'#navBtns [data-v="actividades"]',needsSidebar:true,
+      title:isAdmin()?'Actividades de la Coordinación':'Mis Actividades',
+      desc:'Aquí se gestionan comités, auditorías y comisiones con entrega de evidencias en Drive y calificación integrada.'
+    },
+    {
+      sel:'#navBtns [data-v="herramientas"]',needsSidebar:true,
+      title:'Herramientas y Biblioteca',
+      desc:'Aquí encuentras normas, reglamentos, formatos, manuales y enlaces útiles organizados por carpetas de color y con buscador global.'
+    },
+    {
+      sel:'#navBtns [data-v="solic"]',needsSidebar:true,
+      title:'Solicitudes e Incidencias',
+      desc:'Aquí registras y das seguimiento a permisos, vacaciones o incidencias con aprobación y aviso automático.'
+    },
+    {
+      sel:'#navBtns [data-v="expediente"]',needsSidebar:true,
+      title:isAdmin()?'Expedientes del Personal':'Este es tu Expediente',
+      desc:'Aquí subes tus <b>documentos obligatorios a Drive</b>, revisas tu avance y actualizas tu perfil y constancias.'
+    },
+    {
+      sel:'#btnUserBubble',
+      title:'Tu perfil y notificaciones',
+      desc:'Toca tu foto o iniciales para abrir rápido tu expediente, <b>activar notificaciones</b> o cerrar sesión.'
+    },
+    {
+      sel:'.theme-sw',needsSidebar:true,
+      title:'Tema visual y Tutorial en vivo',
+      desc:'Aquí cambias entre <b>Claro, Gris u Oscuro</b>. Y cuando estés dentro de cualquier apartado, pulsa <b>Tutorial</b> para que te señale en vivo qué hace cada botón de esa pantalla.'
     }
-    const mb=$('modalBox');
-    mb.querySelectorAll('[data-tut-idx]').forEach(b=>{
-      b.onclick=()=>renderStep(Number(b.dataset.tutIdx),true);
-    });
-    const finish=()=>{markTutorialSeen();closeMd()};
-    const bX=$('btnTutClose');if(bX) bX.onclick=finish;
-    const bSk=$('btnTutSkip');if(bSk) bSk.onclick=finish;
-    const bDn=$('btnTutDone');if(bDn) bDn.onclick=finish;
-    const bPr=$('btnTutPrev');if(bPr) bPr.onclick=()=>renderStep(i-1,true);
-    const bNx=$('btnTutNext');if(bNx) bNx.onclick=()=>renderStep(i+1,true);
-    const bGo=$('btnTutGoView');if(bGo) bGo.onclick=()=>{markTutorialSeen();closeMd();nav(st.key)};
+  ];
+}
+function getViewTourSteps(v){
+  const adm=isAdmin();
+  if(v==='clases'){
+    return [
+      {sel:'#clsSearchInput',title:'Buscador instantáneo de clases',desc:'Escribe cualquier <b>tema, bloque o ponente</b> aquí y filtra al instante sin cambiar de pantalla.'},
+      {sel:'#clsGradoPills',title:'Filtro por grado',desc:'Alterna entre <b>Todos, R1, R2 o R3</b> para enfocarte solo en las clases de tu grado.'},
+      {sel:'#clsSegs',title:'Pestañas del temario',desc:'Cambia entre clases <b>Próximas, Pasadas, En revisión o Todas</b> con contador en tiempo real.'},
+      {sel:'#btnTemario',title:'Temario anual completo',desc:'Abre el listado completo del programa académico y el temario original del ciclo.'},
+      {sel:'#btnPanoramaCls',title:'Panorama y proyección del ciclo',desc:'Aquí ves el <b>calendario anual por bloques</b> y si con el tiempo restante alcanza para cubrir todas las clases faltantes.'},
+      ...(adm?[
+        {sel:'#btnAddCls',title:'Aquí agregas una clase',desc:'Crea una nueva clase, asigna bloque, ponente, revisor y fecha dentro del ciclo.'},
+        {sel:'#btnReordenarCls',title:'Reordenar unidades y clases',desc:'Ajusta el orden o mueve clases entre bloques y fechas de forma masiva.'}
+      ]:[]),
+      {sel:'#clsDynamicBody .c-row',title:'Abre cualquier clase',desc:'Toca una clase para <b>subir tu presentación a Drive</b>, ver la vista previa, entregar actividades o revisar retroalimentación.'}
+    ];
+  }
+  if(v==='claseDetail'){
+    return [
+      {sel:'#dropZone',title:'Aquí subes tus archivos',desc:'Toca o arrastra tu <b>PowerPoint (.pptx) o PDF</b> aquí. Si pesa más de 8 MB se sube por bloques con barra flotante en segundo plano.'},
+      {sel:'#presUrl',title:'O pega un enlace directo',desc:'Si ya tienes tu archivo en Google Drive, Slides o Canva, pega el enlace aquí y pulsa <b>Previsualizar</b>.'},
+      {sel:'#btnSendPres',title:'Guardar y enviar presentación',desc:'Al pulsar este botón dorado inicia la carga a Drive y queda registrada en la clase.'},
+      {sel:'#btnSubirActEnt',title:'Entrega de actividad de clase',desc:'Cuando la clase incluye actividad adicional, aquí subes tu evidencia directamente a Google Drive.'}
+    ];
+  }
+  if(v==='clasesPanorama'){
+    return [
+      {sel:'.cls-pan',title:'Proyección de cierre del ciclo',desc:'Muestra el <b>semáforo de factibilidad</b> (En tiempo / Ajustado / Riesgo), avance real vs. tiempo transcurrido y ritmo necesario por semana.'},
+      {sel:'.rot-matrix-wrap',title:'Calendario anual por bloques',desc:'Cada celda brilla según su estado (verde concluido, ámbar en curso, azul programado, rojo rezagado). <b>Haz clic en cualquier celda o bloque</b> para filtrar.'},
+      {sel:'#panDetalleBox',title:'Detalle completo debajo',desc:'Aquí se despliegan todas las clases del bloque o mes seleccionado; toca cualquiera para abrirla.'}
+    ];
+  }
+  if(v==='avisos'){
+    return [
+      {sel:'#btnNuevoAviso',title:'Aquí creas un nuevo aviso',desc:'Publica comunicados o inicia un chat interno eligiendo destinatarios por grupo o persona, con opción de copia por correo.'},
+      {sel:'#avSearch',title:'Buscar avisos y mensajes',desc:'Encuentra rápido cualquier comunicado por palabra clave o filtra por apartado.'},
+      {sel:'.av-list',title:'Lista de avisos y confirmaciones',desc:'Toca cualquier aviso para leerlo, responder en el hilo o marcar <b>Enterado</b>.'}
+    ];
+  }
+  if(v==='guardias'){
+    return [
+      {sel:'[data-gf]',title:'Filtros de guardias',desc:'Alterna entre las guardias del mes, tus guardias asignadas o la vista general del servicio.'},
+      {sel:'.g-cal-nav',title:'Cambiar de mes',desc:'Usa las flechas para recorrer meses anteriores o siguientes del rol de guardias.'},
+      {sel:'.g-cal',title:'Calendario de guardias',desc:'Toca cualquier día para ver el detalle completo de <b>SAME, Calidad Hospitalaria y Servicio Rotante</b>.'}
+    ];
+  }
+  if(v==='rotaciones'){
+    return [
+      {sel:'#btnAddRot',title:'Registrar nueva rotación',desc:'Agrega una rotación intrahospitalaria, externa o periodo vacacional al cronograma Mar–Feb.'},
+      {sel:'.rot-matrix-wrap',title:'Matriz anual Mar–Feb',desc:'Visualiza todo el año de rotaciones y vacaciones en una sola tabla; toca cualquier bloque para ver detalles.'},
+      {sel:'#rotSegBody',title:'Detalle, proyectos y evidencias',desc:'Aquí consultas o subes el proyecto de mejora, evidencias en Drive y cierre/evaluación de cada rotación.'}
+    ];
+  }
+  if(v==='herramientas'){
+    return [
+      {sel:'#herrSearchInput',title:'Buscador global de documentos',desc:'Busca normas (NOM/GPC), manuales, formatos o enlaces por título, etiqueta o carpeta sin entrar una por una.'},
+      {sel:'#btnHerrNewRec',title:'Aquí subes tus archivos o enlaces',desc:'Sube PDFs, Word, Excel, PowerPoint o pega enlaces útiles directamente a la carpeta que elijas (con respaldo en Drive).'},
+      ...(adm?[{sel:'#btnHerrNewCarp',title:'Crear nueva carpeta',desc:'Crea carpetas personalizadas eligiendo su ícono, color institucional y descripción.'}]:[]),
+      {sel:'#herrDynamicBody',title:'Carpetas y Destacados',desc:'Toca una carpeta para abrirla dentro del tablero, previsualizar documentos o <b>compartir el enlace en 1 clic</b>.'}
+    ];
+  }
+  if(v==='expediente'){
+    return [
+      {sel:'#btnPickFoto',title:'Tu foto de perfil',desc:'Toca aquí para subir o actualizar tu fotografía oficial del expediente y del tablero.'},
+      {sel:'[data-exp-tab]',title:'Secciones del expediente',desc:'Cambia entre <b>Documentos obligatorios, Evaluaciones, Disciplina y Actividad</b>.'},
+      {sel:'#btnSaveOtra',title:'Subir constancias o documentos',desc:'Carga tus PDFs o imágenes directamente a tu carpeta en Google Drive para mantener tu expediente al 100%.'},
+      {sel:'#viewCont .card',title:'Este es tu expediente',desc:'Aquí ves qué documentos obligatorios están completos o pendientes y puedes subirlos o abrirlos en Drive.'}
+    ];
+  }
+  if(v==='calificaciones'){
+    return [
+      {sel:'#btnCalifNewExtra',title:'Registrar calificación',desc:'Captura calificaciones trimestrales o rubros adicionales con sincronización directa a Sheets.'},
+      {sel:'#btnCalifActa',title:'Acta y boleta trimestral',desc:'Genera el formato oficial listo para imprimir o guardar en PDF.'},
+      {sel:'#viewCont .card',title:'Concentrado de calificaciones',desc:'Consulta los promedios integrados de clases, guardias, rotaciones, actividades y evaluaciones.'}
+    ];
+  }
+  if(v==='tesis'){
+    return [
+      {sel:'.tesis-hero, .tesis-kpis',title:'Avance general de tesis',desc:'Muestra el porcentaje real, semáforo normativo (NOM-001/012/004) y estatus ante comités CI/CEI.'},
+      {sel:'.tesis-tabs',title:'Frentes y 10 secciones',desc:'Navega entre datos generales, candado ético/antiplagio, las 10 secciones y liberación final.'},
+      {sel:'.form-tesis-upload, .tesis-tbl-wrap',title:'Entregas en Google Drive',desc:'Sube o revisa protocolos, dictámenes y borradores directamente vinculados a Drive.'}
+    ];
+  }
+  if(v==='actividades'){
+    return [
+      {sel:'#btnNewAct, #btnNewActEmpty',title:'Nueva actividad de coordinación',desc:'Asigna comités, auditorías o comisiones con fecha límite y destinatarios.'},
+      {sel:'#viewCont .card',title:'Seguimiento y evidencias',desc:'Toca una actividad para ver instrucciones, subir evidencias a Drive o consultar tu calificación.'}
+    ];
+  }
+  if(v==='solic'){
+    return [
+      {sel:'#viewCont button.btn-nv, #viewCont button.btn-gd',title:'Nueva solicitud',desc:'Registra permisos, vacaciones o incidencias indicando fechas y motivo.'},
+      {sel:'#viewCont .card',title:'Historial y estatus',desc:'Revisa si tus solicitudes están pendientes, aprobadas o rechazadas con los comentarios de coordinación.'}
+    ];
+  }
+  return getGeneralTourSteps();
+}
+function positionTourStep(){
+  if(!_tourActive) return;
+  const layer=$('tourLayer'),shade=$('tourShade'),spot=$('tourSpot'),card=$('tourCard');
+  if(!layer||!card) return;
+  const st=_tourActive.steps[_tourActive.idx];
+  const el=st&&st.sel?document.querySelector(st.sel):null;
+  const vw=window.innerWidth,vh=window.innerHeight;
+  if(el&&isVisibleEl(el)){
+    const r=el.getBoundingClientRect();
+    const pad=6;
+    const sx=Math.max(4,r.left-pad);
+    const sy=Math.max(4,r.top-pad);
+    const sw=Math.min(vw-8,r.width+pad*2);
+    const sh=Math.min(vh-8,r.height+pad*2);
+    shade.style.display='none';
+    spot.style.display='block';
+    spot.style.left=sx+'px';
+    spot.style.top=sy+'px';
+    spot.style.width=sw+'px';
+    spot.style.height=sh+'px';
+    const cw=card.offsetWidth||Math.min(360,vw-24);
+    const ch=card.offsetHeight||210;
+    let cx,cy;
+    if(st.needsSidebar&&vw>920&&sx+sw+cw+24<=vw){
+      cx=sx+sw+16;
+      cy=Math.max(12,Math.min(vh-ch-12,sy-8));
+    } else if(vh-(sy+sh)>=ch+20){
+      cx=Math.max(12,Math.min(vw-cw-12,sx+(sw-cw)/2));
+      cy=sy+sh+14;
+    } else if(sy>=ch+20){
+      cx=Math.max(12,Math.min(vw-cw-12,sx+(sw-cw)/2));
+      cy=sy-ch-14;
+    } else {
+      cx=Math.max(12,(vw-cw)/2);
+      cy=Math.max(12,vh-ch-14);
+    }
+    card.style.left=cx+'px';
+    card.style.top=cy+'px';
+  } else {
+    spot.style.display='none';
+    shade.style.display='block';
+    const cw=card.offsetWidth||Math.min(360,vw-24);
+    const ch=card.offsetHeight||220;
+    card.style.left=Math.max(12,(vw-cw)/2)+'px';
+    card.style.top=Math.max(12,(vh-ch)/2)+'px';
+  }
+}
+function stopLiveTour(markSeen){
+  if(markSeen) markTutorialSeen();
+  if(_tourActive&&_tourActive.prevCollapsed){
+    setDesktopSidebarCollapsed(true);
+  }
+  if(window.innerWidth<=920&&typeof closeSidebar==='function') closeSidebar();
+  _tourActive=null;
+  const layer=$('tourLayer');
+  if(layer) layer.style.display='none';
+}
+function renderLiveTourStep(){
+  if(!_tourActive) return;
+  const {mode,steps,idx}=_tourActive;
+  const st=steps[idx];
+  const layer=$('tourLayer'),card=$('tourCard');
+  if(!layer||!card||!st){stopLiveTour(true);return}
+  layer.style.display='block';
+
+  const sb=$('sidebar'),app=$('appSection');
+  let waitMs=40;
+  if(st.needsSidebar){
+    if(window.innerWidth<=920&&sb&&!sb.classList.contains('open')){
+      sb.classList.add('open');
+      waitMs=240;
+    } else if(window.innerWidth>920&&app&&app.classList.contains('sidebar-collapsed')){
+      setDesktopSidebarCollapsed(false);
+      waitMs=240;
+    }
+  } else if(window.innerWidth<=920&&sb&&sb.classList.contains('open')){
+    if(typeof closeSidebar==='function') closeSidebar();
+    waitMs=200;
+  }
+
+  const pct=Math.round(((idx+1)/steps.length)*100);
+  const isFirst=idx===0,isLast=idx===steps.length-1;
+  const canSwitchToView=mode==='general'&&view!=='inicio';
+  const canSwitchToGeneral=mode==='view';
+  const curTitle=(TITLES[view]&&TITLES[view][0])||'este apartado';
+  card.innerHTML=`
+    <div class="tour-card-hd">
+      <span class="tour-step-tag">Paso ${idx+1} de ${steps.length}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        ${canSwitchToGeneral?`<button type="button" class="tour-mode-lnk" id="btnTourSwitchMode">Recorrido general</button>`:''}
+        ${canSwitchToView?`<button type="button" class="tour-mode-lnk" id="btnTourSwitchMode">Tour de ${esc(curTitle)}</button>`:''}
+        <button type="button" class="m-x" id="btnTourClose" aria-label="Cerrar" style="width:26px;height:26px;font-size:13px">✕</button>
+      </div>
+    </div>
+    <div class="tour-prog"><i style="width:${pct}%"></i></div>
+    <div class="tour-card-title">${esc(st.title)}</div>
+    <div class="tour-card-desc">${st.desc}</div>
+    <div class="tour-card-ft">
+      <button type="button" class="btn btn-gh btn-sm" id="btnTourSkip">${isLast?'Cerrar':'Omitir'}</button>
+      <div style="display:flex;gap:6px">
+        ${!isFirst?`<button type="button" class="btn btn-gh btn-sm" id="btnTourPrev">← Anterior</button>`:''}
+        ${!isLast
+          ?`<button type="button" class="btn btn-gd btn-sm" id="btnTourNext">Siguiente →</button>`
+          :`<button type="button" class="btn btn-gd btn-sm" id="btnTourDone">¡Listo!</button>`}
+      </div>
+    </div>`;
+
+  const bClose=$('btnTourClose');if(bClose) bClose.onclick=()=>stopLiveTour(true);
+  const bSkip=$('btnTourSkip');if(bSkip) bSkip.onclick=()=>stopLiveTour(true);
+  const bDone=$('btnTourDone');if(bDone) bDone.onclick=()=>stopLiveTour(true);
+  const bPrev=$('btnTourPrev');if(bPrev) bPrev.onclick=()=>{_tourActive.idx--;renderLiveTourStep()};
+  const bNext=$('btnTourNext');if(bNext) bNext.onclick=()=>{_tourActive.idx++;renderLiveTourStep()};
+  const bSw=$('btnTourSwitchMode');
+  if(bSw) bSw.onclick=()=>{
+    const nextMode=mode==='view'?'general':'view';
+    stopLiveTour(false);
+    startLiveTour(nextMode,false);
   };
-  renderStep(idx,false);
+
+  setTimeout(()=>{
+    if(!_tourActive) return;
+    const el=st.sel?document.querySelector(st.sel):null;
+    if(el&&el.scrollIntoView){
+      try{el.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'})}catch(_){}
+    }
+    setTimeout(positionTourStep,el?240:20);
+  },waitMs);
+}
+function startLiveTour(mode='view',isAuto=false){
+  if(!D||!D.usuario) return;
+  if(isAuto) markTutorialSeen();
+  const app=$('appSection');
+  const prevCollapsed=Boolean(app&&app.classList.contains('sidebar-collapsed'));
+  let raw=mode==='general'?getGeneralTourSteps():getViewTourSteps(view);
+  let steps=raw.filter(s=>{
+    if(!s.sel) return true;
+    if(s.needsSidebar) return Boolean(document.querySelector(s.sel));
+    const el=document.querySelector(s.sel);
+    return Boolean(el&&isVisibleEl(el));
+  });
+  if(!steps.length){
+    mode='general';
+    steps=getGeneralTourSteps().filter(s=>!s.sel||Boolean(document.querySelector(s.sel)));
+  }
+  if(!steps.length) return;
+  _tourActive={mode,steps,idx:0,prevCollapsed};
+  renderLiveTourStep();
 }
 function maybeLaunchFirstTimeTutorial(){
   const uid=D&&D.usuario&&D.usuario.id;
@@ -2257,13 +2372,21 @@ function maybeLaunchFirstTimeTutorial(){
   setTimeout(()=>{
     if(!D||!D.usuario||D.usuario.id!==uid) return;
     if($('md')&&$('md').classList.contains('on')) return;
-    openTutorialModal(0,true);
-  },500);
+    startLiveTour('general',true);
+  },550);
 }
+window.addEventListener('resize',()=>{if(_tourActive) positionTourStep()});
+window.addEventListener('scroll',()=>{if(_tourActive) positionTourStep()},true);
+document.addEventListener('keydown',e=>{
+  if(!_tourActive) return;
+  if(e.key==='Escape'){stopLiveTour(true)}
+  else if(e.key==='ArrowRight'&&_tourActive.idx<_tourActive.steps.length-1){_tourActive.idx++;renderLiveTourStep()}
+  else if(e.key==='ArrowLeft'&&_tourActive.idx>0){_tourActive.idx--;renderLiveTourStep()}
+});
 const _btnTut=$('btnOpenTutorial');
 if(_btnTut) _btnTut.onclick=()=>{
   if(typeof closeSidebar==='function') closeSidebar();
-  openTutorialModal(view==='inicio'?0:view,false);
+  startLiveTour(view==='inicio'?'general':'view',false);
 };
 
 /* ── MENÚ MÓVIL (DRAWER), COLAPSO ESCRITORIO Y BURBUJA DE PERFIL ── */
