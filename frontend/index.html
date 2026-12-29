@@ -1424,12 +1424,29 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 .pan-legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--mut);font-weight:700}
 .pan-legend span{display:inline-flex;align-items:center;gap:5px}
 .pan-legend i{width:12px;height:12px;border-radius:4px;display:inline-block;border:1.5px solid transparent}
+.bg-up-dock{position:fixed;right:16px;bottom:18px;z-index:480;width:min(360px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.bg-up-item{pointer-events:auto;background:var(--card);border:1.5px solid var(--gold);border-radius:14px;padding:11px 13px;box-shadow:var(--sh2);color:var(--tx)}
+.bg-up-item.ok{border-color:var(--ok);background:var(--ok-bg)}
+.bg-up-item.bad{border-color:var(--bad);background:var(--bad-bg)}
+.bg-up-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:12.5px}
+.bg-up-title{font-weight:800;color:var(--title);line-height:1.25;word-break:break-word}
+.bg-up-meta{font-size:11.5px;color:var(--mut);margin-top:3px;line-height:1.35}
+.bg-up-bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px;position:relative}
+.bg-up-fill{height:100%;width:0%;background:var(--gold);border-radius:99px;transition:width .25s ease}
+.bg-up-item.ok .bg-up-fill{background:var(--ok)}
+.bg-up-item.bad .bg-up-fill{background:var(--bad)}
+.bg-up-fill.indet{width:38%!important;position:relative;animation:bgUpSlide 1.15s ease-in-out infinite}
+@keyframes bgUpSlide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+.bg-up-act{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;font-size:11.5px}
+.bg-up-btn{background:transparent;border:1px solid var(--line);color:var(--title);border-radius:8px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer}
+.bg-up-btn:hover{border-color:var(--gold);color:var(--gold-ink)}
 @media(max-width:780px){
   .cls-pan-kpis{grid-template-columns:repeat(2,1fr)}
   .cls-pan-blqs{grid-template-columns:1fr}
+  .bg-up-dock{right:12px;left:12px;width:auto;bottom:14px}
 }
 @media print{
-  .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#syncPill,#pwaSplash{display:none!important}
+  .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#syncPill,#bgUploadDock,#pwaSplash{display:none!important}
   .main-area,.content{padding:0!important}
 }
 </style>
@@ -1705,6 +1722,7 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 <div id="md"><div class="md-box" id="modalBox"></div></div>
 <div id="tt"></div>
 <div id="syncPill" class="sync-pill" aria-live="polite"></div>
+<div id="bgUploadDock" class="bg-up-dock" aria-live="polite"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -1824,6 +1842,86 @@ const IC={
 };
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function toast(msg,ok){const t=$('tt');t.textContent=msg;t.style.background=ok===false?'#C13027':'var(--navy)';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3200)}
+const bgUploads={};
+function hasActiveBgUpload(){return Object.values(bgUploads).some(j=>j&&j.status==='uploading')}
+function renderBgUploadDock(){
+  const dock=$('bgUploadDock');
+  if(!dock) return;
+  const jobs=Object.values(bgUploads);
+  if(!jobs.length){dock.innerHTML='';return}
+  dock.innerHTML=jobs.map(j=>{
+    const cls=j.status==='ok'?'ok':(j.status==='error'?'bad':'');
+    const isIndet=j.status==='uploading'&&(!j.pct||j.pct<=0);
+    const pctTxt=j.status==='ok'?'100%':(j.status==='error'?'Error':(isIndet?'…':`${j.pct}%`));
+    const canClose=j.status!=='uploading';
+    return`<div class="bg-up-item ${cls}" data-bg-job="${esc(j.id)}">
+      <div class="bg-up-hd">
+        <div style="min-width:0;flex:1">
+          <div class="bg-up-title">${esc(j.lbl||'Subiendo archivo…')}</div>
+          <div class="bg-up-meta">${esc(j.fileName||'')}${j.context?` · ${esc(j.context)}`:''}</div>
+        </div>
+        <span style="font-weight:800;font-size:12px;color:${j.status==='ok'?'var(--ok)':j.status==='error'?'var(--bad)':'var(--gold-ink)'};white-space:nowrap">${pctTxt}</span>
+      </div>
+      <div class="bg-up-bar"><div class="bg-up-fill ${isIndet?'indet':''}" style="width:${j.status==='ok'?100:Math.max(0,Math.min(100,j.pct||0))}%"></div></div>
+      <div class="bg-up-act">
+        <span style="color:var(--mut);flex:1;min-width:0;line-height:1.3">${esc(j.sub||'')}</span>
+        <div style="display:flex;gap:6px;flex:none">
+          ${j.claseId?`<button type="button" class="bg-up-btn" data-bg-open-cls="${esc(j.claseId)}">Ver clase</button>`:''}
+          ${canClose?`<button type="button" class="bg-up-btn" data-bg-dismiss="${esc(j.id)}" aria-label="Cerrar">✕</button>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  dock.querySelectorAll('[data-bg-open-cls]').forEach(b=>{
+    b.onclick=()=>{openClaseDetail(b.dataset.bgOpenCls)};
+  });
+  dock.querySelectorAll('[data-bg-dismiss]').forEach(b=>{
+    b.onclick=()=>{clearBgUpload(b.dataset.bgDismiss)};
+  });
+}
+function syncInlinePresProg(claseId){
+  const j=bgUploads['pres:'+claseId];
+  const progWrap=$('presUploadProg');
+  const btn=$('btnSendPres');
+  if(!progWrap||!btn||btn.dataset.id!==claseId) return;
+  if(!j){progWrap.style.display='none';return}
+  progWrap.style.display='block';
+  const lbl=$('presUploadProgLbl'),pct=$('presUploadProgPct'),bar=$('presUploadProgBar'),sub=$('presUploadProgSub');
+  const isIndet=j.status==='uploading'&&(!j.pct||j.pct<=0);
+  if(lbl) lbl.textContent=j.lbl||'Preparando subida…';
+  if(pct) pct.textContent=j.status==='ok'?'100%':(j.status==='error'?'Error':(isIndet?'…':`${j.pct}%`));
+  if(bar){
+    bar.className=isIndet?'bg-up-fill indet':'bg-up-fill';
+    bar.style.width=`${j.status==='ok'?100:Math.max(0,Math.min(100,j.pct||0))}%`;
+    bar.style.background=j.status==='ok'?'var(--ok)':(j.status==='error'?'var(--bad)':'var(--gold)');
+  }
+  if(sub) sub.textContent=j.sub||'';
+  if(j.status==='uploading'){
+    btn.disabled=true;
+    btn.textContent=isIndet?(j.lbl||'Iniciando subida…'):`Subiendo ${j.pct}%…`;
+  }
+}
+function setBgUpload(id,patch){
+  const prev=bgUploads[id]||{id};
+  if(prev._t){clearTimeout(prev._t);delete prev._t}
+  bgUploads[id]=Object.assign(prev,patch,{id});
+  renderBgUploadDock();
+  if(bgUploads[id].claseId) syncInlinePresProg(bgUploads[id].claseId);
+  if(bgUploads[id].status==='ok'){
+    bgUploads[id]._t=setTimeout(()=>clearBgUpload(id),9000);
+  }
+}
+function clearBgUpload(id){
+  const j=bgUploads[id];
+  if(j&&j._t) clearTimeout(j._t);
+  const cid=j&&j.claseId;
+  delete bgUploads[id];
+  renderBgUploadDock();
+  if(cid) syncInlinePresProg(cid);
+}
+window.addEventListener('beforeunload',e=>{
+  if(hasActiveBgUpload()){e.preventDefault();e.returnValue=''}
+});
 function authMsg(tx,ok){const m=$('authMsg');m.textContent=tx;m.className='auth-msg '+(ok?'ok':'er')}
 function pill(s,extraCls){const mp={programada:'b',concluida:'ok','en revisión':'g','por calificar':'gd','corrección':'c',reasignada:'c','dada por vista':'c','no impartida':'c',anulada:'c',pendiente:'g',aprobada:'ok',rechazada:'c',Cumplida:'ok','No cumplida':'c','Por calificar':'g',Programada:'b'};return`<span class="pill ${extraCls||mp[s]||''}">${esc(s)}</span>`}
 
@@ -4300,22 +4398,29 @@ function vClaseDetail(){
   const puedeRetro=!expEsDocente&&!esMatutina&&(c.id_revisor===u.id||admin)&&!esFinal;
   const puedeEval=!expEsDocente&&puedeEvaluarClase(c);
 
+  const activeBgJob=bgUploads['pres:'+c.id]||null;
+  const isBgUploading=Boolean(activeBgJob&&activeBgJob.status==='uploading');
   const activeUrl=viewState.presUrl||c.url_presentacion||'';
   const activeName=viewState.presFileName||c.nombre_archivo_pres||(activeUrl?'Presentación cargada':'');
-  const showUploader=puedeSubirPres&&(!activeUrl||viewState.showPresUploader);
+  const showUploader=puedeSubirPres&&(!activeUrl||viewState.showPresUploader||isBgUploading);
 
   let uploadSec='';
   if(showUploader){
     const fileSizeMB=viewState.presFile?(viewState.presFile.size/(1024*1024)):0;
     const isBigFile=Boolean(viewState.presFile&&viewState.presFile.size>CHUNK_UPLOAD_THRESHOLD);
     const selFileInfo=viewState.presFile
-      ?`<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--ok)">✓ Archivo listo: ${esc(viewState.presFile.name)} (${fileSizeMB.toFixed(2)} MB)</div>`
-        +(isBigFile?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12px;line-height:1.4;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)">Archivo pesado (${fileSizeMB.toFixed(1)} MB): se subirá automáticamente por bloques con barra de progreso. Si prefieres, también puedes subirlo a Google Drive y pegar el enlace abajo.</div>`:'')
+      ?`<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--ok)">✓ Archivo seleccionado: ${esc(viewState.presFile.name)} (${fileSizeMB.toFixed(2)} MB)</div>`
+        +(isBigFile?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12px;line-height:1.4;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)"><b>Archivo pesado (${fileSizeMB.toFixed(1)} MB):</b> pulsa el botón dorado de abajo para iniciar la subida por bloques. Verás una barra de progreso flotante que seguirá activa aunque cambies de apartado (solo no cierres la pestaña del navegador).</div>`:'')
       :'';
+    const progShow=Boolean(activeBgJob);
+    const progIndet=Boolean(isBgUploading&&(!activeBgJob.pct||activeBgJob.pct<=0));
+    const progPctVal=activeBgJob?(activeBgJob.status==='ok'?100:Math.max(0,Math.min(100,activeBgJob.pct||0))):0;
+    const progPctTxt=activeBgJob?(activeBgJob.status==='ok'?'100%':activeBgJob.status==='error'?'Error':(progIndet?'…':`${progPctVal}%`)):'0%';
+    const progBgCol=activeBgJob?(activeBgJob.status==='ok'?'var(--ok)':activeBgJob.status==='error'?'var(--bad)':'var(--gold)'):'var(--gold)';
     uploadSec=`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
       <div class="ct" style="margin-bottom:10px">
         <span>${activeUrl?'Actualizar presentación':'Subir presentación'}</span>
-        ${activeUrl?`<button type="button" class="btn btn-gh btn-sm" id="btnCancelUploadPres">Cerrar</button>`:''}
+        ${activeUrl&&!isBgUploading?`<button type="button" class="btn btn-gh btn-sm" id="btnCancelUploadPres">Cerrar</button>`:''}
       </div>
       <div class="upload-zone" id="dropZone">
         <span class="uz-icon" style="color:var(--gold)">${IC.clipLg}</span>
@@ -4327,17 +4432,17 @@ function vClaseDetail(){
         <input id="presUrl" type="text" value="${esc(viewState.presUrl||c.url_presentacion||'')}" placeholder="O pega enlace o código iframe de Google Drive / Slides / Canva…" autocomplete="off">
         <button class="btn btn-gh" type="button" id="btnLoadUrl">Previsualizar</button>
       </div>
-      <div id="presUploadProg" style="display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);border:1px solid var(--line)">
+      <div id="presUploadProg" style="display:${progShow?'block':'none'};margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);border:1px solid var(--line)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin-bottom:6px">
-          <b id="presUploadProgLbl" style="color:var(--title)">Preparando subida…</b>
-          <span id="presUploadProgPct" style="color:var(--mut);font-weight:700">0%</span>
+          <b id="presUploadProgLbl" style="color:var(--title)">${esc(activeBgJob?activeBgJob.lbl:'Preparando subida…')}</b>
+          <span id="presUploadProgPct" style="color:var(--mut);font-weight:700">${progPctTxt}</span>
         </div>
-        <div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden">
-          <div id="presUploadProgBar" style="height:100%;width:0%;background:var(--gold);transition:width .2s ease"></div>
+        <div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;position:relative">
+          <div id="presUploadProgBar" class="bg-up-fill ${progIndet?'indet':''}" style="height:100%;width:${progPctVal}%;background:${progBgCol}"></div>
         </div>
-        <small id="presUploadProgSub" style="display:block;margin-top:5px;color:var(--mut);font-size:11.5px">Mantén esta pantalla abierta hasta completar la carga.</small>
+        <small id="presUploadProgSub" style="display:block;margin-top:5px;color:var(--mut);font-size:11.5px">${esc(activeBgJob?activeBgJob.sub:'Puedes navegar a otros apartados mientras termina sin cerrar esta pestaña.')}</small>
       </div>
-      <button type="button" class="btn btn-gd" id="btnSendPres" data-id="${esc(c.id)}" style="margin-top:12px;width:100%">${IC.send} ${(expEsDocente||esMatutina)?'Guardar presentación en la clase':'Subir y enviar a revisión'}</button>
+      <button type="button" class="btn btn-gd" id="btnSendPres" data-id="${esc(c.id)}" ${isBgUploading?'disabled':''} style="margin-top:12px;width:100%">${isBgUploading?(progIndet?'Iniciando subida…':`Subiendo ${progPctVal}%…`):`${IC.send} ${(expEsDocente||esMatutina)?'Guardar presentación en la clase':'Subir y enviar a revisión'}`}</button>
     </div>`;
   } else if(!activeUrl&&!puedeSubirPres){
     uploadSec=`<p style="margin-top:12px;font-size:13px;color:var(--mut)">Solo el ponente asignado (${esc(c.nombre_expone)}) o coordinación puede subir esta presentación.</p>`;
@@ -13661,37 +13766,69 @@ function attachEv(){
 
   const btnSendPres=$('btnSendPres');
   if(btnSendPres) btnSendPres.onclick=async()=>{
-    btnSendPres.disabled=true;
+    const idClase=btnSendPres.dataset.id;
+    const jobKey='pres:'+idClase;
+    if(bgUploads[jobKey]&&bgUploads[jobKey].status==='uploading'){
+      toast('Esta presentación ya se está subiendo en segundo plano.',true);
+      return;
+    }
+    const selFile=viewState.presFile||null;
+    const selName=viewState.presFileName||(selFile&&selFile.name)||'';
+    const cInfo=(D&&D.clases||[]).find(x=>x.id===idClase);
+    const ctxTema=cInfo?(cInfo.tema||cInfo.bloque||'Clase'):'Clase';
     const origTxt=btnSendPres.innerHTML;
-    const progWrap=$('presUploadProg');
-    const progLbl=$('presUploadProgLbl');
-    const progPct=$('presUploadProgPct');
-    const progBar=$('presUploadProgBar');
-    const progSub=$('presUploadProgSub');
+    btnSendPres.disabled=true;
     btnSendPres.textContent='Preparando subida…';
+    const isFileUpload=Boolean(selFile);
     try{
       const payload={
-        id_clase:btnSendPres.dataset.id,
-        nombre_archivo:viewState.presFileName||''
+        id_clase:idClase,
+        nombre_archivo:selName
       };
-      if(viewState.presFile&&viewState.presFile.size>CHUNK_UPLOAD_THRESHOLD){
-        if(progWrap) progWrap.style.display='block';
-        const up=await subirPresentacionPorBloques(viewState.presFile,btnSendPres.dataset.id,p=>{
-          const envMB=(p.enviados/(1024*1024)).toFixed(1);
-          const totMB=(p.total/(1024*1024)).toFixed(1);
-          if(progLbl) progLbl.textContent=`Subiendo bloque ${p.bloque} de ${p.totalBloques}…`;
-          if(progPct) progPct.textContent=`${p.pct}%`;
-          if(progBar) progBar.style.width=`${p.pct}%`;
-          if(progSub) progSub.textContent=`${envMB} / ${totMB} MB transferidos · Mantén esta pantalla abierta.`;
-          btnSendPres.textContent=`Subiendo ${p.pct}% (${envMB} / ${totMB} MB)…`;
+      if(selFile&&selFile.size>CHUNK_UPLOAD_THRESHOLD){
+        const totMB=(selFile.size/(1024*1024)).toFixed(1);
+        setBgUpload(jobKey,{
+          status:'uploading',
+          claseId:idClase,
+          fileName:selFile.name,
+          context:ctxTema,
+          pct:0,
+          lbl:'Iniciando subida por bloques…',
+          sub:`Conectando con Google Drive (${totMB} MB)… Puedes cambiar de apartado sin cerrar esta pestaña.`
         });
-        if(progLbl) progLbl.textContent='Registrando presentación en la clase…';
-        btnSendPres.textContent='Guardando en la clase…';
+        const pw=$('presUploadProg');
+        if(pw) pw.scrollIntoView({behavior:'smooth',block:'nearest'});
+        const up=await subirPresentacionPorBloques(selFile,idClase,p=>{
+          const envMB=(p.enviados/(1024*1024)).toFixed(1);
+          const tMB=(p.total/(1024*1024)).toFixed(1);
+          const pctShow=p.pct>0?Math.min(96,p.pct):Math.max(1,Math.round(((p.bloque-0.5)/Math.max(1,p.totalBloques))*95));
+          setBgUpload(jobKey,{
+            status:'uploading',
+            pct:pctShow,
+            lbl:`Subiendo bloque ${p.bloque} de ${p.totalBloques}…`,
+            sub:`${envMB} / ${tMB} MB transferidos · Sigue activo en segundo plano.`
+          });
+        });
+        setBgUpload(jobKey,{
+          status:'uploading',
+          pct:98,
+          lbl:'Registrando presentación en la clase…',
+          sub:'Archivo en Google Drive. Guardando enlace en el tablero…'
+        });
         payload.url_presentacion=up.url;
-        payload.nombre_archivo=up.nombre||viewState.presFile.name;
-      } else if(viewState.presFile){
-        btnSendPres.textContent='Subiendo presentación…';
-        const info=await leerArchivoBase64(viewState.presFile);
+        payload.nombre_archivo=up.nombre||selFile.name;
+      } else if(selFile){
+        const totMB=(selFile.size/(1024*1024)).toFixed(1);
+        setBgUpload(jobKey,{
+          status:'uploading',
+          claseId:idClase,
+          fileName:selFile.name,
+          context:ctxTema,
+          pct:0,
+          lbl:'Subiendo presentación a Drive…',
+          sub:`Enviando ${totMB} MB… Puedes cambiar de apartado sin cerrar esta pestaña.`
+        });
+        const info=await leerArchivoBase64(selFile);
         payload.archivo_base64=info.base64;
         payload.archivo_nombre=info.nombre;
         payload.archivo_mime=info.mime;
@@ -13705,18 +13842,40 @@ function attachEv(){
         payload.url_presentacion=rawUrl;
       }
       const r=await api('subirPresentacion',payload);
-      viewState.presFile=null;
-      viewState.presUrl='';
-      viewState.presFileName='';
-      viewState.showPresUploader=false;
-      toast((r&&r.mensaje)||r||'Presentación subida con éxito.',true);
+      if(view==='claseDetail'&&viewState.claseId===idClase){
+        viewState.presFile=null;
+        viewState.presUrl='';
+        viewState.presFileName='';
+        viewState.showPresUploader=false;
+      }
+      const okMsg=(r&&r.mensaje)||r||'Presentación subida con éxito.';
+      if(isFileUpload){
+        setBgUpload(jobKey,{
+          status:'ok',
+          pct:100,
+          lbl:'✓ Presentación subida con éxito',
+          sub:okMsg
+        });
+      }
+      toast(okMsg,true);
       await loadDash(true);
     }catch(err){
-      if(progLbl) progLbl.textContent='Subida interrumpida';
-      if(progSub) progSub.textContent=err.message||'Error al subir.';
+      if(isFileUpload){
+        setBgUpload(jobKey,{
+          status:'error',
+          lbl:'⚠ Subida interrumpida',
+          sub:err.message||'No se pudo completar la subida.'
+        });
+      }
       toast(err.message,false);
     }
-    finally{btnSendPres.disabled=false;btnSendPres.innerHTML=origTxt}
+    finally{
+      const curBtn=$('btnSendPres');
+      if(curBtn&&curBtn.dataset.id===idClase&&!(bgUploads[jobKey]&&bgUploads[jobKey].status==='uploading')){
+        curBtn.disabled=false;
+        curBtn.innerHTML=origTxt;
+      }
+    }
   };
   const btnLoadUrl=$('btnLoadUrl');
   if(btnLoadUrl) btnLoadUrl.onclick=()=>{
