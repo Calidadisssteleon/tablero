@@ -1583,12 +1583,12 @@ if (dispatch('cargarRotacionesOficiales', { token: anaToken }).ok) {
   throw new Error('Residente NO debe poder sincronizar rotaciones oficiales');
 }
 const resSyncRot = dispatch('cargarRotacionesOficiales', { token: adminToken, notificar: true });
-if (!resSyncRot.ok || resSyncRot.data.rotaciones !== 38 || resSyncRot.data.catalogo !== 21) {
+if (!resSyncRot.ok || resSyncRot.data.rotaciones !== 33 || resSyncRot.data.catalogo !== 21) {
   throw new Error('Falló cargarRotacionesOficiales: ' + JSON.stringify(resSyncRot));
 }
 const tabPostRot = dispatch('obtenerTablero', { token: adminToken }).data;
-if (tabPostRot.rotaciones.length !== 38 || tabPostRot.rotaciones_catalogo.length !== 21) {
-  throw new Error('Deben llegar exactamente 38 rotaciones y 21 servicios sin duplicados: ' + JSON.stringify({ r: tabPostRot.rotaciones.length, c: tabPostRot.rotaciones_catalogo.length }));
+if (tabPostRot.rotaciones.length !== 33 || tabPostRot.rotaciones_catalogo.length !== 21) {
+  throw new Error('Deben llegar exactamente 33 rotaciones y 21 servicios sin duplicados: ' + JSON.stringify({ r: tabPostRot.rotaciones.length, c: tabPostRot.rotaciones_catalogo.length }));
 }
 if (tabPostRot.rotaciones.some(r => String(r.id_rotacion).startsWith('EJ'))) {
   throw new Error('No debe colarse EJ-RT1 en rotaciones');
@@ -3331,4 +3331,15 @@ if (!movedRec || movedRec.carpeta_id !== 'formatos') {
 }
 console.log('✓ 79. Herramientas: eliminación segura de carpeta con reasignación automática verificada');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (79/79) ---');
+// 80. Producción: Constancia de Inhabilitación obligatoria en Expediente y CORREO_PRUEBAS desactivado
+const tabProdCheck = dispatch('obtenerTablero', { token: adminToken }).data;
+const catPers = (tabProdCheck.catalogo_expediente || []).find(c => c.id === 'personales');
+if (!catPers || !catPers.obligatorio || !(catPers.documentos || []).some(d => d.clave === 'constancia_inhabilitacion')) {
+  throw new Error('Falta Constancia de Inhabilitación obligatoria en catalogo_expediente.personales');
+}
+if (vm.runInContext('CORREO_PRUEBAS', context) !== '') {
+  throw new Error('CORREO_PRUEBAS debe estar vacío en producción');
+}
+console.log('✓ 80. Producción: Constancia de Inhabilitación obligatoria en Expediente y modo pruebas desactivado verificados');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (80/80) ---');

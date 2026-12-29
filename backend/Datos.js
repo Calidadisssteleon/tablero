@@ -70,15 +70,6 @@ const USUARIOS_DATA = [
     "rol": "R1",
     "grado": "R1",
     "estado": "activo"
-  },
-  {
-    "id_usuario": "U_R1_JOSE",
-    "nombre": "Dr. José Antonio Ayala Uribe",
-    "correo": "jose.ayala@gmail.com",
-    "telefono": "",
-    "rol": "R1",
-    "grado": "R1",
-    "estado": "activo"
   }
 ];
 
@@ -310,7 +301,7 @@ const CLASES_DATA = [
     "grado": "R1",
     "fecha": "2026-11-12",
     "hora": "13:00",
-    "id_expone": "U_R1_JOSE",
+    "id_expone": "U_R1_FERNANDO",
     "id_revisor": "U_R2_LUZMARIEL",
     "estatus": "concluida",
     "intentos_usados": 1,
@@ -2151,26 +2142,6 @@ const VACACIONES_OFICIALES_DATA = [
     "periodo": 2,
     "fecha_inicio": "2026-11-30",
     "fecha_fin": "2026-12-11"
-  },
-  {
-    "id_vacacion": "VAC11",
-    "ciclo": "2026-2027",
-    "id_usuario": "U_R1_JOSE",
-    "residente": "Dr. José Antonio Ayala Uribe",
-    "grado": "R1",
-    "periodo": 1,
-    "fecha_inicio": "2026-07-20",
-    "fecha_fin": "2026-07-31"
-  },
-  {
-    "id_vacacion": "VAC12",
-    "ciclo": "2026-2027",
-    "id_usuario": "U_R1_JOSE",
-    "residente": "Dr. José Antonio Ayala Uribe",
-    "grado": "R1",
-    "periodo": 2,
-    "fecha_inicio": "2026-11-30",
-    "fecha_fin": "2026-12-11"
   }
 ];
 
@@ -2971,98 +2942,6 @@ const ROTACIONES_OFICIALES_DATA = [
     "fecha_inicio": "2027-01-01",
     "fecha_fin": "2027-02-28",
     "meses": [
-      "2027-01",
-      "2027-02"
-    ],
-    "adscrito": "HR/HAE León"
-  },
-  {
-    "id_rotacion": "ROT34",
-    "ciclo": "2026-2027",
-    "id_usuario": "U_R1_JOSE",
-    "residente": "Dr. José Antonio Ayala Uribe",
-    "grado": "R1",
-    "id_servicio": "SV18",
-    "tipo": "intrahospitalaria",
-    "hospital": "HR/HAE León",
-    "servicio": "Atención al Derechohabiente (ADH)",
-    "fecha_inicio": "2026-03-01",
-    "fecha_fin": "2026-04-30",
-    "meses": [
-      "2026-03",
-      "2026-04"
-    ],
-    "adscrito": "Dra. Rodríguez"
-  },
-  {
-    "id_rotacion": "ROT35",
-    "ciclo": "2026-2027",
-    "id_usuario": "U_R1_JOSE",
-    "residente": "Dr. José Antonio Ayala Uribe",
-    "grado": "R1",
-    "id_servicio": "SV17",
-    "tipo": "intrahospitalaria",
-    "hospital": "HR/HAE León",
-    "servicio": "Planeación",
-    "fecha_inicio": "2026-05-01",
-    "fecha_fin": "2026-06-30",
-    "meses": [
-      "2026-05",
-      "2026-06"
-    ],
-    "adscrito": "Dr. Sánchez"
-  },
-  {
-    "id_rotacion": "ROT36",
-    "ciclo": "2026-2027",
-    "id_usuario": "U_R1_JOSE",
-    "residente": "Dr. José Antonio Ayala Uribe",
-    "grado": "R1",
-    "id_servicio": "SV19",
-    "tipo": "intrahospitalaria",
-    "hospital": "HR/HAE León",
-    "servicio": "SAME",
-    "fecha_inicio": "2026-07-01",
-    "fecha_fin": "2026-08-31",
-    "meses": [
-      "2026-07",
-      "2026-08"
-    ],
-    "adscrito": "Ing. José David Zárate Virgen"
-  },
-  {
-    "id_rotacion": "ROT37",
-    "ciclo": "2026-2027",
-    "id_usuario": "U_R1_JOSE",
-    "residente": "Dr. José Antonio Ayala Uribe",
-    "grado": "R1",
-    "id_servicio": "SV01",
-    "tipo": "intrahospitalaria",
-    "hospital": "HR/HAE León",
-    "servicio": "Urgencias",
-    "fecha_inicio": "2026-09-01",
-    "fecha_fin": "2026-10-31",
-    "meses": [
-      "2026-09",
-      "2026-10"
-    ],
-    "adscrito": "Dr. Ordoñez"
-  },
-  {
-    "id_rotacion": "ROT38",
-    "ciclo": "2026-2027",
-    "id_usuario": "U_R1_JOSE",
-    "residente": "Dr. José Antonio Ayala Uribe",
-    "grado": "R1",
-    "id_servicio": "SV21",
-    "tipo": "intrahospitalaria",
-    "hospital": "HR/HAE León",
-    "servicio": "Cirugía",
-    "fecha_inicio": "2026-11-01",
-    "fecha_fin": "2027-02-28",
-    "meses": [
-      "2026-11",
-      "2026-12",
       "2027-01",
       "2027-02"
     ],

@@ -33,7 +33,7 @@ const CARPETA_DRIVE_HERRAMIENTAS = 'Herramientas Calidad ISSSTE';
 const DIRECTORIO_SHEET_ID = '10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc';
 // Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
 // Al pasar a producción, dejar vacío ('') y configurar los destinatarios definitivos.
-const CORREO_PRUEBAS = 'dave90ia@gmail.com';
+const CORREO_PRUEBAS = '';
 
 const CATALOGO_EXPEDIENTE = [
   {
@@ -64,7 +64,8 @@ const CATALOGO_EXPEDIENTE = [
     documentos: [
       { clave: 'curp', titulo: 'CURP' },
       { clave: 'rfc_csf', titulo: 'Constancia de Situación Fiscal (RFC)' },
-      { clave: 'cv', titulo: 'Currículum Vitae' }
+      { clave: 'cv', titulo: 'Currículum Vitae' },
+      { clave: 'constancia_inhabilitacion', titulo: 'Constancia de Inhabilitación' }
     ]
   },
   {
