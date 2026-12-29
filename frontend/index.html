@@ -202,6 +202,20 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .theme-btns button svg{width:17px;height:17px;display:block;flex:none}
 .theme-btns button:hover{color:var(--title);background:var(--chip)}
 .theme-btns button.on{border-color:var(--gold);background:var(--gold-lt);color:var(--gold-ink)}
+.tut-side-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:8px;padding:8px 10px;border-radius:11px;border:1.5px solid var(--sidebar-sep,var(--line));background:var(--card);color:var(--title);font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:var(--sh);transition:all .18s}
+.tut-side-btn:hover{border-color:var(--gold);background:var(--gold-lt);color:var(--gold-ink)}
+.tut-prog{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 12px}
+.tut-prog i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .25s ease}
+.tut-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
+.tut-chip{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--mut);border-radius:99px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s}
+.tut-chip:hover{border-color:var(--gold);color:var(--title)}
+.tut-chip.on{background:var(--gold-lt);border-color:var(--gold);color:var(--gold-ink)}
+.tut-hero{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:14px;background:var(--chip);border:1.5px solid var(--line);margin-bottom:12px}
+.tut-ico{width:44px;height:44px;border-radius:12px;background:var(--gold-lt);border:1.5px solid var(--gold);color:var(--gold-ink);display:flex;align-items:center;justify-content:center;flex:none}
+.tut-list{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.tut-list li{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;color:var(--tx);padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.tut-list li b{color:var(--title)}
+.tut-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
 
 /* Colapsado de menú lateral en PC */
 @media(min-width:921px){
@@ -1642,6 +1656,10 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
       <button type="button" class="pwa-install-btn" id="btnInstallPwa">📲 Instalar aplicación</button>
     </div>
     <div class="theme-sw">
+      <button type="button" class="tut-side-btn" id="btnOpenTutorial" title="Abrir guía rápida y tutorial del tablero" aria-label="Abrir tutorial">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Tutorial</span>
+      </button>
       <div class="theme-btns" role="group" aria-label="Cambiar apariencia">
         <button type="button" data-theme-set="light" title="Modo claro" aria-label="Modo claro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
         <button type="button" data-theme-set="gray" title="Modo gris" aria-label="Modo gris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 8l6.5-3.5M12 13l7.5-4M12 18l5.5-3"/></svg></button>
@@ -2002,6 +2020,251 @@ document.querySelectorAll('[data-theme-set]').forEach(btn=>{
   };
 });
 (function(){const t=localStorage.getItem('t_theme')||'light';document.documentElement.dataset.theme=t;document.querySelectorAll(`[data-theme-set="${t}"]`).forEach(b=>b.classList.add('on'))})();
+
+/* ── MINI TUTORIAL DE BIENVENIDA Y POR APARTADO ── */
+let _tourCheckedUid='';
+function getTutorialSteps(){
+  const u=(D&&D.usuario)||{nombre:'',rol:''};
+  const adm=isAdmin();
+  const navKeys=new Set((D?getNavItems():[]).map(x=>x[0]));
+  const salNom=(u.nombre||'').split(' ').slice(0,2).join(' ')||'compañero(a)';
+  const all=[
+    {
+      key:'bienvenida',
+      label:'Bienvenida',
+      title:`¡Bienvenido(a), ${salNom}!`,
+      sub:'Guía rápida del Tablero de Control · Especialidad en Calidad de la Atención Clínica (ISSSTE León)',
+      ico:IC.grad,
+      bullets:[
+        '<b>Todo en un solo lugar:</b> clases, guardias, rotaciones, avisos, herramientas, tesis, solicitudes y expediente conectados en tiempo real.',
+        '<b>Menú lateral y apariencia:</b> navega desde el menú izquierdo y elige tu tema visual (<b>Claro, Gris u Oscuro</b>) en la parte inferior.',
+        '<b>Vuelve cuando quieras:</b> esta guía aparece solo la primera vez que entras, pero puedes abrirla en cualquier momento con el botón <b>Tutorial</b> junto al tema visual.'
+      ]
+    },
+    {
+      key:'inicio',
+      label:'Inicio',
+      title:'Inicio — Resumen del día',
+      sub:'Vista rápida de tus pendientes y actividad inmediata.',
+      ico:IC.inicio,
+      bullets:[
+        '<b>Alertas y pendientes:</b> muestra avisos sin confirmar, clases próximas, guardias cercanas y actividades activas.',
+        '<b>Accesos en 1 clic:</b> toca cualquier tarjeta para abrir directo el apartado correspondiente.',
+        '<b>Perfil y notificaciones:</b> toca tu foto o iniciales arriba a la derecha para ver tu perfil, activar notificaciones o cerrar sesión.'
+      ]
+    },
+    {
+      key:'avisos',
+      label:'Avisos',
+      title:'Avisos y Chat Interno',
+      sub:'Comunicación oficial del servicio y alertas automáticas.',
+      ico:IC.avisos,
+      bullets:[
+        '<b>Confirmación de lectura:</b> pulsa <b>Enterado</b> en cada aviso para confirmar que lo leíste y limpiar el contador pendiente.',
+        '<b>Chat y filtros:</b> filtra por <i>Sin enterado</i>, <i>Chat</i> o <i>Apartados</i>, y responde en los hilos activos.',
+        '<b>Navegación directa:</b> los avisos vinculados a una clase, actividad o documento te llevan directo al elemento en 1 clic.'
+      ]
+    },
+    {
+      key:'clases',
+      label:'Clases',
+      title:'Clases, Temario y Panorama',
+      sub:'Programa de exposiciones, entregas en Drive y seguimiento del ciclo.',
+      ico:IC.clases,
+      bullets:[
+        '<b>Buscador y filtros:</b> encuentra cualquier tema o bloque al instante, y cambia de ciclo (Mar–Feb) o grado.',
+        '<b>Panorama y proyección:</b> abre el botón <i>Panorama y proyección</i> para ver el calendario anual por bloques y si el tiempo restante alcanza para cubrir el temario.',
+        '<b>Presentaciones y revisión:</b> entra a una clase para subir archivos (con barra flotante en segundo plano para archivos pesados), pegar enlaces o consultar retroalimentación.'
+      ]
+    },
+    {
+      key:'guardias',
+      label:'Guardias',
+      title:'Rol de Guardias',
+      sub:'Programación mensual de SAME, Calidad Hospitalaria y Servicio Rotante.',
+      ico:IC.guardias,
+      bullets:[
+        '<b>Calendario mensual:</b> toca cualquier día para ver el detalle completo de quién cubre cada servicio.',
+        '<b>Filtros rápidos:</b> consulta tus guardias del mes, todas las del servicio o cambia de mes con las flechas.',
+        adm?'<b>Gestión y calificaciones:</b> registra, ajusta roles y captura calificaciones de guardia desde el mismo módulo.':'<b>Consulta de desempeño:</b> revisa tus guardias asignadas y calificaciones registradas.'
+      ]
+    },
+    {
+      key:'rotaciones',
+      label:'Rotaciones',
+      title:'Rotaciones y Vacaciones',
+      sub:'Cronograma anual Mar–Feb, sedes intrahospitalarias, externas y vacaciones.',
+      ico:IC.rotaciones,
+      bullets:[
+        '<b>Calendario anual:</b> visualiza de un vistazo el mapa Mar–Feb de rotaciones y periodos vacacionales oficiales.',
+        '<b>Proyectos y cierres:</b> registra o consulta el proyecto de mejora, evidencias en Drive y evaluación de cada rotación.',
+        '<b>Filtros por grado o residente:</b> alterna entre tu calendario personal y la matriz general del servicio.'
+      ]
+    },
+    {
+      key:'calificaciones',
+      label:'Calificaciones',
+      title:adm?'Calificaciones y Boletas':'Mis Calificaciones',
+      sub:'Evaluación trimestral oficial ISSSTE León y rubros integrados.',
+      ico:IC.chart,
+      bullets:[
+        '<b>Promedios integrados:</b> concentra calificaciones de clases, guardias, rotaciones, actividades y evaluaciones trimestrales.',
+        '<b>Boletas listas para imprimir:</b> genera la vista oficial de boleta por residente y trimestre.',
+        adm?'<b>Captura centralizada:</b> registra y actualiza calificaciones trimestrales con respaldo directo en Sheets.':'<b>Seguimiento continuo:</b> consulta tu avance y desglose por rubro en cualquier momento.'
+      ]
+    },
+    {
+      key:'tesis',
+      label:'Tesis',
+      title:adm?'Tesis de Titulación':'Mi Tesis',
+      sub:'Seguimiento normativo (NOM-001 / NOM-012 / NOM-004), comités y Drive.',
+      ico:IC.tesis,
+      bullets:[
+        '<b>Avance de 10 secciones:</b> controla protocolo, registro ante comités CI/CEI, recolección de datos y redacción final.',
+        '<b>Carpeta en Drive:</b> sube y consulta borradores, dictámenes y anexos vinculados directamente a tu proyecto.',
+        '<b>Semáforo de avance:</b> identifica rápidamente qué hitos siguen pendientes para titulación.'
+      ]
+    },
+    {
+      key:'actividades',
+      label:'Actividades',
+      title:adm?'Actividades de la Coordinación':'Mis Actividades',
+      sub:'Comités, auditorías, comisiones y evidencias en Google Drive.',
+      ico:IC.actividades,
+      bullets:[
+        '<b>Asignaciones y fechas límite:</b> consulta tus comisiones, auditorías o tareas de coordinación pendientes.',
+        '<b>Entrega de evidencias:</b> sube archivos o enlaces de respaldo que se organizan automáticamente en Drive.',
+        '<b>Integración automática:</b> la calificación de actividades se refleja directo en el concentrado de evaluaciones.'
+      ]
+    },
+    {
+      key:'herramientas',
+      label:'Herramientas',
+      title:'Herramientas y Biblioteca',
+      sub:'Normas, reglamentos, formatos, manuales y enlaces de apoyo.',
+      ico:IC.herramientas,
+      bullets:[
+        '<b>Carpetas por color y Destacados:</b> navega documentos ISSSTE, Residencia, SAME, NOM/GPC, Formatos y Enlaces útiles.',
+        '<b>Buscador global:</b> localiza cualquier norma o formato por título, etiqueta o carpeta sin entrar una por una.',
+        '<b>Vista previa y compartir en 1 clic:</b> previsualiza PDFs/Docs en pantalla, copia el enlace o compártelo rápido.'
+      ]
+    },
+    {
+      key:'solic',
+      label:'Solicitudes',
+      title:'Solicitudes e Incidencias',
+      sub:'Vacaciones, permisos, cambios y aprobaciones.',
+      ico:IC.solic,
+      bullets:[
+        '<b>Registro rápido:</b> crea solicitudes de permiso, vacaciones o incidencias con fechas y motivo.',
+        '<b>Seguimiento de estatus:</b> revisa si tu solicitud está pendiente, aprobada o rechazada con comentarios.',
+        adm?'<b>Resolución en 1 clic:</b> aprueba o rechaza solicitudes con notificación automática en Avisos.':'<b>Historial completo:</b> mantén respaldo ordenado de todas tus solicitudes del ciclo.'
+      ]
+    },
+    {
+      key:'expediente',
+      label:'Expediente',
+      title:adm?'Expedientes del Personal':'Mi Expediente',
+      sub:'Documentos obligatorios en Drive, perfil y trayectoria.',
+      ico:IC.expediente,
+      bullets:[
+        '<b>Checklist de documentos:</b> identifica qué documentos personales, académicos o laborales están completos o pendientes.',
+        '<b>Carga directa a Drive:</b> sube tus PDFs o constancias y visualízalos al instante desde el tablero.',
+        '<b>Datos de contacto y foto:</b> mantén actualizada tu foto de perfil, teléfono y constancias adicionales.'
+      ]
+    }
+  ];
+  return all.filter(s=>s.key==='bienvenida'||navKeys.has(s.key));
+}
+function markTutorialSeen(){
+  const uid=D&&D.usuario&&D.usuario.id;
+  if(!uid) return;
+  try{localStorage.setItem('t_tour_v1_'+uid,'1')}catch(_){}
+}
+function openTutorialModal(startKeyOrIdx,isAuto){
+  if(!D||!D.usuario) return;
+  const steps=getTutorialSteps();
+  if(!steps.length) return;
+  if(isAuto) markTutorialSeen();
+  let idx=0;
+  if(typeof startKeyOrIdx==='number'){
+    idx=Math.max(0,Math.min(steps.length-1,startKeyOrIdx));
+  } else if(typeof startKeyOrIdx==='string'&&startKeyOrIdx){
+    const mapView={claseDetail:'clases',claseReview:'clases',clasesPanorama:'clases',temario:'clases'};
+    const k=mapView[startKeyOrIdx]||startKeyOrIdx;
+    const f=steps.findIndex(s=>s.key===k);
+    idx=f>=0?f:0;
+  }
+  const renderStep=(i,replace)=>{
+    const st=steps[i];
+    const pct=Math.round(((i+1)/steps.length)*100);
+    const isFirst=i===0,isLast=i===steps.length-1;
+    const canGoView=st.key!=='bienvenida'&&st.key!==view;
+    const html=`
+      <div class="mh" style="margin-bottom:4px">
+        <span style="display:inline-flex;align-items:center;gap:8px">${IC.book} Guía del Tablero <span class="pill b" style="font-size:11px">Paso ${i+1} de ${steps.length}</span></span>
+        <button type="button" class="m-x" id="btnTutClose" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="tut-prog"><i style="width:${pct}%"></i></div>
+      <div class="tut-chips" id="tutChips">
+        ${steps.map((s,j)=>`<button type="button" class="tut-chip ${j===i?'on':''}" data-tut-idx="${j}">${esc(s.label)}</button>`).join('')}
+      </div>
+      <div class="tut-hero">
+        <div class="tut-ico">${st.ico||IC.book}</div>
+        <div style="min-width:0;flex:1">
+          <div style="font-size:16px;font-weight:800;color:var(--title);line-height:1.25">${esc(st.title)}</div>
+          <div style="font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.4">${esc(st.sub)}</div>
+        </div>
+      </div>
+      <ul class="tut-list">
+        ${st.bullets.map(b=>`<li><span style="color:var(--gold-ink);font-weight:800;flex:none">✦</span><div>${b}</div></li>`).join('')}
+      </ul>
+      <div class="tut-foot">
+        <button type="button" class="btn btn-gh btn-sm" id="btnTutSkip">${isLast?'Cerrar':'Omitir'}</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          ${!isFirst?`<button type="button" class="btn btn-gh btn-sm" id="btnTutPrev">← Anterior</button>`:''}
+          ${canGoView?`<button type="button" class="btn btn-nv btn-sm" id="btnTutGoView">Ir a ${esc(st.label)} ↗</button>`:''}
+          ${!isLast
+            ?`<button type="button" class="btn btn-gd btn-sm" id="btnTutNext">Siguiente →</button>`
+            :`<button type="button" class="btn btn-gd btn-sm" id="btnTutDone">¡Entendido, empezar!</button>`}
+        </div>
+      </div>`;
+    openMd(html,'',{replace:Boolean(replace),mdState:{type:'tutorial',step:i}});
+    const onChip=$('tutChips');
+    if(onChip){
+      const act=onChip.querySelector('.tut-chip.on');
+      if(act&&act.scrollIntoView) act.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+    }
+    const mb=$('modalBox');
+    mb.querySelectorAll('[data-tut-idx]').forEach(b=>{
+      b.onclick=()=>renderStep(Number(b.dataset.tutIdx),true);
+    });
+    const finish=()=>{markTutorialSeen();closeMd()};
+    const bX=$('btnTutClose');if(bX) bX.onclick=finish;
+    const bSk=$('btnTutSkip');if(bSk) bSk.onclick=finish;
+    const bDn=$('btnTutDone');if(bDn) bDn.onclick=finish;
+    const bPr=$('btnTutPrev');if(bPr) bPr.onclick=()=>renderStep(i-1,true);
+    const bNx=$('btnTutNext');if(bNx) bNx.onclick=()=>renderStep(i+1,true);
+    const bGo=$('btnTutGoView');if(bGo) bGo.onclick=()=>{markTutorialSeen();closeMd();nav(st.key)};
+  };
+  renderStep(idx,false);
+}
+function maybeLaunchFirstTimeTutorial(){
+  const uid=D&&D.usuario&&D.usuario.id;
+  if(!uid||_tourCheckedUid===uid) return;
+  _tourCheckedUid=uid;
+  try{if(localStorage.getItem('t_tour_v1_'+uid)==='1') return}catch(_){return}
+  setTimeout(()=>{
+    if(!D||!D.usuario||D.usuario.id!==uid) return;
+    if($('md')&&$('md').classList.contains('on')) return;
+    openTutorialModal(0,true);
+  },500);
+}
+const _btnTut=$('btnOpenTutorial');
+if(_btnTut) _btnTut.onclick=()=>{
+  if(typeof closeSidebar==='function') closeSidebar();
+  openTutorialModal(view==='inicio'?0:view,false);
+};
 
 /* ── MENÚ MÓVIL (DRAWER), COLAPSO ESCRITORIO Y BURBUJA DE PERFIL ── */
 function setDesktopSidebarCollapsed(col){
@@ -2556,6 +2819,7 @@ function aplicarDashEnPantalla(preserveState,isBg){
     saveNavSession(snap);
     try{history.replaceState(snap,'',buildHash(snap))}catch(_){}
     renderApp();
+    maybeLaunchFirstTimeTutorial();
     return;
   }
   let snap=history.state;
@@ -2569,6 +2833,7 @@ function aplicarDashEnPantalla(preserveState,isBg){
     try{history.replaceState(initSnap,'',buildHash(initSnap))}catch(_){}
     renderApp();
   }
+  maybeLaunchFirstTimeTutorial();
 }
 
 function optimisticSync(cfg){
