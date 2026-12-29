@@ -1671,6 +1671,7 @@ let clsCiclo='';
 let clsGrado='todos';
 let clsTrim='todos';
 let clsAgrup='unidades';
+let clsQuery='';
 let calY=new Date().getFullYear(),calM=new Date().getMonth();
 let calSel=null;
 let guardFilter='mes'; // 'mes' | 'por_calificar'
@@ -2046,6 +2047,7 @@ function getSnapshot(){
     clsGrado,
     clsTrim,
     clsAgrup,
+    clsQuery,
     temTab,
     temGrado,
     temQuery,
@@ -2121,6 +2123,7 @@ function applySnapshot(snap){
   clsGrado=snap.clsGrado||'todos';
   clsTrim=snap.clsTrim||'todos';
   clsAgrup=snap.clsAgrup||'unidades';
+  clsQuery=snap.clsQuery||'';
   temTab=snap.temTab||'resumen';
   temGrado=snap.temGrado||'R1';
   temQuery=snap.temQuery||'';
@@ -2196,6 +2199,7 @@ function nav(nextView,opts={}){
   if(opts.clsGrado!==undefined) clsGrado=opts.clsGrado;
   if(opts.clsTrim!==undefined) clsTrim=opts.clsTrim;
   if(opts.clsAgrup!==undefined) clsAgrup=opts.clsAgrup;
+  if(opts.clsQuery!==undefined) clsQuery=opts.clsQuery;
   if(opts.guardFilter!==undefined) guardFilter=opts.guardFilter;
   if(opts.rotCiclo!==undefined) rotCiclo=opts.rotCiclo;
   if(opts.rotGrado!==undefined) rotGrado=opts.rotGrado;
@@ -3298,11 +3302,19 @@ function clasesDelCicloActivo(){
   return todas.filter(c=>(c.ciclo||calcularCicloResidencia(c.fecha||(c.mes_proyectado?c.mes_proyectado+'-01':'')))===target);
 }
 function aplicarFiltrosClases(list){
+  const qRaw=String(clsQuery||'').trim().toLowerCase();
+  const qNorm=(typeof qRaw.normalize==='function')?qRaw.normalize('NFD').replace(/[\u0300-\u036f]/g,''):qRaw;
+  const toks=qNorm?qNorm.split(/\s+/).filter(Boolean):[];
   return list.filter(c=>{
     if(clsGrado!=='todos'&&String(c.grado||'').toUpperCase()!==clsGrado) return false;
     if(clsTrim!=='todos'){
       const t=c.trimestre||calcularTrimFront(c.fecha||c.mes_proyectado);
       if(t!==clsTrim) return false;
+    }
+    if(toks.length){
+      let hay=[c.tema,c.bloque,c.grado,c.nombre_expone,c.nombre_revisor,c.coordinador,c.estatus,c.modalidad,c.fecha,c.mes_proyectado,c.observaciones].join(' ').toLowerCase();
+      if(typeof hay.normalize==='function') hay=hay.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      if(!toks.every(tk=>hay.includes(tk))) return false;
     }
     return true;
   });
@@ -3325,7 +3337,12 @@ function renderCicloBarHtml(listCiclo,mostrarFiltros=true){
     badgeHtml=`<span class="pill ${inf.badgeCls}">${inf.estado==='actual'?'● ':' '}${esc(inf.badgeLabel)} · ${esc(inf.detalleFechas)}</span>`;
   }
   const filterRow=mostrarFiltros
-    ?`<div class="cls-filter-row">
+    ?`<div class="cls-filter-row" style="gap:8px">
+        <div class="herr-search" style="min-width:210px;max-width:340px;flex:1">
+          ${IC.search}
+          <input type="text" id="clsSearchInput" placeholder="Buscar clase, bloque, ponente…" value="${esc(clsQuery)}" autocomplete="off" style="padding:7px 32px 7px 34px;font-size:12.5px">
+          <button type="button" class="herr-search-clr" id="btnClsClearSearch" title="Limpiar búsqueda" style="display:${clsQuery?'inline-flex':'none'}">×</button>
+        </div>
         <div class="cls-pills" id="clsGradoPills">
           ${[['todos','Todos'],['R1','R1'],['R2','R2'],['R3','R3']].map(([k,l])=>`<button type="button" class="${clsGrado===k?'on':''}" data-cls-grado="${k}">${l}</button>`).join('')}
         </div>
@@ -3657,14 +3674,14 @@ function esClasePasada(c){
   return false;
 }
 
-function vClases(){
-  const listCiclo=clasesDelCicloActivo();
+function renderClasesDynamicHtml(listCiclo){
   const base=aplicarFiltrosClases([...listCiclo]);const u=D.usuario;
   const proxList=base.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus)&&!esClasePasada(c));
   const misList=base.filter(c=>c.id_expone===u.id||c.id_revisor===u.id);
   const revList=base.filter(c=>c.modalidad!=='matutina'&&(c.estatus==='en revisión'||c.estatus==='por calificar'));
   const finList=base.filter(c=>ESTATUS_FINALES_CLASE.includes(c.estatus)||esClasePasada(c));
   const pasadasSinCerrar=finList.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus));
+  const qActive=Boolean(String(clsQuery||'').trim());
 
   let list=proxList;
   if(clsFilt==='mis') list=misList;
@@ -3677,6 +3694,56 @@ function vClases(){
     ['rev',`Por revisar (${revList.length})`],
     ['fin',`Concluidas (${finList.length})`]
   ].map(([k,l])=>`<button type="button" class="${clsFilt===k?'on':''}" data-cls-flt="${k}">${l}</button>`).join('');
+
+  const bannerPasadas=(isAdmin()&&clsFilt==='fin'&&pasadasSinCerrar.length>0)
+    ?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px">
+        <span style="font-size:12.5px;color:var(--ink)">Hay <b>${pasadasSinCerrar.length}</b> clase(s) de fechas/meses pasados aún con estatus pendiente de cierre.</span>
+        <button type="button" class="btn btn-ok btn-sm" id="btnCerrarPasadas">✓ Marcar ${pasadasSinCerrar.length} pasada(s) como concluidas</button>
+      </div>`
+    :'';
+
+  const altMatches=qActive&&!list.length
+    ?[
+      ['prox','Próximas',proxList.length],
+      ['fin','Concluidas',finList.length],
+      ['mis','Mis clases',misList.length],
+      ['rev','Por revisar',revList.length]
+    ].filter(x=>x[0]!==clsFilt&&x[2]>0)
+    :[];
+  const emptyHtml=`<section class="card"><div style="padding:12px;display:flex;flex-direction:column;gap:8px">
+    <p style="color:var(--mut)">${qActive?`Sin coincidencias para "<b>${esc(clsQuery.trim())}</b>" en esta pestaña.`:'Sin clases con los filtros seleccionados.'}</p>
+    ${altMatches.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;color:var(--mut)">Coincidencias en otras pestañas:</span>${altMatches.map(([k,l,n])=>`<button type="button" class="btn btn-gh btn-sm" data-cls-flt="${k}">Ver ${l} (${n}) →</button>`).join('')}</div>`:''}
+  </div></section>`;
+
+  let out=`<div class="seg" id="clsSegs">${segs}</div>`+bannerPasadas;
+  if(clsAgrup==='unidades'||clsFilt==='fin'){
+    const bs=buildBloques(list);
+    out+=`<div id="bloques">`;
+    if(!bs.length) out+=emptyHtml;
+    bs.forEach(b=>{
+      const exp=qActive?true:(viewState['blq_'+b.id]!==false);
+      const meta=[b.grados&&b.grados.length?b.grados.join('/'):'',b.rangoProy?`Proy: ${b.rangoProy}`:''].filter(Boolean).join(' · ');
+      out+=`<div class="bloque-hd" data-blq="${b.id}" style="gap:8px;flex-wrap:wrap">
+        <span>${esc(b.n)}${meta?` <small style="font-weight:600;color:var(--mut);font-size:11.5px">(${esc(meta)})</small>`:''}</span>
+        <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${b.desfase?'<span class="pill c" style="font-size:10.5px">⚠️ Desfase</span>':''}<span class="pill b">${b.clases.length}</span><span>${exp?'▾':'▸'}</span></span></div>
+        <div id="bi-${b.id}" class="cl-list" style="${exp?'margin-bottom:12px':'display:none'}">`;
+      b.clases.forEach((c,i)=>{out+=claseRowHtml(c,i)});
+      out+=`</div>`;
+    });
+    out+=`</div>`;
+  } else {
+    if(!list.length) out+=emptyHtml;
+    else{
+      out+=`<section class="card"><div class="cl-list">`;
+      list.forEach((c,i)=>{out+=claseRowHtml(c,i)});
+      out+=`</div></section>`;
+    }
+  }
+  return out;
+}
+
+function vClases(){
+  const listCiclo=clasesDelCicloActivo();
 
   let sidebar=mkMiniCal(listCiclo.filter(c=>c.fecha));
   sidebar+=`<div class="cls-side-btns">
@@ -3699,39 +3766,7 @@ function vClases(){
       </div>`
     :'';
 
-  const bannerPasadas=(isAdmin()&&clsFilt==='fin'&&pasadasSinCerrar.length>0)
-    ?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px">
-        <span style="font-size:12.5px;color:var(--ink)">Hay <b>${pasadasSinCerrar.length}</b> clase(s) de fechas/meses pasados aún con estatus pendiente de cierre.</span>
-        <button type="button" class="btn btn-ok btn-sm" id="btnCerrarPasadas">✓ Marcar ${pasadasSinCerrar.length} pasada(s) como concluidas</button>
-      </div>`
-    :'';
-
-  let main=renderCicloBarHtml(listCiclo,true)+bannerPO+`<div class="seg" id="clsSegs">${segs}</div>`+bannerPasadas;
-  if(clsAgrup==='unidades'||clsFilt==='fin'){
-    const bs=buildBloques(list);
-    main+=`<div id="bloques">`;
-    if(!bs.length) main+=`<section class="card"><p style="color:var(--mut);padding:12px">Sin clases con los filtros seleccionados.</p></section>`;
-    bs.forEach(b=>{
-      const exp=viewState['blq_'+b.id]!==false;
-      const meta=[b.grados&&b.grados.length?b.grados.join('/'):'',b.rangoProy?`Proy: ${b.rangoProy}`:''].filter(Boolean).join(' · ');
-      main+=`<div class="bloque-hd" data-blq="${b.id}" style="gap:8px;flex-wrap:wrap">
-        <span>${esc(b.n)}${meta?` <small style="font-weight:600;color:var(--mut);font-size:11.5px">(${esc(meta)})</small>`:''}</span>
-        <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${b.desfase?'<span class="pill c" style="font-size:10.5px">⚠️ Desfase</span>':''}<span class="pill b">${b.clases.length}</span><span>${exp?'▾':'▸'}</span></span></div>
-        <div id="bi-${b.id}" class="cl-list" style="${exp?'margin-bottom:12px':'display:none'}">`;
-      b.clases.forEach((c,i)=>{main+=claseRowHtml(c,i)});
-      main+=`</div>`;
-    });
-    main+=`</div>`;
-  } else {
-    main+=`<section class="card">`;
-    if(!list.length) main+=`<p style="color:var(--mut);padding:12px">Sin clases en esta vista para el ciclo seleccionado.</p>`;
-    else{
-      main+=`<div class="cl-list">`;
-      list.forEach((c,i)=>{main+=claseRowHtml(c,i)});
-      main+=`</div>`;
-    }
-    main+=`</section>`;
-  }
+  const main=renderCicloBarHtml(listCiclo,true)+bannerPO+`<div id="clsDynamicBody">${renderClasesDynamicHtml(listCiclo)}</div>`;
   return`<div class="cls-layout"><div class="cls-sidebar">${sidebar}</div><div class="cls-main">${main}</div></div>`;
 }
 
@@ -13079,18 +13114,58 @@ function attachEv(){
     };
   });
 
-  // Class filters & bloques
-  vc.querySelectorAll('[data-cls-flt]').forEach(el=>{
-    el.onclick=()=>{pushStep(()=>{clsFilt=el.dataset.clsFlt})};
-  });
-  vc.querySelectorAll('[data-blq]').forEach(el=>{
-    el.onclick=()=>{
-      const bid=el.dataset.blq;const p=$(`bi-${bid}`);if(!p) return;
-      const open=p.style.display!=='none';p.style.display=open?'none':'block';
-      viewState['blq_'+bid]=!open;
-      el.querySelector('span:last-child').lastElementChild.textContent=open?'▸':'▾';
+  // Class filters, buscador instantáneo & bloques
+  const bindClsDynamic=root=>{
+    if(!root) return;
+    root.querySelectorAll('[data-cls-flt]').forEach(el=>{
+      el.onclick=()=>{pushStep(()=>{clsFilt=el.dataset.clsFlt})};
+    });
+    root.querySelectorAll('[data-blq]').forEach(el=>{
+      el.onclick=()=>{
+        const bid=el.dataset.blq;const p=$(`bi-${bid}`);if(!p) return;
+        const open=p.style.display!=='none';p.style.display=open?'none':'block';
+        viewState['blq_'+bid]=!open;
+        el.querySelector('span:last-child').lastElementChild.textContent=open?'▸':'▾';
+      };
+    });
+    root.querySelectorAll('[data-open-cls]').forEach(el=>{
+      el.onclick=e=>{if(e.target.closest('.btn,.cl-icon-btn,.cl-admin-btns')) return;openClaseDetail(el.dataset.openCls)};
+    });
+    root.querySelectorAll('[data-open-cls-btn]').forEach(el=>{
+      el.onclick=e=>{e.stopPropagation();openClaseDetail(el.dataset.openClsBtn)};
+    });
+  };
+  bindClsDynamic(vc);
+
+  const clsInp=$('clsSearchInput');
+  const clsClr=$('btnClsClearSearch');
+  const refreshClsSearch=()=>{
+    if(clsClr) clsClr.style.display=clsQuery?'inline-flex':'none';
+    syncCurrentState();
+    const dyn=$('clsDynamicBody');
+    if(dyn){
+      dyn.innerHTML=renderClasesDynamicHtml(clasesDelCicloActivo());
+      bindClsDynamic(dyn);
+    } else if(view==='temario'){
+      const pos=clsInp?clsInp.selectionStart:clsQuery.length;
+      renderApp();
+      const inp2=$('clsSearchInput');
+      if(inp2){inp2.focus();try{inp2.setSelectionRange(pos,pos)}catch(_){}}
+    }
+  };
+  if(clsInp){
+    clsInp.oninput=()=>{
+      clsQuery=clsInp.value;
+      refreshClsSearch();
     };
-  });
+  }
+  if(clsClr){
+    clsClr.onclick=()=>{
+      clsQuery='';
+      if(clsInp){clsInp.value='';clsInp.focus()}
+      refreshClsSearch();
+    };
+  }
 
   // Cycle selector (Mar-Feb) & PO filters
   const sc=$('selCicloCls');
@@ -13104,12 +13179,6 @@ function attachEv(){
   if(sa) sa.onchange=()=>{pushStep(()=>{clsAgrup=sa.value||'unidades'})};
 
   // Open clase detail / temario
-  vc.querySelectorAll('[data-open-cls]').forEach(el=>{
-    el.onclick=e=>{if(e.target.closest('.btn,.cl-icon-btn,.cl-admin-btns')) return;openClaseDetail(el.dataset.openCls)};
-  });
-  vc.querySelectorAll('[data-open-cls-btn]').forEach(el=>{
-    el.onclick=e=>{e.stopPropagation();openClaseDetail(el.dataset.openClsBtn)};
-  });
   vc.querySelectorAll('[data-nav-cls]').forEach(el=>{
     el.onclick=()=>{openClaseDetail(el.dataset.navCls)};
   });
