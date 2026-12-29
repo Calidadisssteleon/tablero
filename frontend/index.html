@@ -1372,6 +1372,49 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
   .herr-filters select{flex:1;min-width:120px}
   .herr-preview-frame{height:54vh;min-height:320px}
 }
+/* ═══ PANORAMA Y PROYECCIÓN DEL TEMARIO (CLASES) ═══ */
+.cls-pan{background:var(--card);border:1.5px solid var(--line);border-top:3px solid var(--navy);border-radius:16px;padding:14px 16px;margin-bottom:14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:11px}
+.cls-pan.ok{border-top-color:var(--ok)}
+.cls-pan.warn{border-top-color:var(--warn)}
+.cls-pan.bad{border-top-color:var(--bad)}
+.cls-pan-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.cls-pan-title{font-size:15px;font-weight:800;color:var(--title);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cls-pan-verdict{border-radius:12px;padding:10px 13px;display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);background:var(--chip);font-size:12.5px;line-height:1.45}
+.cls-pan-verdict.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.cls-pan-verdict.warn{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.cls-pan-verdict.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.cls-pan-verdict b{color:inherit}
+.cls-pan-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cls-pan-kpi{background:var(--chip);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.cls-pan-kpi b{display:block;font-size:19px;font-weight:800;color:var(--title);line-height:1.15}
+.cls-pan-kpi span{font-size:11px;color:var(--mut);font-weight:600}
+.cls-pan-bar-wrap{display:flex;flex-direction:column;gap:5px}
+.cls-pan-bar-lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);font-weight:700;gap:8px;flex-wrap:wrap}
+.cls-pan-bar{position:relative;height:10px;border-radius:999px;background:var(--chip);border:1px solid var(--line);overflow:visible}
+.cls-pan-bar-fill{height:100%;border-radius:999px;background:var(--navy);transition:width .25s}
+.cls-pan-bar-fill.ok{background:var(--ok)}
+.cls-pan-bar-fill.warn{background:var(--warn)}
+.cls-pan-bar-fill.bad{background:var(--bad)}
+.cls-pan-bar-today{position:absolute;top:-3px;bottom:-3px;width:2.5px;background:var(--gold);border-radius:2px;pointer-events:none}
+.cls-pan-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:9px}
+.cls-pan-grade{background:var(--chip);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:12px;padding:10px 12px;cursor:pointer;transition:transform .14s,border-color .14s,box-shadow .14s;display:flex;flex-direction:column;gap:6px}
+.cls-pan-grade:hover{transform:translateY(-1px);box-shadow:var(--sh);border-color:var(--gold)}
+.cls-pan-grade.ok{border-left-color:var(--ok)}
+.cls-pan-grade.warn{border-left-color:var(--warn)}
+.cls-pan-grade.bad{border-left-color:var(--bad)}
+.cls-pan-grade.on{box-shadow:0 0 0 2px var(--gold)}
+.cls-pan-blqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:7px;margin-top:8px}
+.cls-pan-blq{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:5px;transition:border-color .14s}
+.cls-pan-blq:hover{border-color:var(--navy);background:var(--pale)}
+.cls-pan-blq-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--title)}
+.cls-pan-blq-bar{height:6px;border-radius:999px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.cls-pan-blq-bar>i{display:block;height:100%;background:var(--ok);border-radius:999px}
+.cls-pan-blq-bar>i.warn{background:var(--warn)}
+.cls-pan-blq-bar>i.bad{background:var(--bad)}
+@media(max-width:780px){
+  .cls-pan-kpis{grid-template-columns:repeat(2,1fr)}
+  .cls-pan-blqs{grid-template-columns:1fr}
+}
 @media print{
   .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#syncPill,#pwaSplash{display:none!important}
   .main-area,.content{padding:0!important}
@@ -3742,6 +3785,183 @@ function renderClasesDynamicHtml(listCiclo){
   return out;
 }
 
+function contarDiasHabilesRango(iniDate,finDate){
+  if(!iniDate||!finDate||iniDate>finDate) return 0;
+  let d=new Date(iniDate.getFullYear(),iniDate.getMonth(),iniDate.getDate());
+  const end=new Date(finDate.getFullYear(),finDate.getMonth(),finDate.getDate());
+  let cnt=0,guard=0;
+  while(d<=end&&guard<400){
+    const dow=d.getDay();
+    if(dow!==0&&dow!==6) cnt++;
+    d.setDate(d.getDate()+1);
+    guard++;
+  }
+  return cnt;
+}
+
+function renderPanoramaTemarioHtml(listCiclo){
+  if(!listCiclo||!listCiclo.length) return '';
+  const hoyStr=hoyISO();
+  const hoyDt=parseLocal(hoyStr)||new Date();
+  const selCiclo=(clsCiclo&&clsCiclo!=='todos')?clsCiclo:cicloEnCurso();
+  const cInf=infoCicloResidencia(selCiclo);
+  const iniDt=parseLocal(cInf.inicio);
+  const finDt=parseLocal(cInf.fin);
+  const msDia=86400000;
+  const totalDiasCiclo=Math.max(1,Math.round((finDt-iniDt)/msDia)+1);
+  const diasTransc=Math.max(0,Math.min(totalDiasCiclo,Math.round((hoyDt-iniDt)/msDia)));
+  const pctTiempo=Math.round((diasTransc/totalDiasCiclo)*100);
+  const diasRest=hoyDt>finDt?0:Math.max(0,Math.round((finDt-hoyDt)/msDia)+1);
+  const semRest=diasRest/7;
+  const habRest=hoyDt>finDt?0:contarDiasHabilesRango(hoyDt,finDt);
+
+  // Filtrar por grado si el usuario seleccionó un grado específico, pero mantener el comparativo R1/R2/R3
+  const scopeList=(clsGrado&&clsGrado!=='todos')
+    ?listCiclo.filter(c=>String(c.grado||'').toUpperCase()===clsGrado)
+    :listCiclo;
+  const total=scopeList.length;
+  if(!total) return '';
+  const concluidas=scopeList.filter(c=>ESTATUS_FINALES_CLASE.includes(c.estatus)).length;
+  const faltantesList=scopeList.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus));
+  const faltantes=faltantesList.length;
+  const rezagadas=faltantesList.filter(c=>esClasePasada(c)).length;
+  const pctAvance=Math.round((concluidas/total)*100);
+
+  const evalEstado=(falt,sems)=>{
+    if(falt===0) return{cls:'ok',lbl:'Completo',ritmo:0};
+    if(sems<=0.01) return{cls:'bad',lbl:'Ciclo vencido',ritmo:falt};
+    const r=falt/sems;
+    if(r<=1.2) return{cls:'ok',lbl:'En tiempo',ritmo:r};
+    if(r<=2.2) return{cls:'warn',lbl:'Ajustado',ritmo:r};
+    return{cls:'bad',lbl:'Riesgo',ritmo:r};
+  };
+
+  // Análisis por grado (R1, R2, R3)
+  const gradosData=['R1','R2','R3'].map(g=>{
+    const gl=listCiclo.filter(c=>String(c.grado||'').toUpperCase()===g);
+    const gTot=gl.length;
+    const gConc=gl.filter(c=>ESTATUS_FINALES_CLASE.includes(c.estatus)).length;
+    const gFalt=gTot-gConc;
+    const gRez=gl.filter(c=>!ESTATUS_FINALES_CLASE.includes(c.estatus)&&esClasePasada(c)).length;
+    const gPct=gTot?Math.round((gConc/gTot)*100):100;
+    const st=evalEstado(gFalt,semRest);
+    return{g,gTot,gConc,gFalt,gRez,gPct,st};
+  }).filter(x=>x.gTot>0);
+
+  // Semáforo principal: si hay grado filtrado evalúa ese grado; si es "Todos", evalúa el grado con mayor presión
+  const gradosEval=(clsGrado&&clsGrado!=='todos')
+    ?gradosData.filter(x=>x.g===clsGrado)
+    :gradosData;
+  const maxGrado=gradosEval.reduce((acc,cur)=>(!acc||cur.st.ritmo>acc.st.ritmo)?cur:acc,null);
+  const gSt=maxGrado?maxGrado.st:evalEstado(faltantes,semRest);
+  const cap1=Math.floor(semRest);
+  const cap2=Math.floor(semRest*2);
+
+  let veredictoTxt='';
+  if(faltantes===0){
+    veredictoTxt=`<b>¡Temario cubierto al 100%!</b> Todas las clases ${clsGrado!=='todos'?`de ${clsGrado} `:''}del ciclo ${esc(cInf.rango)} ya fueron concluidas.`;
+  } else if(semRest<=0.01){
+    veredictoTxt=`<b>El ciclo ${esc(cInf.rango)} ya concluyó</b> y quedan <b>${faltantes}</b> clase(s) pendiente(s). Recomendación: cerrar actas, dar por vistas o reprogramar en el siguiente ciclo.`;
+  } else if(gSt.cls==='ok'){
+    veredictoTxt=`<b>Sí alcanza el tiempo restante</b> (${semRest.toFixed(1)} semanas · ${habRest} días hábiles hasta el ${fDate(cInf.fin)}). Ritmo máximo requerido: <b>${gSt.ritmo.toFixed(1)} clase(s)/sem</b>${maxGrado?` (${maxGrado.g})`:''}; capacidad habitual a 1 clase/sem por grado: ~<b>${cap1}</b> sesiones.`;
+  } else if(gSt.cls==='warn'){
+    veredictoTxt=`<b>Tiempo ajustado: requiere acelerar el ritmo.</b> Restan <b>${semRest.toFixed(1)} semanas</b> (${habRest} días hábiles). ${maxGrado?`<b>${maxGrado.g}</b> necesita <b>${maxGrado.st.ritmo.toFixed(1)} clases/sem</b> (${maxGrado.gFalt} faltantes)`:`Se requieren <b>${gSt.ritmo.toFixed(1)} clases/sem</b>`}. Sugerencia: programar <b>2 sesiones/semana</b> (capacidad ~${cap2}) en semanas clave.`;
+  } else {
+    veredictoTxt=`<b>No alcanza al ritmo habitual: requiere plan de ajuste.</b> Restan <b>${semRest.toFixed(1)} semanas</b> (${habRest} días hábiles). ${maxGrado?`<b>${maxGrado.g}</b> acumula <b>${maxGrado.gFalt} faltantes</b> (${maxGrado.st.ritmo.toFixed(1)} clases/sem)`:`Quedan <b>${faltantes} faltantes</b>`}. Recomendación: agrupar temas afines, sesiones intensivas o priorizar unidades críticas.`;
+  }
+
+  // Agrupación por Unidad / Bloque para el mapa de avance
+  const blqMap={};
+  scopeList.forEach(c=>{
+    const bn=String(c.bloque||'Sin unidad asignada').trim()||'Sin unidad asignada';
+    if(!blqMap[bn]) blqMap[bn]={n:bn,tot:0,conc:0,falt:0,rez:0};
+    blqMap[bn].tot++;
+    if(ESTATUS_FINALES_CLASE.includes(c.estatus)) blqMap[bn].conc++;
+    else{
+      blqMap[bn].falt++;
+      if(esClasePasada(c)) blqMap[bn].rez++;
+    }
+  });
+  const blqs=Object.values(blqMap).sort((a,b)=>(b.falt-a.falt)||a.n.localeCompare(b.n,'es'));
+
+  const panOpen=viewState.clsPanOpen!==false;
+  const blqOpen=Boolean(viewState.clsPanBlqsOpen);
+  const pillCls=gSt.cls==='ok'?'ok':(gSt.cls==='warn'?'g':'c');
+
+  return`<section class="cls-pan ${gSt.cls}">
+    <div class="cls-pan-hd">
+      <div class="cls-pan-title">
+        ${IC.chart}
+        <span>Panorama del Temario y Proyección${clsGrado!=='todos'?` · ${esc(clsGrado)}`:''}</span>
+        <span class="pill ${pillCls}" style="font-size:11px">${esc(gSt.lbl)}</span>
+        <span class="pill b" style="font-size:11px">${pctAvance}% cubierto · ${faltantes} faltante(s)</span>
+      </div>
+      <button type="button" class="btn btn-gh btn-sm" id="btnToggleClsPan">${panOpen?'Ocultar resumen ▴':'Ver proyección ▾'}</button>
+    </div>
+    ${panOpen?`
+      <div class="cls-pan-verdict ${gSt.cls}">
+        <span style="flex:none;margin-top:1px">${gSt.cls==='ok'?IC.check:IC.warn}</span>
+        <div>${veredictoTxt}${rezagadas?` <span style="opacity:.9">(${rezagadas} de mes/fecha ya pasada sin cerrar).</span>`:''}</div>
+      </div>
+
+      <div class="cls-pan-kpis">
+        <div class="cls-pan-kpi"><b>${concluidas} / ${total}</b><span>Clases concluidas (${pctAvance}%)</span></div>
+        <div class="cls-pan-kpi"><b style="color:${faltantes?'var(--bad)':'var(--ok)'}">${faltantes}</b><span>Clases faltantes${rezagadas?` (${rezagadas} rezag.)`:''}</span></div>
+        <div class="cls-pan-kpi"><b>${semRest.toFixed(1)} sem</b><span>Restan (${habRest} días hábiles)</span></div>
+        <div class="cls-pan-kpi"><b>${gSt.ritmo.toFixed(1)} / sem</b><span>Ritmo necesario${maxGrado?` (${maxGrado.g})`:''}</span></div>
+      </div>
+
+      <div class="cls-pan-bar-wrap">
+        <div class="cls-pan-bar-lbl">
+          <span>Avance del temario: <b style="color:var(--title)">${pctAvance}%</b></span>
+          <span>Tiempo transcurrido del ciclo: <b style="color:var(--gold-ink)">${pctTiempo}%</b> (línea dorada = hoy)</span>
+        </div>
+        <div class="cls-pan-bar" title="Barra: avance del temario (${pctAvance}%). Marcador dorado: avance del calendario (${pctTiempo}%).">
+          <div class="cls-pan-bar-fill ${gSt.cls}" style="width:${pctAvance}%"></div>
+          <div class="cls-pan-bar-today" style="left:calc(${pctTiempo}% - 1px)"></div>
+        </div>
+      </div>
+
+      ${gradosData.length?`<div class="cls-pan-grades">
+        ${gradosData.map(x=>{
+          const gPill=x.st.cls==='ok'?'ok':(x.st.cls==='warn'?'g':'c');
+          return`<div class="cls-pan-grade ${x.st.cls} ${clsGrado===x.g?'on':''}" data-pan-grado="${x.g}" title="Clic para filtrar ${x.g}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <b style="font-size:13.5px;color:var(--title)">${esc(x.g)} · ${x.gPct}%</b>
+              <span class="pill ${gPill}" style="font-size:10px;padding:2px 7px">${esc(x.st.lbl)}</span>
+            </div>
+            <div class="cls-pan-blq-bar"><i class="${x.st.cls}" style="width:${x.gPct}%"></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut)">
+              <span><b>${x.gConc}/${x.gTot}</b> · Faltan <b style="color:${x.gFalt?'var(--title)':'var(--ok)'}">${x.gFalt}</b></span>
+              <span>${x.gFalt?`${x.st.ritmo.toFixed(1)}/sem`:'✓ Listo'}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`:''}
+
+      <div>
+        <button type="button" class="btn btn-gh btn-sm" id="btnToggleClsPanBlqs">
+          ${blqOpen?`Ocultar avance por unidad / bloque (${blqs.length}) ▴`:`Ver avance por unidad / bloque (${blqs.length}) ▾`}
+        </button>
+        ${blqOpen?`<div class="cls-pan-blqs">
+          ${blqs.map(b=>{
+            const bp=b.tot?Math.round((b.conc/b.tot)*100):100;
+            const bCls=b.falt===0?'':(b.rez>0?'bad':'warn');
+            return`<div class="cls-pan-blq" data-pan-blq="${esc(b.n)}" title="Clic para buscar las clases de ${esc(b.n)}">
+              <div class="cls-pan-blq-top">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.n)}</span>
+                <span style="flex:none;font-size:11px;color:${b.falt===0?'var(--ok)':(b.rez?'var(--bad)':'var(--warn)')}">${b.falt===0?'✓ Completo':`Faltan ${b.falt}`}</span>
+              </div>
+              <div class="cls-pan-blq-bar"><i class="${bCls}" style="width:${bp}%"></i></div>
+              <div style="font-size:11px;color:var(--mut)">${b.conc}/${b.tot} concluidas (${bp}%)</div>
+            </div>`;
+          }).join('')}
+        </div>`:''}
+      </div>
+    `:''}
+  </section>`;
+}
+
 function vClases(){
   const listCiclo=clasesDelCicloActivo();
 
@@ -3766,7 +3986,8 @@ function vClases(){
       </div>`
     :'';
 
-  const main=renderCicloBarHtml(listCiclo,true)+bannerPO+`<div id="clsDynamicBody">${renderClasesDynamicHtml(listCiclo)}</div>`;
+  const panoramaHtml=renderPanoramaTemarioHtml(listCiclo);
+  const main=renderCicloBarHtml(listCiclo,true)+bannerPO+panoramaHtml+`<div id="clsDynamicBody">${renderClasesDynamicHtml(listCiclo)}</div>`;
   return`<div class="cls-layout"><div class="cls-sidebar">${sidebar}</div><div class="cls-main">${main}</div></div>`;
 }
 
@@ -13166,6 +13387,26 @@ function attachEv(){
       refreshClsSearch();
     };
   }
+  const bTogPan=$('btnToggleClsPan');
+  if(bTogPan) bTogPan.onclick=()=>{viewState.clsPanOpen=(viewState.clsPanOpen===false);renderApp()};
+  const bTogPanB=$('btnToggleClsPanBlqs');
+  if(bTogPanB) bTogPanB.onclick=()=>{viewState.clsPanBlqsOpen=!viewState.clsPanBlqsOpen;renderApp()};
+  vc.querySelectorAll('[data-pan-grado]').forEach(el=>{
+    el.onclick=()=>{
+      const g=el.dataset.panGrado;
+      pushStep(()=>{clsGrado=(clsGrado===g?'todos':g);mcSelD=null});
+    };
+  });
+  vc.querySelectorAll('[data-pan-blq]').forEach(el=>{
+    el.onclick=()=>{
+      const bn=el.dataset.panBlq||'';
+      clsQuery=bn;
+      if(clsInp) clsInp.value=bn;
+      refreshClsSearch();
+      const dyn=$('clsDynamicBody');
+      if(dyn) dyn.scrollIntoView({behavior:'smooth',block:'start'});
+    };
+  });
 
   // Cycle selector (Mar-Feb) & PO filters
   const sc=$('selCicloCls');
