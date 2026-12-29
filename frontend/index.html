@@ -11539,7 +11539,9 @@ function vExpediente(){
     let tabBody='';
     if(activeExpTab==='documentos'){
       const catalogo=getCatalogoExp();
-      const obligCats=catalogo.filter(c=>c.obligatorio);
+      const obligCats=esDocentePerfil
+        ?catalogo.filter(c=>['personales','laboral'].includes(c.id))
+        :catalogo.filter(c=>c.obligatorio);
       const otrasCat=catalogo.find(c=>c.id==='otras_constancias')||{id:'otras_constancias',titulo:'Otras constancias',tipos:['Constancia','Reconocimiento','Diploma / Certificado','Evaluación','Acta','Otro']};
 
       const findDoc=req=>docs.find(d=>(d.clave_doc&&d.clave_doc===req.clave)||normTxt(d.titulo)===normTxt(req.titulo));
@@ -11557,7 +11559,7 @@ function vExpediente(){
         return st==='aprobado'?'ok':(st==='rechazado'?'miss':'rev');
       };
 
-      const obligHtml=esDocentePerfil?'':obligCats.map((cat,idx)=>{
+      const obligHtml=obligCats.map((cat,idx)=>{
         let okCat=0;
         const slotsHtml=cat.documentos.map(req=>{
           const found=findDoc(req);
@@ -11587,7 +11589,7 @@ function vExpediente(){
               <span class="exp-sec-num">${idx+1}</span>
               <div>
                 <b>${esc(cat.titulo)}</b>
-                <small>Documentación obligatoria · Requiere autorización de coordinación</small>
+                <small>${esDocentePerfil?'Documentación requerida del expediente docente':'Documentación obligatoria · Requiere autorización de coordinación'}</small>
               </div>
             </div>
             <span class="pill ${okCat===cat.documentos.length?'ok':'c'}">${okCat}/${cat.documentos.length} autorizados</span>
@@ -11600,7 +11602,7 @@ function vExpediente(){
       const tiposOtras=(otrasCat.tipos&&otrasCat.tipos.length)?otrasCat.tipos:['Constancia','Reconocimiento','Diploma / Certificado','Evaluación','Acta','Otro'];
 
       let bannerExp='';
-      if(esResidente&&resExp){
+      if((esResidente||esDocentePerfil)&&resExp){
         const pct=resExp.docs_obligatorios_total?Math.round((resExp.docs_obligatorios_aprobados/resExp.docs_obligatorios_total)*100):100;
         const tituloBan=resExp.completo
           ?`${IC.check} Expediente completo y autorizado`
@@ -11614,11 +11616,11 @@ function vExpediente(){
               Autorizados: <b>${resExp.docs_obligatorios_aprobados}/${resExp.docs_obligatorios_total}</b> (${pct}%)
               ${resExp.docs_en_revision?` · En revisión: <b>${resExp.docs_en_revision}</b>`:''}
               ${resExp.docs_rechazados?` · Rechazados: <b style="color:var(--bad)">${resExp.docs_rechazados}</b>`:''}
-              ${resExp.datos_faltantes.length?` · Faltan datos: <b>${esc(resExp.datos_faltantes.join(', '))}</b>`:' · Datos de contacto completos'}
+              ${esResidente?(resExp.datos_faltantes.length?` · Faltan datos: <b>${esc(resExp.datos_faltantes.join(', '))}</b>`:' · Datos de contacto completos'):''}
             </div>
             <div class="prog-bar"><i style="width:${pct}%"></i></div>
           </div>
-          ${admin&&!resExp.completo&&!resExp.en_revision_completa?`<button type="button" class="btn btn-nv btn-sm" data-act="notifExp" data-id="${esc(u.id)}">${IC.bell} Notificar faltantes</button>`:''}
+          ${admin&&esResidente&&!resExp.completo&&!resExp.en_revision_completa?`<button type="button" class="btn btn-nv btn-sm" data-act="notifExp" data-id="${esc(u.id)}">${IC.bell} Notificar faltantes</button>`:''}
         </div>`;
       }
 
@@ -11855,9 +11857,9 @@ function vExpediente(){
 
   const resMap=D.expediente_resumen||{};
   const allDocs=D.expediente_documentos||[];
-  const nIncompletos=Object.keys(resMap).filter(id=>!resMap[id].completo&&!resMap[id].en_revision_completa).length;
-  const nPorRev=allDocs.filter(d=>d.estatus_rev==='pendiente').length;
   const activos=D.usuarios.filter(u=>u.estado==='activo');
+  const nIncompletos=activos.filter(u=>['R1','R2','R3'].includes(u.rol)&&resMap[u.id]&&!resMap[u.id].completo&&!resMap[u.id].en_revision_completa).length;
+  const nPorRev=allDocs.filter(d=>d.estatus_rev==='pendiente').length;
   const bajas=D.usuarios.filter(u=>u.estado==='baja');
   const esTitular=hasTitularPower();
 

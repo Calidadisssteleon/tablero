@@ -3340,6 +3340,10 @@ if (!catPers || !catPers.obligatorio || !(catPers.documentos || []).some(d => d.
 if (vm.runInContext('CORREO_PRUEBAS', context) !== '') {
   throw new Error('CORREO_PRUEBAS debe estar vacío en producción');
 }
-console.log('✓ 80. Producción: Constancia de Inhabilitación obligatoria en Expediente y modo pruebas desactivado verificados');
+const resExpAdmin = (tabProdCheck.expediente_resumen || {})[tabProdCheck.usuario.id];
+if (!resExpAdmin || resExpAdmin.docs_obligatorios_total !== 5) {
+  throw new Error('Titular/Adjunto debe evaluar 5 documentos en expediente (4 personales + 1 laboral): ' + JSON.stringify(resExpAdmin));
+}
+console.log('✓ 80. Producción: Constancia de Inhabilitación, expediente Titular/Adjunto (Personales + Laboral) y modo pruebas desactivado verificados');
 
 console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (80/80) ---');

@@ -1564,8 +1564,9 @@ function obtenerTablero(d) {
   // Resumen de completitud del expediente (documentos obligatorios + datos de contacto/emergencia)
   const expedienteResumen = {};
   if (puedeVerExpediente) {
+    const rolesExp = RESIDENTE_ROLES.concat(ADMIN_ROLES);
     const usuariosEval = esAdmin
-      ? todosUsuarios.filter(x => x.estado === 'activo' && RESIDENTE_ROLES.includes(x.rol))
+      ? todosUsuarios.filter(x => x.estado === 'activo' && rolesExp.includes(x.rol))
       : (RESIDENTE_ROLES.includes(u.rol) ? todosUsuarios.filter(x => x.id === u.id_usuario) : []);
     usuariosEval.forEach(usr => {
       const docsUsr = expedienteDocumentos.filter(d => d.id_usuario === usr.id);
@@ -5799,6 +5800,7 @@ function normalizarTextoComp(s) {
 
 function evaluarFaltantesExpediente(usuarioObj, docsUsuario) {
   const docs = docsUsuario || [];
+  const esDocente = usuarioObj && ADMIN_ROLES.includes(usuarioObj.rol);
   const docsFaltantes = [];
   let totalOblig = 0;
   let subidosOblig = 0;
@@ -5806,6 +5808,7 @@ function evaluarFaltantesExpediente(usuarioObj, docsUsuario) {
 
   CATALOGO_EXPEDIENTE.forEach(cat => {
     if (!cat.obligatorio) return;
+    if (esDocente && !['personales', 'laboral'].includes(cat.id)) return;
     cat.documentos.forEach(req => {
       totalOblig++;
       const reqNorm = normalizarTextoComp(req.titulo);
@@ -5833,11 +5836,13 @@ function evaluarFaltantesExpediente(usuarioObj, docsUsuario) {
   const docsRechazados = docs.filter(d => (d.estatus_rev || 'aprobado') === 'rechazado').length;
 
   const datosFaltantes = [];
-  if (!String(usuarioObj.telefono || '').trim()) datosFaltantes.push('Teléfono de contacto');
-  if (!String(usuarioObj.domicilio || '').trim()) datosFaltantes.push('Domicilio');
-  if (!String(usuarioObj.contacto_emergencia || '').trim()) datosFaltantes.push('Nombre de contacto de emergencia');
-  if (!String(usuarioObj.tel_emergencia || '').trim()) datosFaltantes.push('Teléfono de emergencia');
-  if (!String(usuarioObj.parentesco_emergencia || '').trim()) datosFaltantes.push('Parentesco de emergencia');
+  if (!esDocente) {
+    if (!String(usuarioObj.telefono || '').trim()) datosFaltantes.push('Teléfono de contacto');
+    if (!String(usuarioObj.domicilio || '').trim()) datosFaltantes.push('Domicilio');
+    if (!String(usuarioObj.contacto_emergencia || '').trim()) datosFaltantes.push('Nombre de contacto de emergencia');
+    if (!String(usuarioObj.tel_emergencia || '').trim()) datosFaltantes.push('Teléfono de emergencia');
+    if (!String(usuarioObj.parentesco_emergencia || '').trim()) datosFaltantes.push('Parentesco de emergencia');
+  }
 
   return {
     docs_obligatorios_total: totalOblig,
