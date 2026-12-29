@@ -11,7 +11,7 @@
 - **`backend/appsscript.json`**: Manifiesto V8 con servicio avanzado `Drive` `v3` (`enabledAdvancedServices`) necesario para subidas resumibles.
 - **`backend/Code.js`**: API unificada mapeada por encabezado con caché por petición, rotaciones, Calificaciones, Actividad de la clase, Tesis de Titulación, Actividades de la Coordinación, subida resumible por bloques a Drive (`iniciarSubidaPresentacionDrive`, `subirBloqueDrive`) y **módulo Herramientas** (`guardarCarpetaHerramienta`, `eliminarCarpetaHerramienta`, `habilitarCarpetaDriveHerramienta`, `guardarRecursoHerramienta`, `iniciarSubidaHerramientaDrive`, `eliminarRecursoHerramienta`, `difundirHerramientaEnAvisos`).
 - **`frontend/index.html`**: Módulos activos (`Inicio`, `Avisos`, `Clases` con subida por bloques y visor embebido `toEmbedUrl`, `Guardias`, `Rotaciones`, `Calificaciones`, `Tesis`, `Actividades`, **`Herramientas`**, `Solicitudes`, `Expedientes`), UI optimista (`optimisticSync`), caché SWR (`t_dash_cache_v1`), temas `light`/`gray`/`dark` y navegación paso a paso con `History API`.
-- **`frontend/sw.js` (`v29`)**, **`probar-local.bat`**, **`desplegar-backend.bat`**: PWA offline/cache `tablero-calidad-v29`, servidor local `localhost:8080` y despliegue `clasp`.
+- **`frontend/sw.js` (`v30`)**, **`probar-local.bat`**, **`desplegar-backend.bat`**: PWA offline/cache `tablero-calidad-v30`, servidor local `localhost:8080` y despliegue `clasp`.
 - **`test/mock_backend.test.js`**: Suite local de **79 pruebas unitarias**.
 
 ---
@@ -19,12 +19,12 @@
 ## 2. Cambios completados y probados en esta sesión
 - **Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`):**
   - Ampliada hoja `Recursos` con encabezados `F`–`P` (`carpeta_id`, `descripcion`, `etiquetas`, `destacado`, `origen`, `formato`, `drive_file_id`, `nombre_archivo`, `subido_por`, `subido_por_nombre`, `actualizado_en`), formato de encabezado alineado y validaciones estrictas actualizadas en `tipo` (`norma,formato,guía,reglamento,manual,infografía,enlace,libro,minuta,otro`) y `grado_destino` (`todos,R1,R2,R3,rotante,coordinacion`).
-  - Agregado parámetro `herramientas_carpetas_json` en `Config` con las 6 carpetas iniciales (`issste`, `residencia`, `same`, `normas`, `formatos`, `enlaces`) y fila `Herramientas` en `Permisos_rol` (`VCEA` coordinación, `Vce` `R1`–`R3`, `V` rotantes).
+  - Agregado parámetro `herramientas_carpetas_json` en `Config` con las 6 carpetas iniciales (`issste`, `residencia`, `same`, `normas`, `formatos`, `enlaces`, cada una con color institucional asignado) y fila `Herramientas` en `Permisos_rol` (`VCEA` coordinación, `Vce` `R1`–`R3`, `V` rotantes).
 - **Backend del módulo Herramientas (`backend/Code.js`):**
-  - Añadidos `CARPETA_DRIVE_HERRAMIENTAS = 'Herramientas Calidad ISSSTE'`, `'herramientas'` en `MODULOS_AVISO`, 7 acciones en `doPost`, enriquecimiento/filtrado por visibilidad en `obtenerTablero` (`recursos` + `herramientas_carpetas`), subida directa y resumible reutilizando `subirBloqueDrive`, envío a papelera de Drive al eliminar/reemplazar archivos y difusión en `Avisos`.
-- **Frontend y PWA (`frontend/index.html`, `frontend/sw.js` `v29`):**
+  - Añadidos `CARPETA_DRIVE_HERRAMIENTAS = 'Herramientas Calidad ISSSTE'`, `'herramientas'` en `MODULOS_AVISO`, 7 acciones en `doPost`, paleta institucional `COLORES_HERRAMIENTA` (`cl0`, `cl1`, `cl2`, `cl3`, `ok`, `bad`) persistida por carpeta, enriquecimiento/filtrado por visibilidad en `obtenerTablero` (`recursos` + `herramientas_carpetas`), subida directa y resumible reutilizando `subirBloqueDrive`, envío a papelera de Drive al eliminar/reemplazar archivos y difusión en `Avisos`.
+- **Frontend y PWA (`frontend/index.html`, `frontend/sw.js` `v30`):**
   - Integrado **Herramientas** en menú lateral, `TITLES`, `renderApp`, `AV_MODS`, `openAvisoRef` e `History API` (vistas y modales).
-  - Tarjetas de carpetas navegables con migas de pan, sección **Destacados / Acceso rápido**, buscador global instantáneo sin pérdida de foco, filtros/ordenamiento, carga de archivos (directa ≤8 MB y por bloques >8 MB con `#herrUploadProg`) o enlaces externos, vista previa modal (`toEmbedUrl` / imagen), copiar/compartir (Web Share API + respaldo WhatsApp) y estilos `.herr-*` con variables CSS de los 3 temas.
+  - Tarjetas de carpetas navegables con migas de pan, **selector de color institucional por apartado** (6 tonos armonizados con Clases en `light`/`gray`/`dark`), sección **Destacados / Acceso rápido**, buscador global instantáneo sin pérdida de foco, filtros/ordenamiento, carga de archivos (directa ≤8 MB y por bloques >8 MB con `#herrUploadProg`) o enlaces externos, vista previa modal (`toEmbedUrl` / imagen) y copiar/compartir (Web Share API + respaldo WhatsApp).
 - **Verificación:** `node --check backend/Code.js`, `node --check frontend/sw.js`, `FRONTEND_INLINE_SCRIPTS_OK: 1` y `node test/mock_backend.test.js` (**79/79 OK**, pruebas 73–79 nuevas para Herramientas).
 
 ---
@@ -35,8 +35,8 @@
 - **Visor embebido (`toEmbedUrl`):** Canva requiere `/view?embed`; `.pptx` de Drive abiertos en Slides (`rtpof=true`/`sd=true`) van a `drive.google.com/file/d/<id>/preview`.
 - **Subida resumible Drive v3:** `chunk_size = 4194304` (4 MB); `subirBloqueDrive` no usa `conBloqueo` y se comparte entre Clases y Herramientas. Mantener `Drive` `v3` en `backend/appsscript.json`.
 - **Carpeta raíz de Google Drive:** `CARPETA_DRIVE_RAIZ_ID = '1hWUlnyxB7MHgp_tjJq08pJBJtzJovfMK'` (`Tablero de Control Residencia`). Subcarpetas activas: `Expedientes Residencia Calidad ISSSTE`, `Rotaciones y Proyectos Calidad ISSSTE`, `Clases y Presentaciones Calidad ISSSTE`, `Actividades Clases Calidad ISSSTE`, `Tesis Calidad ISSSTE`, `Actividades Coordinación Calidad ISSSTE` y **`Herramientas Calidad ISSSTE`**. Las carpetas/archivos base existentes (`Formatos`, `Reglamento y Lineamientos`, accesos directos) no se movieron ni reubicaron.
-- **Permisos de `Herramientas`:** Titular/Adjuntos gestión completa (incluye carpetas, destacados, visibilidad `coordinacion` y difusión en Avisos); `R1`–`R3` pueden consultar, subir y editar/eliminar únicamente sus propios registros (`subido_por === id_usuario`); `rotante` solo consulta/comparte.
-- **Registros protegidos en `Calificaciones`:** `KROT-*` y `KACT-*`. **Temas CSS (`light`/`gray`/`dark`) y `sw.js` en `v29`.**
+- **Permisos de `Herramientas`:** Titular/Adjuntos gestión completa (incluye carpetas, colores/íconos, destacados, visibilidad `coordinacion` y difusión en Avisos); `R1`–`R3` pueden consultar, subir y editar/eliminar únicamente sus propios registros (`subido_por === id_usuario`); `rotante` solo consulta/comparte.
+- **Registros protegidos en `Calificaciones`:** `KROT-*` y `KACT-*`. **Temas CSS (`light`/`gray`/`dark`) y `sw.js` en `v30`.**
 
 ---
 

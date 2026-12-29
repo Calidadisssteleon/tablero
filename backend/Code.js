@@ -9729,15 +9729,22 @@ const COLUMNAS_RECURSOS_HERR = [
 const TIPOS_HERRAMIENTA = ['norma', 'formato', 'guía', 'reglamento', 'manual', 'infografía', 'enlace', 'libro', 'minuta', 'otro'];
 const VISIBILIDAD_HERRAMIENTA = ['todos', 'R1', 'R2', 'R3', 'rotante', 'coordinacion'];
 const ICONOS_HERRAMIENTA = ['building', 'grad', 'shield', 'book', 'doc', 'link', 'folder', 'star', 'chart', 'award', 'cal', 'list'];
+const COLORES_HERRAMIENTA = ['cl0', 'cl1', 'cl2', 'cl3', 'ok', 'bad'];
 
 const CARPETAS_HERRAMIENTAS_DEFAULT = [
-  { id: 'issste', nombre: 'Documentos ISSSTE', descripcion: 'Normativa institucional, lineamientos, reglamentos y oficios.', icono: 'building', orden: 1, drive_folder_id: '', drive_folder_url: '' },
-  { id: 'residencia', nombre: 'Documentos de la Residencia', descripcion: 'Programa operativo, temarios, guías, rúbricas y manuales.', icono: 'grad', orden: 2, drive_folder_id: '', drive_folder_url: '' },
-  { id: 'same', nombre: 'Documentos SAME', descripcion: 'Protocolos, bitácoras, roles y formatos de SAME y guardias.', icono: 'shield', orden: 3, drive_folder_id: '', drive_folder_url: '' },
-  { id: 'normas', nombre: 'Normas y Guías Clínicas (NOM / GPC)', descripcion: 'NOM-001, NOM-004, NOM-012, AESP y seguridad del paciente.', icono: 'book', orden: 4, drive_folder_id: '', drive_folder_url: '' },
-  { id: 'formatos', nombre: 'Formatos y Plantillas', descripcion: 'Formatos descargables, presentaciones y listas de cotejo.', icono: 'doc', orden: 5, drive_folder_id: '', drive_folder_url: '' },
-  { id: 'enlaces', nombre: 'Enlaces y Recursos Útiles', descripcion: 'Plataformas, portales institucionales, bibliografía y calculadoras.', icono: 'link', orden: 6, drive_folder_id: '', drive_folder_url: '' }
+  { id: 'issste', nombre: 'Documentos ISSSTE', descripcion: 'Normativa institucional, lineamientos, reglamentos y oficios.', icono: 'building', color: 'cl0', orden: 1, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'residencia', nombre: 'Documentos de la Residencia', descripcion: 'Programa operativo, temarios, guías, rúbricas y manuales.', icono: 'grad', color: 'cl1', orden: 2, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'same', nombre: 'Documentos SAME', descripcion: 'Protocolos, bitácoras, roles y formatos de SAME y guardias.', icono: 'shield', color: 'cl2', orden: 3, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'normas', nombre: 'Normas y Guías Clínicas (NOM / GPC)', descripcion: 'NOM-001, NOM-004, NOM-012, AESP y seguridad del paciente.', icono: 'book', color: 'ok', orden: 4, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'formatos', nombre: 'Formatos y Plantillas', descripcion: 'Formatos descargables, presentaciones y listas de cotejo.', icono: 'doc', color: 'cl3', orden: 5, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'enlaces', nombre: 'Enlaces y Recursos Útiles', descripcion: 'Plataformas, portales institucionales, bibliografía y calculadoras.', icono: 'link', color: 'bad', orden: 6, drive_folder_id: '', drive_folder_url: '' }
 ];
+
+function colorDefaultCarpetaHerr_(id, idx) {
+  const def = CARPETAS_HERRAMIENTAS_DEFAULT.find(c => c.id === String(id || '').trim());
+  if (def && def.color) return def.color;
+  return COLORES_HERRAMIENTA[(Number(idx) || 0) % COLORES_HERRAMIENTA.length];
+}
 
 function slugCarpetaHerramienta_(texto) {
   let s = String(texto || '').toLowerCase().trim();
@@ -9848,15 +9855,20 @@ function obtenerCarpetasHerramientas_() {
     if (!Array.isArray(parsed) || !parsed.length) return def();
     return parsed
       .filter(c => c && (c.id || c.nombre))
-      .map((c, idx) => ({
-        id: String(c.id || slugCarpetaHerramienta_(c.nombre)).trim(),
-        nombre: String(c.nombre || c.id || 'Carpeta').trim(),
-        descripcion: String(c.descripcion || '').trim(),
-        icono: ICONOS_HERRAMIENTA.includes(String(c.icono || '').trim()) ? String(c.icono).trim() : 'folder',
-        orden: Number(c.orden) || (idx + 1),
-        drive_folder_id: String(c.drive_folder_id || '').trim(),
-        drive_folder_url: String(c.drive_folder_url || '').trim()
-      }))
+      .map((c, idx) => {
+        const cid = String(c.id || slugCarpetaHerramienta_(c.nombre)).trim();
+        const colIn = String(c.color || '').trim();
+        return {
+          id: cid,
+          nombre: String(c.nombre || c.id || 'Carpeta').trim(),
+          descripcion: String(c.descripcion || '').trim(),
+          icono: ICONOS_HERRAMIENTA.includes(String(c.icono || '').trim()) ? String(c.icono).trim() : 'folder',
+          color: COLORES_HERRAMIENTA.includes(colIn) ? colIn : colorDefaultCarpetaHerr_(cid, idx),
+          orden: Number(c.orden) || (idx + 1),
+          drive_folder_id: String(c.drive_folder_id || '').trim(),
+          drive_folder_url: String(c.drive_folder_url || '').trim()
+        };
+      })
       .sort((a, b) => (a.orden - b.orden) || a.nombre.localeCompare(b.nombre, 'es'));
   } catch (_) {
     return def();
@@ -9867,15 +9879,20 @@ function guardarCarpetasHerramientas_(carpetas) {
   const ordenadas = (carpetas || [])
     .slice()
     .sort((a, b) => (Number(a.orden || 999) - Number(b.orden || 999)) || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
-    .map((c, idx) => ({
-      id: String(c.id || '').trim(),
-      nombre: String(c.nombre || '').trim(),
-      descripcion: String(c.descripcion || '').trim(),
-      icono: ICONOS_HERRAMIENTA.includes(String(c.icono || '').trim()) ? String(c.icono).trim() : 'folder',
-      orden: idx + 1,
-      drive_folder_id: String(c.drive_folder_id || '').trim(),
-      drive_folder_url: String(c.drive_folder_url || '').trim()
-    }));
+    .map((c, idx) => {
+      const cid = String(c.id || '').trim();
+      const colIn = String(c.color || '').trim();
+      return {
+        id: cid,
+        nombre: String(c.nombre || '').trim(),
+        descripcion: String(c.descripcion || '').trim(),
+        icono: ICONOS_HERRAMIENTA.includes(String(c.icono || '').trim()) ? String(c.icono).trim() : 'folder',
+        color: COLORES_HERRAMIENTA.includes(colIn) ? colIn : colorDefaultCarpetaHerr_(cid, idx),
+        orden: idx + 1,
+        drive_folder_id: String(c.drive_folder_id || '').trim(),
+        drive_folder_url: String(c.drive_folder_url || '').trim()
+      };
+    });
   guardarConfigParametro(
     'herramientas_carpetas_json',
     JSON.stringify(ordenadas),
@@ -9969,6 +9986,8 @@ function guardarCarpetaHerramienta(d) {
   const descripcion = String(d.descripcion || '').trim();
   const iconoIn = String(d.icono || 'folder').trim();
   const icono = ICONOS_HERRAMIENTA.includes(iconoIn) ? iconoIn : 'folder';
+  const colorIn = String(d.color || '').trim();
+  const colorValido = COLORES_HERRAMIENTA.includes(colorIn) ? colorIn : '';
 
   return conBloqueo(() => {
     const carpetas = obtenerCarpetasHerramientas_();
@@ -9981,6 +10000,7 @@ function guardarCarpetaHerramienta(d) {
       target.nombre = nombre;
       target.descripcion = descripcion;
       target.icono = icono;
+      if (colorValido) target.color = colorValido;
       if (d.orden !== undefined && d.orden !== '' && !isNaN(Number(d.orden))) {
         target.orden = Number(d.orden);
       }
@@ -10006,6 +10026,7 @@ function guardarCarpetaHerramienta(d) {
         nombre: nombre,
         descripcion: descripcion,
         icono: icono,
+        color: colorValido || colorDefaultCarpetaHerr_(nuevoId, carpetas.length),
         orden: ordenNuevo,
         drive_folder_id: '',
         drive_folder_url: ''

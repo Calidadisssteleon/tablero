@@ -1292,19 +1292,25 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 .herr-feat-title:hover{text-decoration:underline}
 .herr-feat-meta{font-size:11.5px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .herr-folders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:13px}
-.herr-folder{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s;position:relative;box-shadow:var(--sh)}
-.herr-folder:hover{transform:translateY(-2px);box-shadow:var(--sh2);border-color:var(--gold)}
+.herr-tone-cl0{--hf-bg:var(--cl0-bg);--hf-bd:var(--cl0-bd);--hf-bar:var(--cl0-bar);--hf-ico-bg:var(--cl0-dt);--hf-ico-fg:#fff}
+.herr-tone-cl1{--hf-bg:var(--cl1-bg);--hf-bd:var(--cl1-bd);--hf-bar:var(--cl1-bar);--hf-ico-bg:var(--cl1-dt);--hf-ico-fg:#fff}
+.herr-tone-cl2{--hf-bg:var(--cl2-bg);--hf-bd:var(--cl2-bd);--hf-bar:var(--cl2-bar);--hf-ico-bg:var(--cl2-dt);--hf-ico-fg:#fff}
+.herr-tone-cl3{--hf-bg:var(--cl3-bg);--hf-bd:var(--cl3-bd);--hf-bar:var(--cl3-bar);--hf-ico-bg:var(--cl3-dt);--hf-ico-fg:#fff}
+.herr-tone-ok{--hf-bg:color-mix(in srgb,var(--ok-bg) 42%,var(--card));--hf-bd:color-mix(in srgb,var(--ok) 45%,var(--line));--hf-bar:var(--ok);--hf-ico-bg:var(--ok-bg);--hf-ico-fg:var(--ok)}
+.herr-tone-bad{--hf-bg:color-mix(in srgb,var(--bad-bg) 38%,var(--card));--hf-bd:color-mix(in srgb,var(--bad) 45%,var(--line));--hf-bar:var(--bad);--hf-ico-bg:var(--bad-bg);--hf-ico-fg:var(--bad)}
+.herr-folder{background:var(--hf-bg,var(--card));border:1.5px solid var(--hf-bd,var(--line));border-left:5px solid var(--hf-bar,var(--navy));border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s;position:relative;box-shadow:var(--sh)}
+.herr-folder:hover{transform:translateY(-2px);box-shadow:var(--sh2);border-color:var(--hf-bar,var(--gold))}
 .herr-folder-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.herr-folder-ico{width:46px;height:46px;border-radius:13px;background:var(--pale);color:var(--title);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.herr-folder-ico{width:46px;height:46px;border-radius:13px;background:var(--hf-ico-bg,var(--pale));color:var(--hf-ico-fg,var(--title));border:1px solid var(--hf-bd,var(--line));display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.14)}
 .herr-folder-ico .ico{width:22px;height:22px}
 .herr-folder-tools{display:flex;gap:4px;align-items:center}
 .herr-folder-name{font-size:15.5px;font-weight:800;color:var(--title);line-height:1.25}
 .herr-folder-desc{font-size:12.5px;color:var(--mut);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
-.herr-folder-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);flex-wrap:wrap}
+.herr-folder-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:9px;border-top:1px solid var(--hf-bd,var(--line));font-size:12px;color:var(--mut);flex-wrap:wrap}
 .herr-crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;color:var(--mut)}
 .herr-crumb-btn{border:1px solid var(--line);background:var(--card);color:var(--title);border-radius:9px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
 .herr-crumb-btn:hover{border-color:var(--navy);background:var(--pale)}
-.herr-folder-hero{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:16px;padding:15px 17px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px;box-shadow:var(--sh)}
+.herr-folder-hero{background:var(--hf-bg,var(--card));border:1.5px solid var(--hf-bd,var(--line));border-left:5px solid var(--hf-bar,var(--gold));border-radius:16px;padding:15px 17px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px;box-shadow:var(--sh)}
 .herr-hero-left{display:flex;align-items:flex-start;gap:13px;min-width:220px;flex:1}
 .herr-hero-left h2{font-size:19px;font-weight:800;color:var(--title);line-height:1.2}
 .herr-hero-left p{font-size:13px;color:var(--mut);margin-top:4px;max-width:65ch}
@@ -1344,6 +1350,11 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
 .herr-ico-opt{border:1.5px solid var(--line);background:var(--card);color:var(--mut);border-radius:10px;padding:8px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .herr-ico-opt:hover{border-color:var(--navy);color:var(--title)}
 .herr-ico-opt.on{background:var(--pale);border-color:var(--gold);color:var(--title)}
+.herr-col-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px}
+.herr-col-opt{border:1.5px solid var(--hf-bd,var(--line));border-left:4px solid var(--hf-bar,var(--navy));background:var(--hf-bg,var(--card));color:var(--title);border-radius:10px;padding:7px 9px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;text-align:left;transition:transform .12s,box-shadow .12s}
+.herr-col-opt:hover{transform:translateY(-1px);box-shadow:var(--sh)}
+.herr-col-opt.on{box-shadow:0 0 0 2px var(--gold);border-color:var(--gold)}
+.herr-col-dot{width:12px;height:12px;border-radius:50%;background:var(--hf-bar,var(--navy));flex:none}
 .herr-prog{margin-top:10px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .herr-prog-track{height:8px;border-radius:999px;background:var(--card);border:1px solid var(--line);overflow:hidden;margin-top:6px}
 .herr-prog-fill{height:100%;width:0;background:var(--navy);border-radius:999px;transition:width .2s}
@@ -1357,6 +1368,7 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
   .herr-item{flex-direction:column}
   .herr-actions{justify-content:flex-start}
   .herr-ico-grid{grid-template-columns:repeat(4,1fr)}
+  .herr-col-grid{grid-template-columns:repeat(2,1fr)}
   .herr-filters select{flex:1;min-width:120px}
   .herr-preview-frame{height:54vh;min-height:320px}
 }
@@ -11930,14 +11942,31 @@ const HERR_VIS_OPTS=[
   ['coordinacion','Solo Coordinación']
 ];
 const HERR_ICON_LIST=['building','grad','shield','book','doc','link','folder','star','chart','award','cal','list'];
-const HERR_CARPETAS_DEFAULT=[
-  {id:'issste',nombre:'Documentos ISSSTE',descripcion:'Normativa institucional, lineamientos, reglamentos y oficios.',icono:'building',orden:1,drive_folder_id:'',drive_folder_url:''},
-  {id:'residencia',nombre:'Documentos de la Residencia',descripcion:'Programa operativo, temarios, guías, rúbricas y manuales.',icono:'grad',orden:2,drive_folder_id:'',drive_folder_url:''},
-  {id:'same',nombre:'Documentos SAME',descripcion:'Protocolos, bitácoras, roles y formatos de SAME y guardias.',icono:'shield',orden:3,drive_folder_id:'',drive_folder_url:''},
-  {id:'normas',nombre:'Normas y Guías Clínicas (NOM / GPC)',descripcion:'NOM-001, NOM-004, NOM-012, AESP y seguridad del paciente.',icono:'book',orden:4,drive_folder_id:'',drive_folder_url:''},
-  {id:'formatos',nombre:'Formatos y Plantillas',descripcion:'Formatos descargables, presentaciones y listas de cotejo.',icono:'doc',orden:5,drive_folder_id:'',drive_folder_url:''},
-  {id:'enlaces',nombre:'Enlaces y Recursos Útiles',descripcion:'Plataformas, portales institucionales, bibliografía y calculadoras.',icono:'link',orden:6,drive_folder_id:'',drive_folder_url:''}
+const HERR_COLOR_OPTS=[
+  ['cl0','Azul ISSSTE'],
+  ['cl1','Dorado'],
+  ['cl2','Azul acero'],
+  ['cl3','Grafito'],
+  ['ok','Verde clínico'],
+  ['bad','Guinda']
 ];
+const HERR_CARPETAS_DEFAULT=[
+  {id:'issste',nombre:'Documentos ISSSTE',descripcion:'Normativa institucional, lineamientos, reglamentos y oficios.',icono:'building',color:'cl0',orden:1,drive_folder_id:'',drive_folder_url:''},
+  {id:'residencia',nombre:'Documentos de la Residencia',descripcion:'Programa operativo, temarios, guías, rúbricas y manuales.',icono:'grad',color:'cl1',orden:2,drive_folder_id:'',drive_folder_url:''},
+  {id:'same',nombre:'Documentos SAME',descripcion:'Protocolos, bitácoras, roles y formatos de SAME y guardias.',icono:'shield',color:'cl2',orden:3,drive_folder_id:'',drive_folder_url:''},
+  {id:'normas',nombre:'Normas y Guías Clínicas (NOM / GPC)',descripcion:'NOM-001, NOM-004, NOM-012, AESP y seguridad del paciente.',icono:'book',color:'ok',orden:4,drive_folder_id:'',drive_folder_url:''},
+  {id:'formatos',nombre:'Formatos y Plantillas',descripcion:'Formatos descargables, presentaciones y listas de cotejo.',icono:'doc',color:'cl3',orden:5,drive_folder_id:'',drive_folder_url:''},
+  {id:'enlaces',nombre:'Enlaces y Recursos Útiles',descripcion:'Plataformas, portales institucionales, bibliografía y calculadoras.',icono:'link',color:'bad',orden:6,drive_folder_id:'',drive_folder_url:''}
+];
+
+function getHerrColorKey(carp,idx=0){
+  const valid=HERR_COLOR_OPTS.map(x=>x[0]);
+  const raw=String((carp&&carp.color)||'').trim();
+  if(valid.includes(raw)) return raw;
+  const def=HERR_CARPETAS_DEFAULT.find(x=>x.id===String((carp&&carp.id)||''));
+  if(def&&def.color) return def.color;
+  return valid[(Number(idx)||0)%valid.length];
+}
 
 function getHerrIcon(name){
   const mp={
@@ -12159,7 +12188,7 @@ function renderHerrBodyHtml(){
         <span class="pill b">${totalEnCarp}</span>
       </div>
 
-      <div class="herr-folder-hero">
+      <div class="herr-folder-hero herr-tone-${esc(getHerrColorKey(carpActiva))}">
         <div class="herr-hero-left">
           <div class="herr-folder-ico" style="width:52px;height:52px">${getHerrIcon(carpActiva.icono)}</div>
           <div>
@@ -12252,9 +12281,10 @@ function renderHerrBodyHtml(){
     <span class="herr-sec-sub">${recursos.length} recurso(s) visibles</span>
   </div>
   <div class="herr-folders-grid">
-    ${carpetas.map(c=>{
+    ${carpetas.map((c,idx)=>{
       const n=counts[c.id]||0;
-      return`<div class="herr-folder" data-herr-open-carp="${esc(c.id)}" role="button" tabindex="0">
+      const tone=getHerrColorKey(c,idx);
+      return`<div class="herr-folder herr-tone-${esc(tone)}" data-herr-open-carp="${esc(c.id)}" role="button" tabindex="0">
         <div class="herr-folder-top">
           <div class="herr-folder-ico">${getHerrIcon(c.icono)}</div>
           <div class="herr-folder-tools">
@@ -12631,13 +12661,20 @@ function openHerrRecursoMd(rec=null,defaultCarpId='',mdOpts={}){
 function openHerrCarpetaMd(carp=null,mdOpts={}){
   if(!isAdmin()) return;
   const isEdit=Boolean(carp);
+  const allCarps=getHerrCarpetasFront();
   let icoSel=isEdit?(carp.icono||'folder'):'folder';
+  let colSel=isEdit?getHerrColorKey(carp):getHerrColorKey(null,allCarps.length);
   openMd(`<h3>${isEdit?'Editar carpeta':'Nueva carpeta'}</h3>
     <p class="md-sub">Organiza las categorías del catálogo de Herramientas. La subcarpeta en Google Drive se crea automáticamente al subir archivos o habilitarla.</p>
     <form id="formHerrCarp">
       <div class="fld"><label>Nombre *</label><input type="text" id="hcNombre" required value="${esc(isEdit?carp.nombre:'')}" placeholder="Ej. Auditorías y Acreditación"></div>
       <div class="fld"><label>Descripción corta</label><textarea id="hcDesc" rows="2" placeholder="Describe qué documentos contiene esta carpeta.">${esc(isEdit?carp.descripcion:'')}</textarea></div>
-      <div class="fld"><label>Orden</label><input type="number" id="hcOrden" min="1" value="${esc(isEdit?carp.orden:(getHerrCarpetasFront().length+1))}"></div>
+      <div class="fld"><label>Orden</label><input type="number" id="hcOrden" min="1" value="${esc(isEdit?carp.orden:(allCarps.length+1))}"></div>
+      <div class="fld"><label>Color del apartado</label>
+        <div class="herr-col-grid" id="hcColGrid">
+          ${HERR_COLOR_OPTS.map(([k,lbl])=>`<button type="button" class="herr-col-opt herr-tone-${k} ${colSel===k?'on':''}" data-hc-col="${k}"><span class="herr-col-dot"></span><span>${esc(lbl)}</span></button>`).join('')}
+        </div>
+      </div>
       <div class="fld"><label>Ícono</label>
         <div class="herr-ico-grid" id="hcIcoGrid">
           ${HERR_ICON_LIST.map(k=>`<button type="button" class="herr-ico-opt ${icoSel===k?'on':''}" data-hc-ico="${k}" title="${k}">${getHerrIcon(k)}</button>`).join('')}
@@ -12648,6 +12685,12 @@ function openHerrCarpetaMd(carp=null,mdOpts={}){
         <button type="submit" class="btn btn-nv" id="btnHcSave">${isEdit?'Guardar cambios':'Crear carpeta'}</button>
       </div>
     </form>`,'',{mdState:{type:'herrCarpeta',id:isEdit?carp.id:''},replace:Boolean(mdOpts.replace),_fromPopstate:Boolean(mdOpts._fromPopstate)});
+  $('hcColGrid').querySelectorAll('[data-hc-col]').forEach(btn=>{
+    btn.onclick=()=>{
+      colSel=btn.dataset.hcCol;
+      $('hcColGrid').querySelectorAll('[data-hc-col]').forEach(b=>b.classList.toggle('on',b===btn));
+    };
+  });
   $('hcIcoGrid').querySelectorAll('[data-hc-ico]').forEach(btn=>{
     btn.onclick=()=>{
       icoSel=btn.dataset.hcIco;
@@ -12662,7 +12705,8 @@ function openHerrCarpetaMd(carp=null,mdOpts={}){
       nombre:$('hcNombre').value.trim(),
       descripcion:$('hcDesc').value.trim(),
       orden:Number($('hcOrden').value)||undefined,
-      icono:icoSel
+      icono:icoSel,
+      color:colSel
     };
     const btn=$('btnHcSave');btn.disabled=true;
     try{

@@ -3088,10 +3088,11 @@ const resNewCarp = dispatch('guardarCarpetaHerramienta', {
   token: adminToken,
   nombre: 'Auditorías Especiales',
   descripcion: 'Listas de cotejo y reportes',
-  icono: 'chart'
+  icono: 'chart',
+  color: 'ok'
 });
-if (!resNewCarp.ok || !resNewCarp.data.carpeta || resNewCarp.data.herramientas_carpetas.length !== 7) {
-  throw new Error('Falló crear carpeta dinámica: ' + JSON.stringify(resNewCarp));
+if (!resNewCarp.ok || !resNewCarp.data.carpeta || resNewCarp.data.carpeta.color !== 'ok' || resNewCarp.data.herramientas_carpetas.length !== 7) {
+  throw new Error('Falló crear carpeta dinámica con color: ' + JSON.stringify(resNewCarp));
 }
 const carpAudId = resNewCarp.data.carpeta.id;
 const resEditCarp = dispatch('guardarCarpetaHerramienta', {
@@ -3099,10 +3100,11 @@ const resEditCarp = dispatch('guardarCarpetaHerramienta', {
   id: carpAudId,
   nombre: 'Auditorías y Acreditación',
   descripcion: 'Reportes, cédulas y acreditación',
-  icono: 'award'
+  icono: 'award',
+  color: 'cl1'
 });
-if (!resEditCarp.ok || resEditCarp.data.carpeta.nombre !== 'Auditorías y Acreditación' || resEditCarp.data.carpeta.icono !== 'award') {
-  throw new Error('Falló editar carpeta dinámica: ' + JSON.stringify(resEditCarp));
+if (!resEditCarp.ok || resEditCarp.data.carpeta.nombre !== 'Auditorías y Acreditación' || resEditCarp.data.carpeta.icono !== 'award' || resEditCarp.data.carpeta.color !== 'cl1') {
+  throw new Error('Falló editar carpeta dinámica con color: ' + JSON.stringify(resEditCarp));
 }
 if (dispatch('habilitarCarpetaDriveHerramienta', { token: anaToken, id: carpAudId }).ok) {
   throw new Error('Residente no debe poder habilitar carpeta Drive');
