@@ -2036,7 +2036,7 @@ let _tourActive=null; // { mode:'general'|'view', steps:[], idx:0, prevCollapsed
 function markTutorialSeen(){
   const uid=D&&D.usuario&&D.usuario.id;
   if(!uid) return;
-  try{localStorage.setItem('t_tour_v1_'+uid,'1')}catch(_){}
+  try{localStorage.setItem('t_tour_v2_'+uid,'1')}catch(_){}
 }
 function isVisibleEl(el){
   if(!el) return false;
@@ -2368,7 +2368,7 @@ function maybeLaunchFirstTimeTutorial(){
   const uid=D&&D.usuario&&D.usuario.id;
   if(!uid||_tourCheckedUid===uid) return;
   _tourCheckedUid=uid;
-  try{if(localStorage.getItem('t_tour_v1_'+uid)==='1') return}catch(_){return}
+  try{if(localStorage.getItem('t_tour_v2_'+uid)==='1') return}catch(_){return}
   setTimeout(()=>{
     if(!D||!D.usuario||D.usuario.id!==uid) return;
     if($('md')&&$('md').classList.contains('on')) return;
