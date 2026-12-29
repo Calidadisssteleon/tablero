@@ -1,44 +1,40 @@
 # CONTEXTO.md — Tablero de Control de Residencia (Calidad de la Atención Clínica · ISSSTE León)
 
-> Documento de traspaso vigente al **28 de diciembre de 2026** (**requiere ejecutar `desplegar-backend.bat` en PC con `clasp` para publicar el módulo de Actividades de la Coordinación, Tesis, Calificaciones y Actividad de la clase en `backend/Code.js`, y configurar `FCM_SERVICE_ACCOUNT`**).
+> Documento de traspaso vigente al **29 de diciembre de 2026** (**requiere ejecutar `desplegar-backend.bat` en PC con `clasp` para publicar `backend/Code.js` y `backend/appsscript.json` con Drive API v3 habilitada, y configurar `FCM_SERVICE_ACCOUNT`**).
 > **Preferencia de flujo:** usar `[skip netlify]` en commits intermedios; desplegar en Netlify solo cuando el usuario lo indique. Vista previa local en PC con `probar-local.bat`.
 
 ---
 
 ## 1. Estado actual y archivos clave
-- **Arquitectura:** PWA estática Vanilla HTML5/CSS3/JS (`frontend/`, sin build step) conectada por `POST` (`text/plain;charset=utf-8`, `redirect: 'follow'`) a Google Apps Script V8 (`backend/`) sobre Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`), Directorio Hospitalario externo (`10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc`), Google Drive y Firebase Cloud Messaging HTTP v1 (`tablero-calidad-issste`).
-- **`backend/Code.js`**: API unificada mapeada por encabezado con caché por petición, rotaciones, Calificaciones, Actividad de la clase, Tesis de Titulación y **Actividades de la Coordinación** (`guardarActividadCoordinacion`, `eliminarActividadCoordinacion`, `subirEvidenciaActividadCoord`, `eliminarEvidenciaActividadCoord`, `calificarParticipanteActividadCoord`, `guardarAccionActividadCoord`; carpeta Drive `Actividades Coordinación Calidad ISSSTE`).
-- **`frontend/index.html`**: Todos los módulos activos (`Inicio`, `Avisos`, `Clases`, `Guardias`, `Rotaciones`, `Calificaciones`, `Tesis` / `Mi Tesis`, **`Actividades` / `Mis Actividades`**, `Solicitudes`, `Expedientes`), UI optimista (`optimisticSync` + `#syncPill`), caché SWR (`t_dash_cache_v1`), temas `light`/`gray`/`dark` y navegación paso a paso (`History API`).
-- **`frontend/sw.js` (`v26`)**, **`probar-local.bat`**, **`desplegar-backend.bat`**: PWA offline/cache `tablero-calidad-v26`, servidor local `localhost:8080`, y despliegue `clasp`.
-- **`test/mock_backend.test.js`**: Suite local de **71 pruebas unitarias**.
+- **Arquitectura:** PWA estática Vanilla HTML5/CSS3/JS (`frontend/`, sin build step) conectada por `POST` (`text/plain;charset=utf-8`, `redirect: 'follow'`) a Google Apps Script V8 (`backend/`) sobre Google Sheets (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`), Directorio Hospitalario externo (`10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc`), Google Drive (con **Drive API v3** habilitada en `backend/appsscript.json`) y Firebase Cloud Messaging HTTP v1 (`tablero-calidad-issste`).
+- **`backend/appsscript.json`**: Manifiesto V8 con servicio avanzado `Drive` `v3` (`enabledAdvancedServices`) necesario para subidas resumibles.
+- **`backend/Code.js`**: API unificada mapeada por encabezado con caché por petición, rotaciones, Calificaciones, Actividad de la clase, Tesis de Titulación, Actividades de la Coordinación y **subida resumible por bloques a Google Drive** para presentaciones pesadas (`obtenerCarpetaPresentacionDrive`, `inferirMimePresentacion`, `obtenerHeaderCI`, `iniciarSubidaPresentacionDrive`, `subirBloqueDrive`, `finalizarSubidaDriveResumible_`).
+- **`frontend/index.html`**: Todos los módulos activos (`Inicio`, `Avisos`, `Clases` con **subida automática por bloques de 4 MB** cuando el archivo supera 8 MB, barra de progreso `#presUploadProg`, reintentos con consulta de estado y manejo explícito de errores HTTP 413 / no JSON en `api()`, `Guardias`, `Rotaciones`, `Calificaciones`, `Tesis`, `Actividades`, `Solicitudes`, `Expedientes`), UI optimista (`optimisticSync`), caché SWR (`t_dash_cache_v1`), temas `light`/`gray`/`dark` y navegación paso a paso.
+- **`frontend/sw.js` (`v27`)**, **`probar-local.bat`**, **`desplegar-backend.bat`**: PWA offline/cache `tablero-calidad-v27`, servidor local `localhost:8080`, y despliegue `clasp`.
+- **`test/mock_backend.test.js`**: Suite local de **72 pruebas unitarias**.
 
 ---
 
 ## 2. Cambios completados y probados en esta sesión
-- **Google Sheets en vivo (`1w-Hb1Qfqntd9Tgu5xsEgFXg3rG9RzVP_FQQSXyId8mA`):**
-  - `Eventos_coordinacion!G1:O1` ampliada por encabezado: `categoria`, `fecha_limite`, `ciclo`, `trimestre`, `es_calificable`, `usa_drive`, `carpeta_drive_id`, `carpeta_drive_url`, `detalle_json` (conservando `A1:F1`, `EJ-E1` y validación estricta `estatus`).
-  - `Permisos_rol!D14:G14` (`Eventos y recursos`) actualizado a `ve` para `R3`, `R2`, `R1` y `rotante` (`VCEA` en `titular`/`adjunto`).
-  - `Avisos!B2:B1000` (`tipo`): validación actualizada a `general`, `por usuario`, `manual`, `respuesta`, `sistema` (corrigiendo rechazo al confirmar enterado o guardar avisos del sistema con escritura en bloque) y regularización de filas 28–31.
-- **Módulo Actividades de la Coordinación + Avisos (`backend/Code.js`, `frontend/index.html`, `frontend/sw.js` `v26`):**
-  - Participación de todos los usuarios vigentes (`estado === 'activo'`: titular, adjunto, R1–R3, rotante; exclusión automática de bajas/rechazados/pendientes) con selección por grupos y/o personas específicas.
-  - **Desglose de acciones / Checklist (`guardarAccionActividadCoord`):** tarjetas clicables para abrir el detalle completo; acciones con responsable asignado (auto-incluido en `involucrados`) y estatus tipo checklist (`solicitada` / `en curso` / `cumplida`) editable por coordinación y por el responsable, con barra de avance y alta/edición inline.
-  - Carpeta Drive opcional por actividad (`No`/`Sí`) bajo `obtenerCarpetaRaizTablero()` → `Actividades Coordinación Calidad ISSSTE / Ciclo <ciclo> / <Título (ID)>`; evidencia única por participante (bloquea reemplazo hasta eliminar y enviar a papelera), `Abrir ↗` y `📁 Carpeta Drive ↗`.
-  - Evaluación individual y en lote escala `1`–`10` (sin `10` automático); sincronización automática `KACT-<id_evento>-<id_usuario>` (`actividad: 'tarea'`) en `Calificaciones` para `R1`–`R3` y `rotante` cuando `es_calificable === 'sí'`, protegida en `Registros adicionales` y limpiada automáticamente al borrar nota, desactivar calificable, quitar participante o eliminar actividad.
-  - Integración completa con **Calificaciones (Rubro 3)** (`Activ. coord. (N)` y `↗ Actividades`), **Inicio ("Por hacer")** y **Avisos** (`modulo: 'actividades'`, escritura atómica en bloque con `agregarFilaPorEncabezado` y `enteradoAviso` con `optimisticSync`).
-- **Verificación:** 72/72 acciones frontend→backend validadas; `node --check` OK en `backend/Code.js`, `frontend/sw.js`, `test/mock_backend.test.js` y `<script #4>` de `frontend/index.html`; `node test/mock_backend.test.js` → **71/71** pruebas aprobadas.
+- **Subida resumible por bloques para presentaciones pesadas (`80 MB+`) en `Clases` (`backend/appsscript.json`, `backend/Code.js`, `frontend/index.html`, `frontend/sw.js` `v27`):**
+  - Diagnóstico: enviar un `.pptx` de `79.83 MB` codificado en Base64 dentro de un único JSON (`~106 MB`) supera el límite de `50 MB` de Google Apps Script (`doPost` / `DriveApp.createFile`) y satura memoria en móvil; además `api()` asumía siempre JSON válido.
+  - Declarado servicio avanzado `Drive` `v3` en `backend/appsscript.json` y agregados `iniciarSubidaPresentacionDrive` (crea sesión `uploadType=resumable` en `CARPETA_DRIVE_CLASES_PRES / Ciclo / Grado` y guarda en `CacheService`, límite 500 MB) y `subirBloqueDrive` (sin `conBloqueo`, bloques de 4 MB múltiplos de 256 KB, `consultar_estado` para reanudar, validación de usuario y `setSharing` al completar).
+  - En `frontend/index.html`: endurecido `api()` para capturar HTTP 413/respuestas HTML no JSON; añadidos `CHUNK_UPLOAD_THRESHOLD` (`8 MB`), `leerBlobBase64` (`File.slice`), `subirPresentacionPorBloques` (con hasta 3 reintentos + reanudación), aviso de archivo pesado y barra de progreso `#presUploadProg` adaptada a los 3 temas; `frontend/sw.js` subido a `tablero-calidad-v27`.
+- **Verificación:** `node --check` OK en `backend/Code.js`, `frontend/sw.js` y `test/mock_backend.test.js`; `FRONTEND_INLINE_SCRIPTS_OK: 1`; `node test/mock_backend.test.js` → **72/72** pruebas aprobadas (incluyendo nueva prueba **72** de subida resumible, permisos, consulta de estado y bloqueo cruzado).
 
 ---
 
 ## 3. Decisiones técnicas, configuraciones o dependencias críticas que no se deben romper
 - **Endpoint activo Apps Script:** `https://script.google.com/macros/s/AKfycbxHvJKncpebDy11GKha5Bzn_Go3_4PnCm9LFq-YNzFzwwlbF0mPIiJe_6k86oDvK7Ke/exec`.
+- **Subida resumible Drive v3:** `chunk_size = 4194304` (4 MB, múltiplo exacto de 256 KB); `subirBloqueDrive` **no** debe usar `conBloqueo` para no bloquear peticiones paralelas durante la transferencia. Mantener `Drive` `v3` en `backend/appsscript.json`.
 - **Carpeta raíz de Google Drive:** `CARPETA_DRIVE_RAIZ_ID = '1hWUlnyxB7MHgp_tjJq08pJBJtzJovfMK'` (`Tablero de Control Residencia`). Subcarpetas activas: `Expedientes Residencia Calidad ISSSTE`, `Rotaciones y Proyectos Calidad ISSSTE`, `Clases y Presentaciones Calidad ISSSTE`, `Actividades Clases Calidad ISSSTE`, `Tesis Calidad ISSSTE` y `Actividades Coordinación Calidad ISSSTE`.
-- **Registros protegidos en `Calificaciones`:** `KROT-*` (Rotaciones) y `KACT-*` (Actividades de la Coordinación, `actividad: 'tarea'` respetando validación estricta `D2:D`); nunca permitir borrado/edición manual desde `Registros adicionales`.
+- **Registros protegidos en `Calificaciones`:** `KROT-*` (Rotaciones) y `KACT-*` (Actividades de la Coordinación, `actividad: 'tarea'`).
 - **Hoja membretada dinámica:** `Config` (`membrete_oficio_drive_id`, `membrete_oficio_url`, `membrete_oficio_anio`) con respaldo a `frontend/assets/hoja-membretada-issste-2026.png`.
-- **No desplegar en Netlify hasta aviso del usuario:** usar `[skip netlify]` en commits intermedios. Temas CSS (`light`/`gray`/`dark`) y `sw.js` en `v26`.
+- **Temas CSS (`light`/`gray`/`dark`) y `sw.js` en `v27`.**
 
 ---
 
 ## 4. Siguientes pasos pendientes
-- **Ejecutar `desplegar-backend.bat` en PC (`clasp`)** si aún no se ha publicado la versión actual de `backend/Code.js` (Actividades + checklist + Avisos atómicos + Tesis + Calificaciones) en Apps Script.
-- **Despliegue en Netlify:** disparado el 28 de diciembre de 2026 (`sw.js` `v26`); verificar actualización en producción.
+- **Ejecutar `desplegar-backend.bat` en PC (`clasp`)** para publicar `backend/Code.js` y `backend/appsscript.json` (Drive API v3 + subida resumible por bloques) en Apps Script.
+- **Probar la subida del archivo `.pptx` de 79.83 MB** tras ejecutar `desplegar-backend.bat` (mientras tanto, se puede subir directo a Google Drive y pegar el enlace en *"O pega enlace de Google Drive / Slides / Canva…"*).
 - **Configurar `FCM_SERVICE_ACCOUNT` y vaciar `CORREO_PRUEBAS` (`''`)** al pasar a producción definitiva.

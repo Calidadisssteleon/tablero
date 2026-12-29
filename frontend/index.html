@@ -1698,7 +1698,23 @@ function estadoGuardia(g){
 async function api(act,pl={}){
   const b=Object.assign({accion:act,token},pl);
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow',body:JSON.stringify(b)});
-  const d=await r.json();
+  const txt=await r.text();
+  let d=null;
+  try{
+    d=txt?JSON.parse(txt):null;
+  }catch(_){
+    const low=String(txt||'').toLowerCase();
+    if(r.status===413||low.includes('too large')||low.includes('request entity too large')||low.includes('payload too large')){
+      throw new Error('El archivo excede el límite por petición del servidor. Intenta nuevamente o pega el enlace de Google Drive.');
+    }
+    throw new Error('El servidor respondió con un error inesperado (HTTP '+r.status+'). Intenta de nuevo en unos segundos.');
+  }
+  if(!r.ok||!d){
+    if(r.status===413){
+      throw new Error('El archivo excede el límite por petición del servidor. Intenta nuevamente o pega el enlace de Google Drive.');
+    }
+    throw new Error((d&&d.error)||('Error del servidor (HTTP '+r.status+').'));
+  }
   if(!d.ok) throw new Error(d.error||'Error en el servidor');
   return d.data;
 }
@@ -3699,8 +3715,11 @@ function vClaseDetail(){
 
   let uploadSec='';
   if(showUploader){
+    const fileSizeMB=viewState.presFile?(viewState.presFile.size/(1024*1024)):0;
+    const isBigFile=Boolean(viewState.presFile&&viewState.presFile.size>CHUNK_UPLOAD_THRESHOLD);
     const selFileInfo=viewState.presFile
-      ?`<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--ok)">✓ Archivo listo: ${esc(viewState.presFile.name)} (${(viewState.presFile.size/(1024*1024)).toFixed(2)} MB)</div>`
+      ?`<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--ok)">✓ Archivo listo: ${esc(viewState.presFile.name)} (${fileSizeMB.toFixed(2)} MB)</div>`
+        +(isBigFile?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12px;line-height:1.4;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)">Archivo pesado (${fileSizeMB.toFixed(1)} MB): se subirá automáticamente por bloques con barra de progreso. Si prefieres, también puedes subirlo a Google Drive y pegar el enlace abajo.</div>`:'')
       :'';
     uploadSec=`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
       <div class="ct" style="margin-bottom:10px">
@@ -3716,6 +3735,16 @@ function vClaseDetail(){
       <div class="url-row" style="margin-top:10px">
         <input id="presUrl" type="url" value="${esc(viewState.presUrl||c.url_presentacion||'')}" placeholder="O pega enlace de Google Drive / Slides / Canva…" autocomplete="url">
         <button class="btn btn-gh" type="button" id="btnLoadUrl">Previsualizar</button>
+      </div>
+      <div id="presUploadProg" style="display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--chip);border:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin-bottom:6px">
+          <b id="presUploadProgLbl" style="color:var(--title)">Preparando subida…</b>
+          <span id="presUploadProgPct" style="color:var(--mut);font-weight:700">0%</span>
+        </div>
+        <div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden">
+          <div id="presUploadProgBar" style="height:100%;width:0%;background:var(--gold);transition:width .2s ease"></div>
+        </div>
+        <small id="presUploadProgSub" style="display:block;margin-top:5px;color:var(--mut);font-size:11.5px">Mantén esta pantalla abierta hasta completar la carga.</small>
       </div>
       <button type="button" class="btn btn-gd" id="btnSendPres" data-id="${esc(c.id)}" style="margin-top:12px;width:100%">${IC.send} ${(expEsDocente||esMatutina)?'Guardar presentación en la clase':'Subir y enviar a revisión'}</button>
     </div>`;
@@ -7645,6 +7674,101 @@ function leerArchivoBase64(file){
     r.onerror=()=>reject(new Error('No se pudo leer el archivo seleccionado'));
     r.readAsDataURL(file);
   });
+}
+const CHUNK_UPLOAD_THRESHOLD=8*1024*1024;
+function leerBlobBase64(blob){
+  return new Promise((resolve,reject)=>{
+    const r=new FileReader();
+    r.onload=()=>{
+      const res=String(r.result||'');
+      const idx=res.indexOf(',');
+      resolve(idx>-1?res.slice(idx+1):res);
+    };
+    r.onerror=()=>reject(new Error('No se pudo leer un bloque del archivo'));
+    r.readAsDataURL(blob);
+  });
+}
+async function subirPresentacionPorBloques(file,idClase,onProgress){
+  let init;
+  try{
+    init=await api('iniciarSubidaPresentacionDrive',{
+      id_clase:idClase,
+      nombre_archivo:file.name,
+      archivo_mime:file.type||'',
+      archivo_tamano:file.size
+    });
+  }catch(err){
+    const msg=String(err&&err.message||'');
+    if(/acci[oó]n no reconocida/i.test(msg)){
+      throw new Error('Tu servidor de Apps Script aún no tiene activada la subida por bloques. Ejecuta desplegar-backend.bat en tu PC, o sube el archivo a Google Drive y pega el enlace abajo.');
+    }
+    throw err;
+  }
+  const uploadId=init.upload_id;
+  const chunkSize=init.chunk_size||4194304;
+  const total=file.size;
+  const totalBloques=Math.max(1,Math.ceil(total/chunkSize));
+  let offset=0;
+  let lastResult=null;
+
+  while(offset<total){
+    const fin=Math.min(total,offset+chunkSize)-1;
+    const bloque=Math.floor(offset/chunkSize)+1;
+    if(onProgress){
+      onProgress({
+        pct:Math.round((offset/total)*100),
+        enviados:offset,
+        total,
+        bloque,
+        totalBloques
+      });
+    }
+    const slice=file.slice(offset,fin+1);
+    const chunkBase64=await leerBlobBase64(slice);
+    let intento=0;
+    let resp=null;
+    while(intento<3){
+      try{
+        resp=await api('subirBloqueDrive',{
+          upload_id:uploadId,
+          inicio:offset,
+          fin,
+          total,
+          chunk_base64:chunkBase64
+        });
+        break;
+      }catch(errBlk){
+        intento++;
+        if(intento>=3) throw errBlk;
+        try{
+          const st=await api('subirBloqueDrive',{upload_id:uploadId,consultar_estado:true});
+          if(st&&st.completado){resp=st;break}
+          if(st&&typeof st.siguiente_byte==='number'&&st.siguiente_byte>offset){
+            resp=st;
+            break;
+          }
+        }catch(_){}
+        await new Promise(r=>setTimeout(r,1200*intento));
+      }
+    }
+    if(resp&&resp.completado){
+      lastResult=resp;
+      offset=total;
+      break;
+    }
+    if(resp&&typeof resp.siguiente_byte==='number'&&resp.siguiente_byte>offset){
+      offset=resp.siguiente_byte;
+    } else {
+      offset=fin+1;
+    }
+  }
+  if(onProgress){
+    onProgress({pct:100,enviados:total,total,bloque:totalBloques,totalBloques});
+  }
+  if(!lastResult||!lastResult.url){
+    throw new Error('No se confirmó la finalización del archivo en Google Drive.');
+  }
+  return lastResult;
 }
 function procesarFotoPerfil(file){
   return new Promise((resolve,reject)=>{
@@ -11834,19 +11958,41 @@ function attachEv(){
   if(btnSendPres) btnSendPres.onclick=async()=>{
     btnSendPres.disabled=true;
     const origTxt=btnSendPres.innerHTML;
-    btnSendPres.textContent='Subiendo presentación…';
+    const progWrap=$('presUploadProg');
+    const progLbl=$('presUploadProgLbl');
+    const progPct=$('presUploadProgPct');
+    const progBar=$('presUploadProgBar');
+    const progSub=$('presUploadProgSub');
+    btnSendPres.textContent='Preparando subida…';
     try{
       const payload={
         id_clase:btnSendPres.dataset.id,
         nombre_archivo:viewState.presFileName||''
       };
-      if(viewState.presFile){
+      if(viewState.presFile&&viewState.presFile.size>CHUNK_UPLOAD_THRESHOLD){
+        if(progWrap) progWrap.style.display='block';
+        const up=await subirPresentacionPorBloques(viewState.presFile,btnSendPres.dataset.id,p=>{
+          const envMB=(p.enviados/(1024*1024)).toFixed(1);
+          const totMB=(p.total/(1024*1024)).toFixed(1);
+          if(progLbl) progLbl.textContent=`Subiendo bloque ${p.bloque} de ${p.totalBloques}…`;
+          if(progPct) progPct.textContent=`${p.pct}%`;
+          if(progBar) progBar.style.width=`${p.pct}%`;
+          if(progSub) progSub.textContent=`${envMB} / ${totMB} MB transferidos · Mantén esta pantalla abierta.`;
+          btnSendPres.textContent=`Subiendo ${p.pct}% (${envMB} / ${totMB} MB)…`;
+        });
+        if(progLbl) progLbl.textContent='Registrando presentación en la clase…';
+        btnSendPres.textContent='Guardando en la clase…';
+        payload.url_presentacion=up.url;
+        payload.nombre_archivo=up.nombre||viewState.presFile.name;
+      } else if(viewState.presFile){
+        btnSendPres.textContent='Subiendo presentación…';
         const info=await leerArchivoBase64(viewState.presFile);
         payload.archivo_base64=info.base64;
         payload.archivo_nombre=info.nombre;
         payload.archivo_mime=info.mime;
         payload.nombre_archivo=info.nombre;
       } else {
+        btnSendPres.textContent='Guardando enlace…';
         const rawUrl=($('presUrl')?$('presUrl').value.trim():'')||(viewState.presUrl&&!viewState.presUrl.startsWith('blob:')?viewState.presUrl:'');
         if(!rawUrl) throw new Error('Selecciona un archivo (.pptx / .pdf) o pega un enlace válido.');
         payload.url_presentacion=rawUrl;
@@ -11858,7 +12004,11 @@ function attachEv(){
       viewState.showPresUploader=false;
       toast((r&&r.mensaje)||r||'Presentación subida con éxito.',true);
       await loadDash(true);
-    }catch(err){toast(err.message,false)}
+    }catch(err){
+      if(progLbl) progLbl.textContent='Subida interrumpida';
+      if(progSub) progSub.textContent=err.message||'Error al subir.';
+      toast(err.message,false);
+    }
     finally{btnSendPres.disabled=false;btnSendPres.innerHTML=origTxt}
   };
   const btnLoadUrl=$('btnLoadUrl');

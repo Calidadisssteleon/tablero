@@ -341,15 +341,20 @@ const mockPropertiesService = {
 };
 
 const fcmRequests = [];
+const mockScriptApp = {
+  getOAuthToken() { return 'MOCK_OAUTH_DRIVE_TOKEN'; }
+};
+const resumableUploads = {};
 const mockUrlFetchApp = {
   fetch(url, opts) {
-    if (String(url).includes('oauth2.googleapis.com/token')) {
+    const u = String(url);
+    if (u.includes('oauth2.googleapis.com/token')) {
       return {
         getResponseCode() { return 200; },
         getContentText() { return JSON.stringify({ access_token: 'MOCK_OAUTH_TOKEN_FCM' }); }
       };
     }
-    if (String(url).includes('fcm.googleapis.com/v1/projects/')) {
+    if (u.includes('fcm.googleapis.com/v1/projects/')) {
       const body = JSON.parse(opts.payload || '{}');
       fcmRequests.push({ url, auth: opts.headers && opts.headers.Authorization, body });
       if (body.message && body.message.token === 'TOKEN_EXPIRADO_UNREGISTERED_123456') {
@@ -363,7 +368,71 @@ const mockUrlFetchApp = {
         getContentText() { return JSON.stringify({ name: 'projects/tablero-calidad-issste/messages/mock-1' }); }
       };
     }
-    return { getResponseCode() { return 404; }, getContentText() { return ''; } };
+    if (u.includes('www.googleapis.com/upload/drive/v3/files?uploadType=resumable')) {
+      const method = String((opts && opts.method) || 'get').toLowerCase();
+      if (method === 'post') {
+        const meta = JSON.parse((opts && opts.payload) || '{}');
+        const loc = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=MOCK_UP_1';
+        resumableUploads[loc] = {
+          name: meta.name || 'archivo',
+          mimeType: meta.mimeType || 'application/octet-stream',
+          receivedEnd: -1,
+          total: Number((opts && opts.headers && opts.headers['X-Upload-Content-Length']) || 0)
+        };
+        return {
+          getResponseCode() { return 200; },
+          getHeaders() { return { Location: loc }; },
+          getContentText() { return ''; }
+        };
+      }
+      if (method === 'put' && resumableUploads[u]) {
+        const st = resumableUploads[u];
+        const cr = String((opts && opts.headers && opts.headers['Content-Range']) || '');
+        if (/^bytes\s+\*\//i.test(cr)) {
+          return {
+            getResponseCode() { return 308; },
+            getHeaders() { return st.receivedEnd >= 0 ? { Range: 'bytes=0-' + st.receivedEnd } : {}; },
+            getContentText() { return ''; }
+          };
+        }
+        const m = cr.match(/^bytes\s+(\d+)-(\d+)\/(\d+)$/i);
+        if (!m) {
+          return { getResponseCode() { return 400; }, getHeaders() { return {}; }, getContentText() { return 'Invalid Content-Range'; } };
+        }
+        const ini = Number(m[1]), fin = Number(m[2]), tot = Number(m[3]);
+        const payloadBytes = (opts && opts.payload) || [];
+        if (payloadBytes.length !== (fin - ini + 1)) {
+          return { getResponseCode() { return 400; }, getHeaders() { return {}; }, getContentText() { return 'Length mismatch'; } };
+        }
+        st.receivedEnd = fin;
+        if (fin + 1 < tot) {
+          return {
+            getResponseCode() { return 308; },
+            getHeaders() { return { Range: 'bytes=0-' + fin }; },
+            getContentText() { return ''; }
+          };
+        }
+        const fid = 'DRV_RESUMABLE_1';
+        driveFiles[fid] = {
+          id: fid,
+          name: st.name,
+          mimeType: st.mimeType,
+          size: tot,
+          trashed: false,
+          shared: false,
+          getId() { return fid; },
+          getUrl() { return 'https://drive.google.com/file/d/' + fid + '/view'; },
+          setSharing() { this.shared = true; },
+          setTrashed(v) { this.trashed = v; }
+        };
+        return {
+          getResponseCode() { return 200; },
+          getHeaders() { return {}; },
+          getContentText() { return JSON.stringify({ id: fid, name: st.name, webViewLink: driveFiles[fid].getUrl() }); }
+        };
+      }
+    }
+    return { getResponseCode() { return 404; }, getHeaders() { return {}; }, getContentText() { return ''; } };
   }
 };
 
@@ -376,6 +445,7 @@ const context = {
   MailApp: mockMailApp,
   ContentService: mockContentService,
   PropertiesService: mockPropertiesService,
+  ScriptApp: mockScriptApp,
   UrlFetchApp: mockUrlFetchApp,
   console: console,
   Date: Date,
@@ -384,7 +454,8 @@ const context = {
   String: String,
   Number: Number,
   parseInt: parseInt,
-  isNaN: isNaN
+  isNaN: isNaN,
+  isFinite: isFinite
 };
 
 vm.createContext(context);
@@ -2869,4 +2940,105 @@ if (!resDelAcc.ok || resDelAcc.data.acciones.length !== 3) {
 }
 console.log('✓ 71. Actividades: checklist interactivo (solicitada/en curso/cumplida), permisos por responsable y alta/baja inline verificados');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (71/71) ---');
+// 72. Subida resumible por bloques a Google Drive para presentaciones pesadas (80 MB+)
+const resClsBig = dispatch('guardarClase', {
+  token: adminToken,
+  tema: 'Clase Presentación Pesada con Video',
+  grado: 'R1',
+  modalidad: 'vespertina',
+  fecha: '2026-12-30',
+  hora: '13:00',
+  id_expone: idAna,
+  id_revisor: idLuis
+});
+if (!resClsBig.ok) throw new Error('Falló crear clase para prueba 72: ' + resClsBig.error);
+const clsBigObj = dispatch('obtenerTablero', { token: adminToken }).data.clases.find(c => c.tema === 'Clase Presentación Pesada con Video');
+if (!clsBigObj) throw new Error('No se encontró la clase de prueba 72');
+
+const totalBig = 262144 + 1000; // 263144 bytes (primer bloque múltiplo exacto de 256 KB)
+// Luis no es ponente de la clase de Ana -> debe bloquearse
+const resInitDenied = dispatch('iniciarSubidaPresentacionDrive', {
+  token: luisToken,
+  id_clase: clsBigObj.id,
+  nombre_archivo: 'Presentacion_Video.pptx',
+  archivo_mime: '',
+  archivo_tamano: totalBig
+});
+if (resInitDenied.ok) {
+  throw new Error('Residente no ponente no debe poder iniciar subida resumible de otra clase');
+}
+// Ana inicia la sesión resumible
+const resInitOk = dispatch('iniciarSubidaPresentacionDrive', {
+  token: anaToken,
+  id_clase: clsBigObj.id,
+  nombre_archivo: 'Presentacion_Video.pptx',
+  archivo_mime: '',
+  archivo_tamano: totalBig
+});
+if (!resInitOk.ok || !resInitOk.data.upload_id || resInitOk.data.chunk_size !== 4194304) {
+  throw new Error('Falló iniciarSubidaPresentacionDrive: ' + JSON.stringify(resInitOk));
+}
+const upId = resInitOk.data.upload_id;
+// Bloque 1: 262144 bytes (0..262143)
+const b1 = Buffer.alloc(262144, 65).toString('base64');
+const resBlk1 = dispatch('subirBloqueDrive', {
+  token: anaToken,
+  upload_id: upId,
+  inicio: 0,
+  fin: 262143,
+  total: totalBig,
+  chunk_base64: b1
+});
+if (!resBlk1.ok || resBlk1.data.completado !== false || resBlk1.data.siguiente_byte !== 262144) {
+  throw new Error('Bloque 1 resumible inesperado: ' + JSON.stringify(resBlk1));
+}
+// Consultar estado para reanudar
+const resSt = dispatch('subirBloqueDrive', {
+  token: anaToken,
+  upload_id: upId,
+  consultar_estado: true
+});
+if (!resSt.ok || resSt.data.completado !== false || resSt.data.siguiente_byte !== 262144) {
+  throw new Error('Consulta de estado resumible inesperada: ' + JSON.stringify(resSt));
+}
+// Otro usuario no puede continuar la sesión de Ana
+const b2 = Buffer.alloc(1000, 66).toString('base64');
+const resBlkDenied = dispatch('subirBloqueDrive', {
+  token: luisToken,
+  upload_id: upId,
+  inicio: 262144,
+  fin: totalBig - 1,
+  total: totalBig,
+  chunk_base64: b2
+});
+if (resBlkDenied.ok) {
+  throw new Error('Otro usuario no debe poder subir bloques a un upload_id ajeno');
+}
+// Bloque 2 final (1000 bytes)
+const resBlk2 = dispatch('subirBloqueDrive', {
+  token: anaToken,
+  upload_id: upId,
+  inicio: 262144,
+  fin: totalBig - 1,
+  total: totalBig,
+  chunk_base64: b2
+});
+if (!resBlk2.ok || resBlk2.data.completado !== true || resBlk2.data.fileId !== 'DRV_RESUMABLE_1' || !resBlk2.data.url.includes('DRV_RESUMABLE_1')) {
+  throw new Error('Bloque final resumible inesperado: ' + JSON.stringify(resBlk2));
+}
+if (!driveFiles['DRV_RESUMABLE_1'] || !driveFiles['DRV_RESUMABLE_1'].shared) {
+  throw new Error('El archivo subido debió quedar registrado y compartido en Drive');
+}
+// Registrar la presentación en la clase solo con el enlace generado
+const resRegPres = dispatch('subirPresentacion', {
+  token: anaToken,
+  id_clase: clsBigObj.id,
+  url_presentacion: resBlk2.data.url,
+  nombre_archivo: resBlk2.data.nombre
+});
+if (!resRegPres.ok || resRegPres.data.url_presentacion !== resBlk2.data.url) {
+  throw new Error('Falló registrar URL de presentación resumible en subirPresentacion: ' + JSON.stringify(resRegPres));
+}
+console.log('✓ 72. Subida resumible por bloques a Google Drive (permisos, estado, bloqueo cruzado y registro final) verificada');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (72/72) ---');

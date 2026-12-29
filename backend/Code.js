@@ -148,6 +148,8 @@ function doPost(e) {
       guardarEvaluacionResidenteRotacion,
       actualizarGuardia,
       subirPresentacion,
+      iniciarSubidaPresentacionDrive,
+      subirBloqueDrive,
       guardarActividadClase,
       subirEntregaActividadClase,
       eliminarEntregaActividadClase,
@@ -5854,26 +5856,236 @@ function obtenerOCrearCarpetaDrive(padre, nombre) {
   return padre ? padre.createFolder(nombre) : DriveApp.createFolder(nombre);
 }
 
-function guardarPresentacionEnDrive(claseObj, usuarioObj, nombreArchivo, mimeType, base64Data) {
-  if (typeof DriveApp === 'undefined') {
-    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
-  }
+function obtenerCarpetaPresentacionDrive(claseObj) {
   const raiz = obtenerOCrearCarpetaDrive(obtenerCarpetaRaizTablero(), CARPETA_DRIVE_CLASES_PRES);
   const fISO = normalizarFechaISO(claseObj && claseObj.fecha);
   const ciclo = String((claseObj && claseObj.ciclo) || '').trim() || calcularCicloResidencia(fISO || fechaHoyISO());
   const carpCiclo = obtenerOCrearCarpetaDrive(raiz, 'Ciclo ' + ciclo);
   const grado = String((claseObj && claseObj.grado) || 'General').trim() || 'General';
-  const carpGrado = obtenerOCrearCarpetaDrive(carpCiclo, grado);
+  return obtenerOCrearCarpetaDrive(carpCiclo, grado);
+}
+
+function inferirMimePresentacion(nombre, mime) {
+  const m = String(mime || '').trim();
+  if (m && m !== 'application/octet-stream') return m;
+  const ext = String(nombre || '').toLowerCase().split('.').pop();
+  const mapa = {
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    ppt: 'application/vnd.ms-powerpoint',
+    odp: 'application/vnd.oasis.opendocument.presentation',
+    pdf: 'application/pdf',
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+    webm: 'video/webm',
+    avi: 'video/x-msvideo',
+    mkv: 'video/x-matroska',
+    key: 'application/vnd.apple.keynote'
+  };
+  return mapa[ext] || 'application/octet-stream';
+}
+
+function obtenerHeaderCI(headers, nombre) {
+  if (!headers) return '';
+  const target = String(nombre || '').toLowerCase();
+  const keys = Object.keys(headers);
+  for (let i = 0; i < keys.length; i++) {
+    if (String(keys[i]).toLowerCase() === target) return headers[keys[i]];
+  }
+  return '';
+}
+
+function guardarPresentacionEnDrive(claseObj, usuarioObj, nombreArchivo, mimeType, base64Data) {
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  const carpGrado = obtenerCarpetaPresentacionDrive(claseObj);
   const bytes = Utilities.base64Decode(base64Data);
   const prefPon = String((usuarioObj && usuarioObj.nombre) || 'Ponente').replace(/[\\/:*?"<>|]/g, '_').slice(0, 35).trim();
   const cleanName = String(nombreArchivo || 'presentacion.pdf').replace(/[\\/:*?"<>|]/g, '_');
   const nombreFinal = '[' + prefPon + '] ' + cleanName;
-  const blob = Utilities.newBlob(bytes, mimeType || 'application/octet-stream', nombreFinal);
+  const mimeFinal = inferirMimePresentacion(cleanName, mimeType);
+  const blob = Utilities.newBlob(bytes, mimeFinal, nombreFinal);
   const archivo = carpGrado.createFile(blob);
   try {
     archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (e) {}
   return { url: archivo.getUrl(), fileId: archivo.getId(), nombre: cleanName };
+}
+
+function iniciarSubidaPresentacionDrive(d) {
+  const u = sesion(d.token);
+  if (!d.id_clase) throw new Error('ID de clase requerido');
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  const c = filas('Clases').find(x => x.id_clase === d.id_clase);
+  if (!c) throw new Error('Clase no encontrada');
+  if (c.id_expone !== u.id_usuario && !ADMIN_ROLES.includes(u.rol)) {
+    throw new Error('Solo el ponente asignado o coordinación puede subir la presentación.');
+  }
+  const totalBytes = Number(d.archivo_tamano || 0);
+  if (!isFinite(totalBytes) || totalBytes <= 0 || Math.floor(totalBytes) !== totalBytes) {
+    throw new Error('Tamaño de archivo inválido para subida por bloques.');
+  }
+  const maxBytes = 500 * 1024 * 1024;
+  if (totalBytes > maxBytes) {
+    throw new Error('El archivo excede el límite máximo permitido de 500 MB. Súbelo directamente a Google Drive y pega el enlace.');
+  }
+
+  const usuarios = filas('Usuarios');
+  const expInfo = usuarios.find(x => x.id_usuario === c.id_expone) || u;
+  const prefPon = String((expInfo && expInfo.nombre) || 'Ponente').replace(/[\\/:*?"<>|]/g, '_').slice(0, 35).trim();
+  const cleanName = String(d.nombre_archivo || d.archivo_nombre || ('presentacion_' + c.id_clase + '.pptx')).replace(/[\\/:*?"<>|]/g, '_');
+  const nombreFinal = '[' + prefPon + '] ' + cleanName;
+  const mimeType = inferirMimePresentacion(cleanName, d.archivo_mime);
+  const carpGrado = obtenerCarpetaPresentacionDrive(c);
+
+  const oauthToken = ScriptApp.getOAuthToken();
+  const initUrl = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink';
+  const resp = UrlFetchApp.fetch(initUrl, {
+    method: 'post',
+    contentType: 'application/json; charset=UTF-8',
+    headers: {
+      Authorization: 'Bearer ' + oauthToken,
+      'X-Upload-Content-Type': mimeType,
+      'X-Upload-Content-Length': String(totalBytes)
+    },
+    payload: JSON.stringify({
+      name: nombreFinal,
+      parents: [carpGrado.getId()],
+      mimeType: mimeType
+    }),
+    muteHttpExceptions: true
+  });
+
+  const code = resp.getResponseCode();
+  if (code !== 200 && code !== 201) {
+    const bodyTxt = String(resp.getContentText() || '').slice(0, 240);
+    if (code === 403 && /has not been used|disabled|accessNotConfigured/i.test(bodyTxt)) {
+      throw new Error('Google Drive API v3 aún no está habilitada en Apps Script. Ejecuta desplegar-backend.bat en tu PC para publicar appsscript.json.');
+    }
+    throw new Error('No se pudo iniciar la subida resumible a Google Drive (HTTP ' + code + '): ' + bodyTxt);
+  }
+
+  const uploadUrl = String(obtenerHeaderCI(resp.getHeaders(), 'Location') || '').trim();
+  if (!uploadUrl) {
+    throw new Error('Google Drive no devolvió la URL de sesión resumible (Location).');
+  }
+
+  const uploadId = Utilities.getUuid();
+  const sess = {
+    uploadUrl: uploadUrl,
+    userId: u.id_usuario,
+    idClase: c.id_clase,
+    cleanName: cleanName,
+    nombreFinal: nombreFinal,
+    mimeType: mimeType,
+    totalBytes: totalBytes
+  };
+  CacheService.getScriptCache().put('drv_up_' + uploadId, JSON.stringify(sess), 21600);
+
+  return {
+    upload_id: uploadId,
+    chunk_size: 4194304,
+    nombre: cleanName
+  };
+}
+
+function finalizarSubidaDriveResumible_(uploadId, sess, respText) {
+  let info = {};
+  try { info = JSON.parse(String(respText || '{}')); } catch (_) { info = {}; }
+  const fileId = String(info.id || '').trim();
+  if (!fileId) {
+    throw new Error('Google Drive completó la carga pero no devolvió el ID del archivo.');
+  }
+  try {
+    DriveApp.getFileById(fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (_) {}
+  try {
+    CacheService.getScriptCache().remove('drv_up_' + uploadId);
+  } catch (_) {}
+  return {
+    completado: true,
+    fileId: fileId,
+    url: 'https://drive.google.com/file/d/' + fileId + '/view',
+    nombre: sess.cleanName
+  };
+}
+
+function parsearSiguienteByteRange_(rangeHeader, fallback) {
+  const m = String(rangeHeader || '').match(/bytes\s*=\s*\d+\s*-\s*(\d+)/i);
+  if (m) return Number(m[1]) + 1;
+  return fallback;
+}
+
+function subirBloqueDrive(d) {
+  const u = sesion(d.token);
+  const uploadId = String(d.upload_id || '').trim();
+  if (!uploadId) throw new Error('upload_id requerido.');
+  const rawSess = CacheService.getScriptCache().get('drv_up_' + uploadId);
+  if (!rawSess) {
+    throw new Error('La sesión de subida expiró o no existe. Inicia la carga nuevamente.');
+  }
+  let sess;
+  try { sess = JSON.parse(rawSess); } catch (_) { throw new Error('Sesión de subida inválida.'); }
+  if (sess.userId !== u.id_usuario) {
+    throw new Error('No tienes permiso para continuar esta subida.');
+  }
+
+  if (d.consultar_estado === true) {
+    const respSt = UrlFetchApp.fetch(sess.uploadUrl, {
+      method: 'put',
+      headers: { 'Content-Range': 'bytes */' + sess.totalBytes },
+      muteHttpExceptions: true
+    });
+    const codeSt = respSt.getResponseCode();
+    if (codeSt === 200 || codeSt === 201) {
+      return finalizarSubidaDriveResumible_(uploadId, sess, respSt.getContentText());
+    }
+    if (codeSt === 308) {
+      const rh = obtenerHeaderCI(respSt.getHeaders(), 'Range');
+      return {
+        completado: false,
+        siguiente_byte: parsearSiguienteByteRange_(rh, 0)
+      };
+    }
+    throw new Error('Error al consultar estado de subida en Drive (HTTP ' + codeSt + '): ' + String(respSt.getContentText() || '').slice(0, 200));
+  }
+
+  const inicio = Number(d.inicio);
+  const fin = Number(d.fin);
+  const total = Number(d.total);
+  if (isNaN(inicio) || isNaN(fin) || isNaN(total) || inicio < 0 || fin < inicio || total !== sess.totalBytes || fin >= total) {
+    throw new Error('Rango de bytes inválido para el bloque.');
+  }
+  const chunkBase64 = String(d.chunk_base64 || '');
+  if (!chunkBase64) throw new Error('Bloque vacío.');
+  const bytes = Utilities.base64Decode(chunkBase64);
+  if (bytes.length !== (fin - inicio + 1)) {
+    throw new Error('Tamaño de bloque inconsistente (' + bytes.length + ' vs ' + (fin - inicio + 1) + ').');
+  }
+
+  const resp = UrlFetchApp.fetch(sess.uploadUrl, {
+    method: 'put',
+    contentType: sess.mimeType,
+    headers: {
+      'Content-Range': 'bytes ' + inicio + '-' + fin + '/' + total
+    },
+    payload: bytes,
+    muteHttpExceptions: true
+  });
+  const code = resp.getResponseCode();
+  if (code === 308) {
+    const rh = obtenerHeaderCI(resp.getHeaders(), 'Range');
+    return {
+      completado: false,
+      siguiente_byte: parsearSiguienteByteRange_(rh, fin + 1)
+    };
+  }
+  if (code === 200 || code === 201) {
+    return finalizarSubidaDriveResumible_(uploadId, sess, resp.getContentText());
+  }
+  throw new Error('Error al subir bloque a Google Drive (HTTP ' + code + '): ' + String(resp.getContentText() || '').slice(0, 220));
 }
 
 function guardarArchivoEnDrive(usuarioObj, categoria, nombreArchivo, mimeType, base64Data) {
