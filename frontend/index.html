@@ -1273,6 +1273,93 @@ table.calif-tbl tbody tr:last-child td{border-bottom:0}
   .actc-bar{flex-direction:column;align-items:stretch}
   .actc-filters select,.actc-filters input{flex:1;min-width:120px;max-width:none}
 }
+/* ═══ HERRAMIENTAS (BIBLIOTECA Y DOCUMENTOS) ═══ */
+.herr-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.herr-search{position:relative;flex:1;min-width:220px;max-width:460px;display:flex;align-items:center}
+.herr-search .ico{position:absolute;left:12px;color:var(--mut);pointer-events:none}
+.herr-search input{padding:10px 36px 10px 38px;border-radius:12px;font-size:13.5px;background:var(--card);border:1.5px solid var(--line)}
+.herr-search-clr{position:absolute;right:8px;border:0;background:transparent;color:var(--mut);width:26px;height:26px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+.herr-search-clr:hover{background:var(--chip);color:var(--title)}
+.herr-bar-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.herr-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
+.herr-sec-hd h3{font-size:15.5px;font-weight:800;color:var(--title);display:flex;align-items:center;gap:7px}
+.herr-sec-sub{font-size:12px;color:var(--mut);font-weight:600}
+.herr-feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:11px;margin-bottom:16px}
+.herr-feat-card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh);transition:transform .15s,box-shadow .15s,border-color .15s}
+.herr-feat-card:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.herr-feat-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.herr-feat-title{font-size:14px;font-weight:800;color:var(--title);line-height:1.3;cursor:pointer}
+.herr-feat-title:hover{text-decoration:underline}
+.herr-feat-meta{font-size:11.5px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.herr-folders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:13px}
+.herr-folder{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s;position:relative;box-shadow:var(--sh)}
+.herr-folder:hover{transform:translateY(-2px);box-shadow:var(--sh2);border-color:var(--gold)}
+.herr-folder-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.herr-folder-ico{width:46px;height:46px;border-radius:13px;background:var(--pale);color:var(--title);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.herr-folder-ico .ico{width:22px;height:22px}
+.herr-folder-tools{display:flex;gap:4px;align-items:center}
+.herr-folder-name{font-size:15.5px;font-weight:800;color:var(--title);line-height:1.25}
+.herr-folder-desc{font-size:12.5px;color:var(--mut);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.herr-folder-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);flex-wrap:wrap}
+.herr-crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;color:var(--mut)}
+.herr-crumb-btn{border:1px solid var(--line);background:var(--card);color:var(--title);border-radius:9px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+.herr-crumb-btn:hover{border-color:var(--navy);background:var(--pale)}
+.herr-folder-hero{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:16px;padding:15px 17px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px;box-shadow:var(--sh)}
+.herr-hero-left{display:flex;align-items:flex-start;gap:13px;min-width:220px;flex:1}
+.herr-hero-left h2{font-size:19px;font-weight:800;color:var(--title);line-height:1.2}
+.herr-hero-left p{font-size:13px;color:var(--mut);margin-top:4px;max-width:65ch}
+.herr-hero-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.herr-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:13px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.herr-filters select{width:auto;min-width:145px;padding:7px 10px;font-size:12.5px;border-radius:9px}
+.herr-list{display:grid;gap:10px}
+.herr-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;transition:border-color .15s,box-shadow .15s}
+.herr-item:hover{border-color:var(--navy);box-shadow:var(--sh)}
+.herr-item.dest{border-left:4px solid var(--gold)}
+.herr-item-main{display:flex;align-items:flex-start;gap:12px;flex:1;min-width:240px}
+.herr-fmt-badge{min-width:52px;height:44px;padding:0 7px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;letter-spacing:.03em;flex:none;border:1px solid var(--line);background:var(--pale);color:var(--title)}
+.herr-fmt-badge.pdf{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.herr-fmt-badge.docx,.herr-fmt-badge.docs{background:var(--pale);color:var(--title);border-color:var(--navy)}
+.herr-fmt-badge.xlsx,.herr-fmt-badge.csv,.herr-fmt-badge.sheets{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.herr-fmt-badge.pptx,.herr-fmt-badge.slides{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.herr-fmt-badge.canva,.herr-fmt-badge.img{background:var(--gold-lt);color:var(--gold-ink);border-color:var(--gold)}
+.herr-item-body{flex:1;min-width:0}
+.herr-item-title{font-size:14.5px;font-weight:800;color:var(--title);line-height:1.3;cursor:pointer}
+.herr-item-title:hover{text-decoration:underline}
+.herr-item-desc{font-size:12.5px;color:var(--ink);opacity:.9;margin-top:3px;line-height:1.45}
+.herr-item-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px;font-size:11.5px;color:var(--mut)}
+.herr-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.herr-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mut);border:1px solid var(--line)}
+.herr-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.herr-star-btn{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:9px;padding:6px 8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.herr-star-btn:hover{border-color:var(--gold);color:var(--gold-ink)}
+.herr-star-btn.on{background:var(--gold-lt);border-color:var(--gold);color:var(--gold-ink)}
+.herr-empty{background:var(--card);border:1.5px dashed var(--line);border-radius:16px;padding:30px 18px;text-align:center;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:10px}
+.herr-preview-wrap{background:var(--chip);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:420px;display:flex;align-items:center;justify-content:center;margin-top:10px}
+.herr-preview-frame{width:100%;height:62vh;min-height:420px;border:0;background:var(--card)}
+.herr-preview-img{max-width:100%;max-height:66vh;object-fit:contain;display:block}
+.herr-mode-tabs{display:flex;gap:6px;background:var(--chip);padding:4px;border-radius:11px;border:1px solid var(--line);margin-bottom:12px}
+.herr-mode-tabs button{flex:1;border:0;background:transparent;color:var(--mut);font-weight:700;font-size:13px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.herr-mode-tabs button.on{background:var(--card);color:var(--title);box-shadow:var(--sh)}
+.herr-ico-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.herr-ico-opt{border:1.5px solid var(--line);background:var(--card);color:var(--mut);border-radius:10px;padding:8px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.herr-ico-opt:hover{border-color:var(--navy);color:var(--title)}
+.herr-ico-opt.on{background:var(--pale);border-color:var(--gold);color:var(--title)}
+.herr-prog{margin-top:10px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.herr-prog-track{height:8px;border-radius:999px;background:var(--card);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.herr-prog-fill{height:100%;width:0;background:var(--navy);border-radius:999px;transition:width .2s}
+.herr-share-box{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.herr-share-txt{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:12.5px;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.md-box.xl{max-width:980px}
+@media(max-width:780px){
+  .herr-bar{flex-direction:column;align-items:stretch}
+  .herr-search{max-width:none}
+  .herr-folders-grid,.herr-feat-grid{grid-template-columns:1fr}
+  .herr-item{flex-direction:column}
+  .herr-actions{justify-content:flex-start}
+  .herr-ico-grid{grid-template-columns:repeat(4,1fr)}
+  .herr-filters select{flex:1;min-width:120px}
+  .herr-preview-frame{height:54vh;min-height:320px}
+}
 @media print{
   .sidebar,.nav-backdrop,.top-bar,.menu-btn,.u-pop,.seg,.btn,#md,#tt,#syncPill,#pwaSplash{display:none!important}
   .main-area,.content{padding:0!important}
@@ -1595,6 +1682,11 @@ let actTrim='todos';
 let actEst='activas';
 let actRol='todos';
 let actQuery='';
+let herrCarpId='';
+let herrQuery='';
+let herrTipo='todos';
+let herrVis='todos';
+let herrSort='reciente';
 let mcY=new Date().getFullYear(),mcM=new Date().getMonth();
 let mcSelD=null;
 let temTab='resumen'; // 'resumen' | 'original'
@@ -1646,6 +1738,19 @@ const IC={
   chart:_i('<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>'),
   phone:_i('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>'),
   shield:_i('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v6M9 11h6"/>',14),
+  herramientas:_i('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M8 13h8M12 10v6"/>',18),
+  folder:_i('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',18),
+  folderLg:_i('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',22),
+  star:_i('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',15),
+  starFill:'<span class="ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>',
+  share:_i('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',15),
+  copy:_i('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',15),
+  eye:_i('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',15),
+  ext:_i('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',14),
+  link:_i('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',15),
+  search:_i('<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',16),
+  building:_i('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',18),
+  plus:_i('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',15),
   upload:_i('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>')
 };
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
@@ -1883,6 +1988,28 @@ function _restaurarModalDesdeHistorial(mdState){
     openActividadCoordFormMd(act||null,{_fromPopstate:true});
     return;
   }
+  if(mdState.type==='herrPreview'&&mdState.id){
+    const rec=((D&&D.recursos)||[]).find(x=>(x.id||x.id_recurso)===mdState.id);
+    if(rec){openHerrPreviewMd(rec,{_fromPopstate:true});return;}
+  }
+  if(mdState.type==='herrRecurso'){
+    const rec=mdState.id?((D&&D.recursos)||[]).find(x=>(x.id||x.id_recurso)===mdState.id):null;
+    openHerrRecursoMd(rec||null,mdState.carpId||'',{_fromPopstate:true});
+    return;
+  }
+  if(mdState.type==='herrCarpeta'){
+    const carp=mdState.id?getHerrCarpetasFront().find(x=>x.id===mdState.id):null;
+    openHerrCarpetaMd(carp||null,{_fromPopstate:true});
+    return;
+  }
+  if(mdState.type==='herrDifundir'){
+    openHerrDifundirMd({id_recurso:mdState.recId||'',carpeta_id:mdState.carpId||''},{_fromPopstate:true});
+    return;
+  }
+  if(mdState.type==='herrShare'&&mdState.id){
+    const rec=((D&&D.recursos)||[]).find(x=>(x.id||x.id_recurso)===mdState.id);
+    if(rec){openHerrShareMd(rec,{_fromPopstate:true});return;}
+  }
   _closeMdDom();
   _curMdState=null;
 }
@@ -1934,6 +2061,11 @@ function getSnapshot(){
     actEst,
     actRol,
     actQuery,
+    herrCarpId,
+    herrQuery,
+    herrTipo,
+    herrVis,
+    herrSort,
     mcY,
     mcM,
     scrollY:window.scrollY||0
@@ -1947,6 +2079,7 @@ function buildHash(snap){
   if((snap.view==='claseDetail'||snap.view==='claseReview')&&snap.claseId) h+='/'+snap.claseId;
   else if(snap.view==='expediente'&&snap.expUserId) h+='/'+snap.expUserId;
   else if(snap.view==='avisos'&&snap.avSelId) h+='/'+snap.avSelId;
+  else if(snap.view==='herramientas'&&snap.herrCarpId) h+='/'+encodeURIComponent(snap.herrCarpId);
   return h;
 }
 function syncCurrentState(){
@@ -2012,6 +2145,11 @@ function applySnapshot(snap){
   actEst=snap.actEst||'activas';
   actRol=snap.actRol||'todos';
   actQuery=snap.actQuery||'';
+  herrCarpId=snap.herrCarpId||'';
+  herrQuery=snap.herrQuery||'';
+  herrTipo=snap.herrTipo||'todos';
+  herrVis=snap.herrVis||'todos';
+  herrSort=snap.herrSort||'reciente';
   if(typeof snap.mcY==='number') mcY=snap.mcY;
   if(typeof snap.mcM==='number') mcM=snap.mcM;
 
@@ -2067,6 +2205,12 @@ function nav(nextView,opts={}){
   if(opts.actEst!==undefined) actEst=opts.actEst;
   if(opts.actRol!==undefined) actRol=opts.actRol;
   if(opts.actQuery!==undefined) actQuery=opts.actQuery;
+  if(opts.herrCarpId!==undefined) herrCarpId=opts.herrCarpId;
+  else if(nextView==='herramientas') herrCarpId='';
+  if(opts.herrQuery!==undefined) herrQuery=opts.herrQuery;
+  if(opts.herrTipo!==undefined) herrTipo=opts.herrTipo;
+  if(opts.herrVis!==undefined) herrVis=opts.herrVis;
+  if(opts.herrSort!==undefined) herrSort=opts.herrSort;
   if(opts.temTab!==undefined) temTab=opts.temTab;
   if(opts.expTab!==undefined) expTab=opts.expTab;
   if(opts.avTab!==undefined) avTab=opts.avTab;
@@ -2341,6 +2485,7 @@ function getNavItems(){
   if(isAdmin()) items.push(['tesis','Tesis',IC.tesis]);
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['tesis','Mi Tesis',IC.tesis]);
   items.push(['actividades',isAdmin()?'Actividades':'Mis Actividades',IC.actividades]);
+  items.push(['herramientas','Herramientas',IC.herramientas]);
   items.push(['solic','Solicitudes',IC.solic]);
   if(isAdmin()) items.push(['expediente','Expedientes',IC.expediente]);
   else if(D&&['R1','R2','R3'].includes(D.usuario.rol)) items.push(['expediente','Mi Expediente',IC.expediente]);
@@ -2357,6 +2502,7 @@ const TITLES={
   calificaciones:['Calificaciones','Evaluación trimestral oficial ISSSTE León, rubros integrados y boletas'],
   tesis:['Tesis de Titulación','Seguimiento normativo NOM-001 / NOM-012 / NOM-004, comités CI/CEI, 10 secciones y Drive'],
   actividades:['Actividades de la Coordinación','Comités, auditorías, comisiones, evidencias en Drive y calificación integrada'],
+  herramientas:['Herramientas','Biblioteca de normas, reglamentos, manuales, formatos y enlaces de apoyo'],
   solic:['Solicitudes e Incidencias','Vacaciones, permisos y aprobaciones'],
   expediente:['Expedientes','Datos personales, documentos, evaluaciones y trayectoria'],
   claseDetail:['Detalle de Clase','Presentación, plazos y retroalimentación'],
@@ -2415,7 +2561,7 @@ function renderApp(){
   }).join('');
   $('navBtns').innerHTML=navHtml;
 
-  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,calificaciones:vCalificaciones,tesis:vTesis,actividades:vActividades,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
+  const fns={inicio:vInicio,avisos:vAvisos,clases:vClases,temario:vTemario,guardias:vGuardias,rotaciones:vRotaciones,calificaciones:vCalificaciones,tesis:vTesis,actividades:vActividades,herramientas:vHerramientas,solic:vSolic,expediente:vExpediente,claseDetail:vClaseDetail,claseReview:vClaseReview};
   $('viewCont').innerHTML=(fns[view]||vInicio)();
   attachEv();
 }
@@ -2562,6 +2708,7 @@ const AV_MODS={
   calificaciones:'Calificaciones',
   tesis:'Tesis',
   actividades:'Actividades',
+  herramientas:'Herramientas',
   solic:'Solicitudes',
   expediente:'Expedientes',
   evaluaciones:'Evaluaciones',
@@ -2600,6 +2747,20 @@ function openAvisoRef(a){
       openActividadCoordMd(a.ref_id);
     }
     return;
+  }
+  if(mod==='herramientas'){
+    const ref=String(a.ref_id||'').trim();
+    if(ref.startsWith('carpeta:')){
+      nav('herramientas',{herrCarpId:ref.slice(8),herrQuery:'',herrTipo:'todos',herrVis:'todos'});
+      return;
+    }
+    const found=ref?((D.recursos)||[]).find(r=>(r.id||r.id_recurso)===ref):null;
+    if(found){
+      nav('herramientas',{herrCarpId:found.carpeta_id||'',herrQuery:'',herrTipo:'todos',herrVis:'todos'});
+      openHerrPreviewMd(found);
+      return;
+    }
+    nav('herramientas',{herrCarpId:''});return;
   }
   if(mod==='solic'){nav('solic');return}
   if(mod==='expediente'||mod==='evaluaciones'||mod==='disciplina'){
@@ -11746,6 +11907,1015 @@ function vExpediente(){
 }
 
 /* ══════════════════════════════
+   MÓDULO HERRAMIENTAS (BIBLIOTECA Y CATÁLOGO)
+══════════════════════════════ */
+const HERR_TIPOS=[
+  ['norma','Norma'],
+  ['formato','Formato'],
+  ['guía','Guía'],
+  ['reglamento','Reglamento'],
+  ['manual','Manual'],
+  ['infografía','Infografía'],
+  ['enlace','Enlace'],
+  ['libro','Libro'],
+  ['minuta','Minuta'],
+  ['otro','Otro']
+];
+const HERR_VIS_OPTS=[
+  ['todos','Todos (visible general)'],
+  ['R1','Solo R1'],
+  ['R2','Solo R2'],
+  ['R3','Solo R3'],
+  ['rotante','Solo Rotantes'],
+  ['coordinacion','Solo Coordinación']
+];
+const HERR_ICON_LIST=['building','grad','shield','book','doc','link','folder','star','chart','award','cal','list'];
+const HERR_CARPETAS_DEFAULT=[
+  {id:'issste',nombre:'Documentos ISSSTE',descripcion:'Normativa institucional, lineamientos, reglamentos y oficios.',icono:'building',orden:1,drive_folder_id:'',drive_folder_url:''},
+  {id:'residencia',nombre:'Documentos de la Residencia',descripcion:'Programa operativo, temarios, guías, rúbricas y manuales.',icono:'grad',orden:2,drive_folder_id:'',drive_folder_url:''},
+  {id:'same',nombre:'Documentos SAME',descripcion:'Protocolos, bitácoras, roles y formatos de SAME y guardias.',icono:'shield',orden:3,drive_folder_id:'',drive_folder_url:''},
+  {id:'normas',nombre:'Normas y Guías Clínicas (NOM / GPC)',descripcion:'NOM-001, NOM-004, NOM-012, AESP y seguridad del paciente.',icono:'book',orden:4,drive_folder_id:'',drive_folder_url:''},
+  {id:'formatos',nombre:'Formatos y Plantillas',descripcion:'Formatos descargables, presentaciones y listas de cotejo.',icono:'doc',orden:5,drive_folder_id:'',drive_folder_url:''},
+  {id:'enlaces',nombre:'Enlaces y Recursos Útiles',descripcion:'Plataformas, portales institucionales, bibliografía y calculadoras.',icono:'link',orden:6,drive_folder_id:'',drive_folder_url:''}
+];
+
+function getHerrIcon(name){
+  const mp={
+    building:IC.building,
+    grad:IC.grad,
+    shield:IC.shield,
+    book:IC.book,
+    doc:IC.doc,
+    link:IC.link,
+    folder:IC.folder,
+    star:IC.star,
+    chart:IC.chart,
+    award:IC.award,
+    cal:IC.cal,
+    list:IC.list
+  };
+  return mp[name]||IC.folder;
+}
+function getHerrCarpetasFront(){
+  const arr=(D&&Array.isArray(D.herramientas_carpetas)&&D.herramientas_carpetas.length)?D.herramientas_carpetas:HERR_CARPETAS_DEFAULT;
+  return arr.slice().sort((a,b)=>((Number(a.orden)||999)-(Number(b.orden)||999))||String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+}
+function getHerrRecursosFront(){
+  return (D&&Array.isArray(D.recursos))?D.recursos.slice():[];
+}
+function puedeSubirHerr(){
+  return Boolean(D&&D.usuario&&(isAdmin()||['R1','R2','R3'].includes(D.usuario.rol)));
+}
+function puedeEditarRecHerr(rec){
+  if(!rec||!D||!D.usuario) return false;
+  if(isAdmin()) return true;
+  if(['R1','R2','R3'].includes(D.usuario.rol)&&rec.subido_por&&rec.subido_por===D.usuario.id) return true;
+  return false;
+}
+function herrTipoLabel(t){
+  const f=HERR_TIPOS.find(x=>x[0]===String(t||'').toLowerCase());
+  return f?f[1]:(t||'Otro');
+}
+function herrVisLabel(v){
+  const low=String(v||'todos').toLowerCase();
+  if(low==='todos') return 'Todos';
+  if(low==='coordinacion') return 'Solo Coordinación';
+  if(low==='rotante') return 'Rotantes';
+  return v;
+}
+function herrFmtClass(fmt){
+  return String(fmt||'ENLACE').toLowerCase().replace(/[^a-z0-9]/g,'');
+}
+function herrNormTxt(s){
+  let t=String(s||'').toLowerCase().trim();
+  if(typeof t.normalize==='function') t=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  return t;
+}
+function herrRecId(r){return (r&&(r.id||r.id_recurso))||''}
+function herrCopiarTexto(txt,msgOk){
+  const okMsg=msgOk||'Enlace copiado al portapapeles.';
+  if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+    navigator.clipboard.writeText(txt).then(()=>toast(okMsg,true)).catch(()=>herrCopiarFallback(txt,okMsg));
+  } else {
+    herrCopiarFallback(txt,okMsg);
+  }
+}
+function herrCopiarFallback(txt,okMsg){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast(okMsg,true);
+  }catch(_){
+    toast('No se pudo copiar automáticamente. Usa el botón Compartir.',false);
+  }
+}
+function herrTextoCompartir(rec){
+  const carp=getHerrCarpetasFront().find(c=>c.id===rec.carpeta_id);
+  const parts=[rec.titulo||'Documento de apoyo'];
+  if(carp) parts.push('Carpeta: '+carp.nombre);
+  if(rec.descripcion) parts.push(rec.descripcion);
+  parts.push(rec.url||'');
+  return parts.join('\n');
+}
+async function herrCompartirRecurso(rec){
+  if(!rec||!rec.url) return;
+  const shareText=herrTextoCompartir(rec);
+  if(navigator.share&&typeof navigator.share==='function'){
+    try{
+      await navigator.share({title:rec.titulo||'Herramienta ISSSTE León',text:shareText,url:rec.url});
+      return;
+    }catch(err){
+      if(err&&err.name==='AbortError') return;
+    }
+  }
+  openHerrShareMd(rec);
+}
+function herrMatchQuery(rec,carpMap,qNorm){
+  if(!qNorm) return true;
+  const carp=carpMap[rec.carpeta_id];
+  const hay=herrNormTxt([
+    rec.titulo,rec.descripcion,rec.etiquetas,rec.nombre_archivo,
+    rec.formato,rec.tipo,rec.subido_por_nombre,
+    carp?carp.nombre:'',carp?carp.descripcion:''
+  ].join(' '));
+  return qNorm.split(/\s+/).filter(Boolean).every(tok=>hay.includes(tok));
+}
+function herrSortList(list){
+  const arr=list.slice();
+  if(herrSort==='titulo'){
+    arr.sort((a,b)=>String(a.titulo||'').localeCompare(String(b.titulo||''),'es'));
+  } else if(herrSort==='tipo'){
+    arr.sort((a,b)=>String(a.tipo||'').localeCompare(String(b.tipo||''),'es')||String(a.titulo||'').localeCompare(String(b.titulo||''),'es'));
+  } else {
+    arr.sort((a,b)=>{
+      const da=a.destacado==='Sí'?1:0,db=b.destacado==='Sí'?1:0;
+      if(da!==db) return db-da;
+      const fa=String(a.actualizado_en||''),fb=String(b.actualizado_en||'');
+      if(fa!==fb) return fb.localeCompare(fa);
+      return String(a.titulo||'').localeCompare(String(b.titulo||''),'es');
+    });
+  }
+  return arr;
+}
+function herrUrlEsImagenDirecta(rec){
+  const u=String((rec&&rec.url)||'').trim();
+  if(!u||/drive\.google\.com|docs\.google\.com|canva\.com/i.test(u)) return false;
+  return /\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i.test(u);
+}
+
+function renderHerrItemCard(rec,carpMap,opts={}){
+  const rid=herrRecId(rec);
+  const fmt=String(rec.formato||'ENLACE').toUpperCase();
+  const carp=carpMap[rec.carpeta_id];
+  const esDest=rec.destacado==='Sí';
+  const admin=isAdmin();
+  const canEdit=puedeEditarRecHerr(rec);
+  const tags=String(rec.etiquetas||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);
+  const fechaTxt=rec.actualizado_en?fDateTime(rec.actualizado_en):'';
+  const visLow=String(rec.grado_destino||'todos').toLowerCase();
+  const visPill=visLow==='coordinacion'
+    ?`<span class="pill c" style="font-size:10.5px">Solo Coordinación</span>`
+    :(visLow!=='todos'?`<span class="pill g" style="font-size:10.5px">${esc(herrVisLabel(rec.grado_destino))}</span>`:'');
+  return`<div class="herr-item ${esDest?'dest':''}">
+    <div class="herr-item-main">
+      <div class="herr-fmt-badge ${esc(herrFmtClass(fmt))}">${esc(fmt.slice(0,6))}</div>
+      <div class="herr-item-body">
+        <div class="herr-item-title" data-herr-preview="${esc(rid)}">${esDest?`<span style="color:var(--gold-ink);margin-right:4px" title="Destacado">★</span>`:''}${esc(rec.titulo)}</div>
+        ${rec.descripcion?`<div class="herr-item-desc">${esc(rec.descripcion)}</div>`:''}
+        <div class="herr-item-meta">
+          <span class="pill b" style="font-size:10.5px">${esc(herrTipoLabel(rec.tipo))}</span>
+          ${opts.showFolder&&carp?`<button type="button" class="herr-tag" style="cursor:pointer" data-herr-open-carp="${esc(carp.id)}">${IC.folder} ${esc(carp.nombre)}</button>`:''}
+          ${visPill}
+          ${rec.origen==='drive'?`<span class="pill ok" style="font-size:10.5px">Drive</span>`:''}
+          ${rec.subido_por_nombre?`<span>Por ${esc(rec.subido_por_nombre)}</span>`:''}
+          ${fechaTxt?`<span>· ${esc(fechaTxt)}</span>`:''}
+        </div>
+        ${tags.length?`<div class="herr-tags">${tags.map(t=>`<span class="herr-tag">#${esc(t)}</span>`).join('')}</div>`:''}
+      </div>
+    </div>
+    <div class="herr-actions">
+      <button type="button" class="btn btn-nv btn-sm" data-herr-preview="${esc(rid)}" title="Vista previa">${IC.eye} Vista previa</button>
+      <a class="btn btn-gh btn-sm" href="${esc(rec.url)}" target="_blank" rel="noopener" style="text-decoration:none" title="Abrir en pestaña nueva">${IC.ext} Abrir ↗</a>
+      <button type="button" class="btn btn-gh btn-sm" data-herr-copy="${esc(rid)}" title="Copiar enlace">${IC.copy} Copiar</button>
+      <button type="button" class="btn btn-gh btn-sm" data-herr-share="${esc(rid)}" title="Compartir">${IC.share}</button>
+      ${admin?`<button type="button" class="herr-star-btn ${esDest?'on':''}" data-herr-star="${esc(rid)}" title="${esDest?'Quitar de destacados':'Fijar en destacados'}">${esDest?IC.starFill:IC.star}</button>`:''}
+      ${admin?`<button type="button" class="btn btn-gh btn-sm" data-herr-dif="${esc(rid)}" title="Difundir en Avisos">${IC.bell}</button>`:''}
+      ${canEdit?`<button type="button" class="cl-icon-btn" data-herr-edit="${esc(rid)}" title="Editar">${IC.edit}</button>`:''}
+      ${canEdit?`<button type="button" class="cl-icon-btn danger" data-herr-del="${esc(rid)}" title="Eliminar">${IC.trash}</button>`:''}
+    </div>
+  </div>`;
+}
+
+function renderHerrBodyHtml(){
+  const carpetas=getHerrCarpetasFront();
+  const carpMap={};
+  carpetas.forEach(c=>{carpMap[c.id]=c});
+  const recursos=getHerrRecursosFront();
+  const admin=isAdmin();
+  const canUpload=puedeSubirHerr();
+  const qNorm=herrNormTxt(herrQuery);
+
+  // Búsqueda global instantánea (sin entrar carpeta por carpeta)
+  if(qNorm){
+    let found=recursos.filter(r=>herrMatchQuery(r,carpMap,qNorm));
+    if(herrTipo!=='todos') found=found.filter(r=>String(r.tipo||'').toLowerCase()===herrTipo);
+    if(herrVis!=='todos') found=found.filter(r=>String(r.grado_destino||'todos').toLowerCase()===herrVis.toLowerCase());
+    found=herrSortList(found);
+    return`<div>
+      <div class="herr-sec-hd">
+        <h3>${IC.search} Resultados para "${esc(herrQuery.trim())}" <span class="pill b">${found.length}</span></h3>
+        <button type="button" class="btn btn-gh btn-sm" id="btnHerrClearSearch2">Limpiar búsqueda</button>
+      </div>
+      ${found.length
+        ?`<div class="herr-list">${found.map(r=>renderHerrItemCard(r,carpMap,{showFolder:true})).join('')}</div>`
+        :`<div class="herr-empty">
+          <div style="font-weight:800;color:var(--title)">Sin coincidencias</div>
+          <div style="font-size:13px">No encontramos documentos o enlaces que coincidan con "${esc(herrQuery.trim())}".</div>
+          ${canUpload?`<button type="button" class="btn btn-nv btn-sm" id="btnHerrAddEmpty">+ Agregar documento o enlace</button>`:''}
+        </div>`}
+    </div>`;
+  }
+
+  // Vista dentro de una carpeta
+  const carpActiva=herrCarpId?carpMap[herrCarpId]:null;
+  if(herrCarpId&&!carpActiva){
+    herrCarpId='';
+  }
+  if(carpActiva){
+    let items=recursos.filter(r=>r.carpeta_id===carpActiva.id);
+    if(herrTipo!=='todos') items=items.filter(r=>String(r.tipo||'').toLowerCase()===herrTipo);
+    if(herrVis!=='todos') items=items.filter(r=>String(r.grado_destino||'todos').toLowerCase()===herrVis.toLowerCase());
+    items=herrSortList(items);
+    const totalEnCarp=recursos.filter(r=>r.carpeta_id===carpActiva.id).length;
+
+    return`<div>
+      <div class="herr-crumb">
+        <button type="button" class="herr-crumb-btn" id="btnHerrBackRoot">← Herramientas</button>
+        <span>/</span>
+        <b style="color:var(--title)">${esc(carpActiva.nombre)}</b>
+        <span class="pill b">${totalEnCarp}</span>
+      </div>
+
+      <div class="herr-folder-hero">
+        <div class="herr-hero-left">
+          <div class="herr-folder-ico" style="width:52px;height:52px">${getHerrIcon(carpActiva.icono)}</div>
+          <div>
+            <h2>${esc(carpActiva.nombre)}</h2>
+            <p>${esc(carpActiva.descripcion||'Documentos y enlaces de apoyo organizados para la residencia.')}</p>
+          </div>
+        </div>
+        <div class="herr-hero-actions">
+          ${carpActiva.drive_folder_url
+            ?`<a class="btn btn-gh btn-sm" href="${esc(carpActiva.drive_folder_url)}" target="_blank" rel="noopener" style="text-decoration:none">${IC.folder} Carpeta Drive ↗</a>`
+            :(admin?`<button type="button" class="btn btn-gh btn-sm" data-herr-enable-drv="${esc(carpActiva.id)}">${IC.folder} Habilitar carpeta Drive</button>`:'')}
+          ${admin?`<button type="button" class="btn btn-gh btn-sm" data-herr-dif-carp="${esc(carpActiva.id)}">${IC.bell} Difundir carpeta</button>`:''}
+          ${admin?`<button type="button" class="btn btn-gh btn-sm" data-herr-edit-carp="${esc(carpActiva.id)}">${IC.edit} Editar</button>`:''}
+          ${canUpload?`<button type="button" class="btn btn-nv btn-sm" data-herr-add-in="${esc(carpActiva.id)}">${IC.plus} Subir / agregar aquí</button>`:''}
+        </div>
+      </div>
+
+      <div class="herr-filters">
+        <select id="herrTipoSel" aria-label="Filtrar por tipo">
+          <option value="todos">Todos los tipos</option>
+          ${HERR_TIPOS.map(([k,l])=>`<option value="${k}" ${herrTipo===k?'selected':''}>${esc(l)}</option>`).join('')}
+        </select>
+        ${admin?`<select id="herrVisSel" aria-label="Filtrar por visibilidad">
+          <option value="todos">Toda visibilidad</option>
+          ${HERR_VIS_OPTS.map(([k,l])=>`<option value="${k}" ${herrVis===k?'selected':''}>${esc(l)}</option>`).join('')}
+        </select>`:''}
+        <select id="herrSortSel" aria-label="Ordenar por">
+          <option value="reciente" ${herrSort==='reciente'?'selected':''}>Más recientes / destacados</option>
+          <option value="titulo" ${herrSort==='titulo'?'selected':''}>Título (A–Z)</option>
+          <option value="tipo" ${herrSort==='tipo'?'selected':''}>Tipo de documento</option>
+        </select>
+        <span style="margin-left:auto;font-size:12px;color:var(--mut);font-weight:600">${items.length} elemento(s)</span>
+      </div>
+
+      ${items.length
+        ?`<div class="herr-list">${items.map(r=>renderHerrItemCard(r,carpMap,{showFolder:false})).join('')}</div>`
+        :`<div class="herr-empty">
+          <div class="herr-folder-ico" style="width:52px;height:52px">${IC.folderLg}</div>
+          <div style="font-weight:800;color:var(--title)">Esta carpeta aún no tiene elementos${(herrTipo!=='todos'||herrVis!=='todos')?' con esos filtros':''}</div>
+          <div style="font-size:13px">${canUpload?'Sube un archivo a Google Drive (PDF, DOCX, XLSX, PPTX, imagen) o guarda un enlace de apoyo.':'Cuando coordinación o residentes agreguen documentos aparecerán aquí.'}</div>
+          ${canUpload?`<button type="button" class="btn btn-nv btn-sm" data-herr-add-in="${esc(carpActiva.id)}">${IC.upload} Subir archivo o agregar enlace</button>`:''}
+        </div>`}
+    </div>`;
+  }
+
+  // Vista principal del catálogo de carpetas
+  const counts={};
+  recursos.forEach(r=>{counts[r.carpeta_id]=(counts[r.carpeta_id]||0)+1});
+  const destacados=recursos.filter(r=>r.destacado==='Sí').slice(0,6);
+  const recientes=recursos
+    .slice()
+    .sort((a,b)=>String(b.actualizado_en||'').localeCompare(String(a.actualizado_en||'')))
+    .slice(0,5);
+
+  let html='';
+  if(destacados.length){
+    html+=`<div class="herr-sec-hd" style="margin-top:4px">
+      <h3><span style="color:var(--gold-ink)">${IC.starFill}</span> Destacados y acceso rápido</h3>
+      <span class="herr-sec-sub">${destacados.length} fijado(s)</span>
+    </div>
+    <div class="herr-feat-grid">
+      ${destacados.map(r=>{
+        const rid=herrRecId(r);
+        const fmt=String(r.formato||'ENLACE').toUpperCase();
+        const carp=carpMap[r.carpeta_id];
+        return`<div class="herr-feat-card">
+          <div class="herr-feat-top">
+            <div class="herr-fmt-badge ${esc(herrFmtClass(fmt))}" style="min-width:46px;height:36px;font-size:10px">${esc(fmt.slice(0,6))}</div>
+            <div style="flex:1;min-width:0">
+              <div class="herr-feat-title" data-herr-preview="${esc(rid)}">${esc(r.titulo)}</div>
+              <div class="herr-feat-meta">
+                <span>${esc(herrTipoLabel(r.tipo))}</span>
+                ${carp?`<span>· ${esc(carp.nombre)}</span>`:''}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:auto">
+            <button type="button" class="btn btn-nv btn-sm" data-herr-preview="${esc(rid)}">${IC.eye} Ver</button>
+            <a class="btn btn-gh btn-sm" href="${esc(r.url)}" target="_blank" rel="noopener" style="text-decoration:none">${IC.ext} ↗</a>
+            <button type="button" class="btn btn-gh btn-sm" data-herr-copy="${esc(rid)}" title="Copiar enlace">${IC.copy}</button>
+            <button type="button" class="btn btn-gh btn-sm" data-herr-share="${esc(rid)}" title="Compartir">${IC.share}</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  html+=`<div class="herr-sec-hd">
+    <h3>${IC.folder} Carpetas de apoyo <span class="pill b">${carpetas.length}</span></h3>
+    <span class="herr-sec-sub">${recursos.length} recurso(s) visibles</span>
+  </div>
+  <div class="herr-folders-grid">
+    ${carpetas.map(c=>{
+      const n=counts[c.id]||0;
+      return`<div class="herr-folder" data-herr-open-carp="${esc(c.id)}" role="button" tabindex="0">
+        <div class="herr-folder-top">
+          <div class="herr-folder-ico">${getHerrIcon(c.icono)}</div>
+          <div class="herr-folder-tools">
+            <span class="pill b" style="font-size:11px">${n} ${n===1?'elemento':'elementos'}</span>
+            ${admin?`<button type="button" class="cl-icon-btn" data-herr-edit-carp="${esc(c.id)}" title="Editar carpeta">${IC.edit}</button>`:''}
+            ${admin&&carpetas.length>1?`<button type="button" class="cl-icon-btn danger" data-herr-del-carp="${esc(c.id)}" title="Eliminar carpeta">${IC.trash}</button>`:''}
+          </div>
+        </div>
+        <div>
+          <div class="herr-folder-name">${esc(c.nombre)}</div>
+          <div class="herr-folder-desc">${esc(c.descripcion||'Sin descripción.')}</div>
+        </div>
+        <div class="herr-folder-foot">
+          <span style="font-weight:700;color:var(--title)">Abrir carpeta →</span>
+          ${c.drive_folder_url?`<a href="${esc(c.drive_folder_url)}" target="_blank" rel="noopener" class="herr-tag" style="text-decoration:none;color:var(--title)" data-herr-stop="1">Drive ↗</a>`:''}
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+
+  if(recientes.length){
+    html+=`<div class="herr-sec-hd" style="margin-top:20px">
+      <h3>Agregados recientemente</h3>
+      <span class="herr-sec-sub">Últimos ${recientes.length}</span>
+    </div>
+    <div class="herr-list">${recientes.map(r=>renderHerrItemCard(r,carpMap,{showFolder:true})).join('')}</div>`;
+  }
+  return html;
+}
+
+function vHerramientas(){
+  const admin=isAdmin();
+  const canUpload=puedeSubirHerr();
+  return`<div>
+    <div class="herr-bar">
+      <div class="herr-search">
+        ${IC.search}
+        <input type="text" id="herrSearchInput" placeholder="Buscar por título, norma, etiqueta o carpeta…" value="${esc(herrQuery)}" autocomplete="off">
+        <button type="button" class="herr-search-clr" id="btnHerrClearSearch" title="Limpiar" style="display:${herrQuery?'inline-flex':'none'}">×</button>
+      </div>
+      <div class="herr-bar-actions">
+        ${admin?`<button type="button" class="btn btn-gh btn-sm" id="btnHerrNewCarp">${IC.folder} + Nueva carpeta</button>`:''}
+        ${canUpload?`<button type="button" class="btn btn-nv btn-sm" id="btnHerrNewRec">${IC.upload} + Subir / agregar</button>`:`<span class="pill b" style="font-size:11.5px">Solo consulta</span>`}
+      </div>
+    </div>
+    <div id="herrDynamicBody">${renderHerrBodyHtml()}</div>
+  </div>`;
+}
+
+function openHerrPreviewMd(rec,mdOpts={}){
+  if(!rec) return;
+  const rid=herrRecId(rec);
+  const carp=getHerrCarpetasFront().find(c=>c.id===rec.carpeta_id);
+  const esImgDirecta=herrUrlEsImagenDirecta(rec);
+  const embedUrl=toEmbedUrl(rec.url);
+  const tags=String(rec.etiquetas||'').split(',').map(x=>x.trim()).filter(Boolean);
+  openMd(`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:200px">
+      <h3 style="margin-bottom:4px">${esc(rec.titulo)}</h3>
+      <div class="herr-item-meta" style="margin-top:0">
+        <span class="pill b" style="font-size:10.5px">${esc(rec.formato||'ENLACE')}</span>
+        <span class="pill b" style="font-size:10.5px">${esc(herrTipoLabel(rec.tipo))}</span>
+        ${carp?`<span>${esc(carp.nombre)}</span>`:''}
+        ${rec.subido_por_nombre?`<span>· Por ${esc(rec.subido_por_nombre)}</span>`:''}
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <a class="btn btn-nv btn-sm" href="${esc(rec.url)}" target="_blank" rel="noopener" style="text-decoration:none">${IC.ext} Abrir ↗</a>
+      <button type="button" class="btn btn-gh btn-sm" id="btnHerrPvCopy">${IC.copy} Copiar</button>
+      <button type="button" class="btn btn-gh btn-sm" id="btnHerrPvShare">${IC.share} Compartir</button>
+      <button type="button" class="btn btn-gh btn-sm" id="btnHerrPvClose">Cerrar</button>
+    </div>
+  </div>
+  ${rec.descripcion?`<p style="font-size:13px;color:var(--mut);margin-top:8px">${esc(rec.descripcion)}</p>`:''}
+  ${tags.length?`<div class="herr-tags">${tags.map(t=>`<span class="herr-tag">#${esc(t)}</span>`).join('')}</div>`:''}
+  <div class="herr-preview-wrap">
+    ${esImgDirecta
+      ?`<img class="herr-preview-img" src="${esc(rec.url)}" alt="${esc(rec.titulo)}">`
+      :`<iframe class="herr-preview-frame" src="${esc(embedUrl)}" allow="fullscreen; autoplay; encrypted-media" referrerpolicy="no-referrer-when-downgrade" loading="lazy"></iframe>`}
+  </div>
+  <div style="font-size:11.5px;color:var(--mut);margin-top:8px">Si el documento o sitio externo bloquea la vista previa embebida, usa el botón <b>Abrir ↗</b> para visualizarlo o descargarlo directamente.</div>`,'xl',{mdState:{type:'herrPreview',id:rid},replace:Boolean(mdOpts.replace),_fromPopstate:Boolean(mdOpts._fromPopstate)});
+  if($('btnHerrPvClose')) $('btnHerrPvClose').onclick=()=>closeMd();
+  if($('btnHerrPvCopy')) $('btnHerrPvCopy').onclick=()=>herrCopiarTexto(rec.url,'Enlace copiado al portapapeles.');
+  if($('btnHerrPvShare')) $('btnHerrPvShare').onclick=()=>herrCompartirRecurso(rec);
+}
+
+function openHerrShareMd(rec,mdOpts={}){
+  if(!rec) return;
+  const rid=herrRecId(rec);
+  const txt=herrTextoCompartir(rec);
+  const waUrl='https://wa.me/?text='+encodeURIComponent(txt);
+  openMd(`<h3>Compartir recurso</h3>
+    <p class="md-sub">Comparte fácilmente por WhatsApp o copia el texto con título y enlace.</p>
+    <div class="herr-share-box">
+      <div class="herr-share-txt">${esc(txt)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-nv btn-sm" href="${esc(waUrl)}" target="_blank" rel="noopener" style="text-decoration:none">${IC.share} Compartir por WhatsApp ↗</a>
+        <button type="button" class="btn btn-gh btn-sm" id="btnHerrShCopyTxt">${IC.copy} Copiar título + enlace</button>
+        <button type="button" class="btn btn-gh btn-sm" id="btnHerrShCopyUrl">${IC.link} Solo enlace</button>
+      </div>
+    </div>
+    <div class="md-ft"><button type="button" class="btn btn-gh" id="btnHerrShClose">Cerrar</button></div>`,'',{mdState:{type:'herrShare',id:rid},replace:Boolean(mdOpts.replace),_fromPopstate:Boolean(mdOpts._fromPopstate)});
+  if($('btnHerrShClose')) $('btnHerrShClose').onclick=()=>closeMd();
+  if($('btnHerrShCopyTxt')) $('btnHerrShCopyTxt').onclick=()=>herrCopiarTexto(txt,'Texto con enlace copiado.');
+  if($('btnHerrShCopyUrl')) $('btnHerrShCopyUrl').onclick=()=>herrCopiarTexto(rec.url,'Enlace copiado al portapapeles.');
+}
+
+async function subirHerramientaPorBloques(file,carpetaId,onProgress){
+  let init;
+  try{
+    init=await api('iniciarSubidaHerramientaDrive',{
+      carpeta_id:carpetaId,
+      nombre_archivo:file.name,
+      archivo_mime:file.type||'',
+      archivo_tamano:file.size
+    });
+  }catch(err){
+    const msg=String((err&&err.message)||'');
+    if(/acci[oó]n no reconocida/i.test(msg)){
+      throw new Error('Tu servidor Apps Script aún no tiene activada la subida por bloques de Herramientas. Ejecuta desplegar-backend.bat en tu PC.');
+    }
+    throw err;
+  }
+  const uploadId=init.upload_id;
+  const chunkSize=init.chunk_size||4194304;
+  const total=file.size;
+  const totalBloques=Math.max(1,Math.ceil(total/chunkSize));
+  let offset=0;
+  let lastResult=null;
+
+  while(offset<total){
+    const fin=Math.min(total,offset+chunkSize)-1;
+    const bloque=Math.floor(offset/chunkSize)+1;
+    if(onProgress){
+      onProgress({pct:Math.round((offset/total)*100),enviados:offset,total,bloque,totalBloques});
+    }
+    const chunkBase64=await leerBlobBase64(file.slice(offset,fin+1));
+    let intento=0;
+    let resp=null;
+    while(intento<3){
+      try{
+        resp=await api('subirBloqueDrive',{upload_id:uploadId,inicio:offset,fin,total,chunk_base64:chunkBase64});
+        break;
+      }catch(errBlk){
+        intento++;
+        if(intento>=3) throw errBlk;
+        try{
+          const st=await api('subirBloqueDrive',{upload_id:uploadId,consultar_estado:true});
+          if(st&&st.completado){resp=st;break}
+          if(st&&typeof st.siguiente_byte==='number'&&st.siguiente_byte>offset){resp=st;break}
+        }catch(_){}
+        await new Promise(r=>setTimeout(r,1200*intento));
+      }
+    }
+    if(resp&&resp.completado){lastResult=resp;offset=total;break}
+    if(resp&&typeof resp.siguiente_byte==='number'&&resp.siguiente_byte>offset) offset=resp.siguiente_byte;
+    else offset=fin+1;
+  }
+  if(onProgress) onProgress({pct:100,enviados:total,total,bloque:totalBloques,totalBloques});
+  if(!lastResult||!lastResult.url) throw new Error('No se confirmó la finalización del archivo en Google Drive.');
+  return lastResult;
+}
+
+function openHerrRecursoMd(rec=null,defaultCarpId='',mdOpts={}){
+  const admin=isAdmin();
+  const carpetas=getHerrCarpetasFront();
+  const isEdit=Boolean(rec);
+  const carpDef=isEdit?rec.carpeta_id:(defaultCarpId||herrCarpId||(carpetas[0]&&carpetas[0].id)||'');
+  let mode=isEdit?(rec.origen==='drive'?'drive':'enlace'):'drive';
+  let selFile=null;
+
+  const visOpts=admin?HERR_VIS_OPTS:HERR_VIS_OPTS.filter(x=>x[0]!=='coordinacion');
+  const curVis=isEdit?rec.grado_destino:'todos';
+
+  openMd(`<h3>${isEdit?'Editar recurso':'Agregar a Herramientas'}</h3>
+    <p class="md-sub">${isEdit?'Actualiza los datos, reemplaza el archivo o cambia el enlace.':'Sube un archivo a Google Drive (organizado por carpeta) o registra un enlace externo.'}</p>
+    <div class="herr-mode-tabs">
+      <button type="button" id="hTabDrive" class="${mode==='drive'?'on':''}">${IC.upload} Subir archivo a Drive</button>
+      <button type="button" id="hTabLink" class="${mode==='enlace'?'on':''}">${IC.link} Enlace externo</button>
+    </div>
+    <form id="formHerrRec">
+      <div id="hSecDrive" style="display:${mode==='drive'?'block':'none'}">
+        <div class="fld" style="margin-top:4px">
+          <label>Archivo (PDF, Word, Excel, PowerPoint, imagen, ZIP)</label>
+          <input type="file" id="hFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.odp,.odt,.ods,.png,.jpg,.jpeg,.webp,.gif,.svg,.txt,.zip">
+          <div id="hFileInfo" style="margin-top:6px;font-size:12px;color:var(--mut)">
+            ${isEdit&&rec.origen==='drive'?`Archivo actual: <b>${esc(rec.nombre_archivo||'En Drive')}</b>. Elige otro solo si deseas reemplazarlo.`:'Archivos mayores a 8 MB se suben automáticamente por bloques con barra de progreso.'}
+          </div>
+          <div id="herrUploadProg" class="herr-prog" style="display:none">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--title)">
+              <span id="herrUploadTxt">Preparando subida…</span>
+              <span id="herrUploadPct">0%</span>
+            </div>
+            <div class="herr-prog-track"><div class="herr-prog-fill" id="herrUploadBar"></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="hSecLink" style="display:${mode==='enlace'?'block':'none'}">
+        <div class="fld" style="margin-top:4px">
+          <label>URL / enlace (Drive, Docs, Sheets, Canva, sitio oficial…)</label>
+          <input type="text" id="hUrlInput" placeholder="https://..." value="${esc(isEdit&&rec.origen!=='drive'?rec.url:'')}">
+        </div>
+      </div>
+      <div class="fld"><label>Título *</label><input type="text" id="hTitInput" required placeholder="Ej. NOM-004 Expediente Clínico" value="${esc(isEdit?rec.titulo:'')}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld"><label>Carpeta *</label>
+          <select id="hCarpSel">${carpetas.map(c=>`<option value="${esc(c.id)}" ${c.id===carpDef?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select>
+        </div>
+        <div class="fld"><label>Tipo</label>
+          <select id="hTipoSel">${HERR_TIPOS.map(([k,l])=>`<option value="${k}" ${(isEdit?rec.tipo:'guía')===k?'selected':''}>${esc(l)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="fld"><label>Descripción breve</label><textarea id="hDescInput" rows="2" placeholder="¿Para qué sirve este documento o cuándo usarlo?">${esc(isEdit?rec.descripcion:'')}</textarea></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld"><label>Etiquetas (separadas por coma)</label><input type="text" id="hTagsInput" placeholder="NOM, calidad, SAME, R1" value="${esc(isEdit?rec.etiquetas:'')}"></div>
+        <div class="fld"><label>Visibilidad</label>
+          <select id="hVisSel">${visOpts.map(([k,l])=>`<option value="${k}" ${curVis===k?'selected':''}>${esc(l)}</option>`).join('')}</select>
+        </div>
+      </div>
+      ${admin?`<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;padding:10px 12px;background:var(--chip);border:1px solid var(--line);border-radius:10px;font-size:13px">
+        <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:700"><input type="checkbox" id="hDestChk" style="width:auto" ${isEdit&&rec.destacado==='Sí'?'checked':''}> Fijar en Destacados</label>
+        <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:700"><input type="checkbox" id="hNotifChk" style="width:auto"> Notificar en Avisos</label>
+        <label id="hUrgWrap" style="display:none;align-items:center;gap:6px;cursor:pointer;color:var(--bad);font-weight:700"><input type="checkbox" id="hUrgChk" style="width:auto"> Urgente</label>
+      </div>`:''}
+      <div class="md-ft">
+        <button type="button" class="btn btn-gh" id="btnHerrRecCan">Cancelar</button>
+        <button type="submit" class="btn btn-nv" id="btnHerrRecSave">${isEdit?'Guardar cambios':'Publicar recurso'}</button>
+      </div>
+    </form>`,'',{mdState:{type:'herrRecurso',id:isEdit?herrRecId(rec):'',carpId:carpDef},replace:Boolean(mdOpts.replace),_fromPopstate:Boolean(mdOpts._fromPopstate)});
+
+  const setMode=m=>{
+    mode=m;
+    $('hTabDrive').classList.toggle('on',m==='drive');
+    $('hTabLink').classList.toggle('on',m==='enlace');
+    $('hSecDrive').style.display=m==='drive'?'block':'none';
+    $('hSecLink').style.display=m==='enlace'?'block':'none';
+  };
+  $('hTabDrive').onclick=()=>setMode('drive');
+  $('hTabLink').onclick=()=>setMode('enlace');
+  if($('hNotifChk')){
+    $('hNotifChk').onchange=()=>{
+      if($('hUrgWrap')) $('hUrgWrap').style.display=$('hNotifChk').checked?'inline-flex':'none';
+    };
+  }
+  $('hFileInput').onchange=()=>{
+    const f=$('hFileInput').files&&$('hFileInput').files[0];
+    selFile=f||null;
+    const info=$('hFileInfo');
+    if(!f){
+      info.innerHTML=isEdit&&rec.origen==='drive'?`Archivo actual: <b>${esc(rec.nombre_archivo||'En Drive')}</b>.`:'Archivos mayores a 8 MB se suben automáticamente por bloques.';
+      return;
+    }
+    const mb=(f.size/(1024*1024)).toFixed(2);
+    info.innerHTML=`<b style="color:var(--ok)">✓ ${esc(f.name)}</b> (${mb} MB)`+(f.size>CHUNK_UPLOAD_THRESHOLD?' · Se subirá por bloques automáticamente.':'');
+    if(!$('hTitInput').value.trim()){
+      $('hTitInput').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
+    }
+  };
+  $('btnHerrRecCan').onclick=()=>closeMd();
+
+  $('formHerrRec').onsubmit=async e=>{
+    e.preventDefault();
+    const titulo=$('hTitInput').value.trim();
+    if(!titulo){toast('Escribe un título.',false);return}
+    const carpetaId=$('hCarpSel').value;
+    const tipo=$('hTipoSel').value;
+    const descripcion=$('hDescInput').value.trim();
+    const etiquetas=$('hTagsInput').value.trim();
+    const gradoDestino=$('hVisSel').value;
+    const destacado=admin?Boolean($('hDestChk')&&$('hDestChk').checked):false;
+    const notificarAviso=admin?Boolean($('hNotifChk')&&$('hNotifChk').checked):false;
+    const avisoUrgente=admin?Boolean($('hUrgChk')&&$('hUrgChk').checked):false;
+
+    const basePayload={
+      id_recurso:isEdit?herrRecId(rec):'',
+      titulo,carpeta_id:carpetaId,tipo,descripcion,etiquetas,
+      grado_destino:gradoDestino,
+      destacado:destacado?'Sí':'No',
+      notificar_aviso:notificarAviso,
+      aviso_urgente:avisoUrgente
+    };
+
+    // Caso 1: Subiendo archivo nuevo
+    if(mode==='drive'&&selFile){
+      const btn=$('btnHerrRecSave');
+      btn.disabled=true;
+      const prog=$('herrUploadProg'),bar=$('herrUploadBar'),pctEl=$('herrUploadPct'),txtEl=$('herrUploadTxt');
+      try{
+        if(selFile.size>CHUNK_UPLOAD_THRESHOLD){
+          prog.style.display='block';
+          const up=await subirHerramientaPorBloques(selFile,carpetaId,p=>{
+            bar.style.width=p.pct+'%';
+            pctEl.textContent=p.pct+'%';
+            txtEl.textContent=`Subiendo bloque ${p.bloque}/${p.totalBloques} (${(p.enviados/(1024*1024)).toFixed(1)}/${(p.total/(1024*1024)).toFixed(1)} MB)…`;
+          });
+          txtEl.textContent='Registrando documento en Google Sheets…';
+          basePayload.origen='drive';
+          basePayload.drive_file_id=up.fileId;
+          basePayload.url=up.url;
+          basePayload.nombre_archivo=up.nombre||selFile.name;
+        } else {
+          prog.style.display='block';
+          bar.style.width='40%';pctEl.textContent='…';txtEl.textContent='Subiendo archivo a Google Drive…';
+          basePayload.origen='drive';
+          basePayload.nombre_archivo=selFile.name;
+          basePayload.archivo_mime=selFile.type||'';
+          basePayload.archivo_base64=await leerBlobBase64(selFile);
+        }
+        const r=await api('guardarRecursoHerramienta',basePayload);
+        bar.style.width='100%';pctEl.textContent='100%';
+        toast((r&&r.mensaje)||'Archivo guardado.',true);
+        closeMd();
+        await loadDash(true);
+      }catch(err){
+        toast(err.message||'No se pudo subir el archivo.',false);
+      }finally{
+        btn.disabled=false;
+      }
+      return;
+    }
+
+    // Caso 2: Mantener archivo existente en Drive al editar
+    if(mode==='drive'&&isEdit&&rec.origen==='drive'&&rec.drive_file_id){
+      basePayload.origen='drive';
+      basePayload.drive_file_id=rec.drive_file_id;
+      basePayload.url=rec.url;
+      basePayload.nombre_archivo=rec.nombre_archivo;
+    } else if(mode==='drive'){
+      toast('Selecciona un archivo para subir o cambia a "Enlace externo".',false);
+      return;
+    } else {
+      const urlRaw=extraerUrlPresentacion($('hUrlInput').value);
+      if(!/^https?:\/\//i.test(urlRaw)){
+        toast('Ingresa un enlace válido que inicie con https:// o http://',false);
+        return;
+      }
+      basePayload.origen='enlace';
+      basePayload.url=urlRaw;
+    }
+
+    // Optimistic sync para metadatos y enlaces
+    if(isEdit){
+      optimisticSync({
+        applyLocal:d=>{
+          const item=(d.recursos||[]).find(x=>herrRecId(x)===herrRecId(rec));
+          if(!item) return;
+          item.titulo=basePayload.titulo;
+          item.carpeta_id=basePayload.carpeta_id;
+          item.tipo=basePayload.tipo;
+          item.descripcion=basePayload.descripcion;
+          item.etiquetas=basePayload.etiquetas;
+          item.grado_destino=basePayload.grado_destino;
+          if(admin) item.destacado=basePayload.destacado;
+          if(basePayload.origen==='enlace'){item.url=basePayload.url;item.origen='enlace';item.drive_file_id='';}
+        },
+        closeModal:true,
+        instantToast:'Recurso actualizado.',
+        busyText:'Guardando recurso en Google Sheets…',
+        runApi:()=>api('guardarRecursoHerramienta',basePayload)
+      });
+    } else {
+      const btn=$('btnHerrRecSave');
+      btn.disabled=true;
+      try{
+        const r=await api('guardarRecursoHerramienta',basePayload);
+        toast((r&&r.mensaje)||'Recurso publicado.',true);
+        closeMd();
+        await loadDash(true);
+      }catch(err){toast(err.message||'No se pudo guardar.',false)}finally{btn.disabled=false}
+    }
+  };
+}
+
+function openHerrCarpetaMd(carp=null,mdOpts={}){
+  if(!isAdmin()) return;
+  const isEdit=Boolean(carp);
+  let icoSel=isEdit?(carp.icono||'folder'):'folder';
+  openMd(`<h3>${isEdit?'Editar carpeta':'Nueva carpeta'}</h3>
+    <p class="md-sub">Organiza las categorías del catálogo de Herramientas. La subcarpeta en Google Drive se crea automáticamente al subir archivos o habilitarla.</p>
+    <form id="formHerrCarp">
+      <div class="fld"><label>Nombre *</label><input type="text" id="hcNombre" required value="${esc(isEdit?carp.nombre:'')}" placeholder="Ej. Auditorías y Acreditación"></div>
+      <div class="fld"><label>Descripción corta</label><textarea id="hcDesc" rows="2" placeholder="Describe qué documentos contiene esta carpeta.">${esc(isEdit?carp.descripcion:'')}</textarea></div>
+      <div class="fld"><label>Orden</label><input type="number" id="hcOrden" min="1" value="${esc(isEdit?carp.orden:(getHerrCarpetasFront().length+1))}"></div>
+      <div class="fld"><label>Ícono</label>
+        <div class="herr-ico-grid" id="hcIcoGrid">
+          ${HERR_ICON_LIST.map(k=>`<button type="button" class="herr-ico-opt ${icoSel===k?'on':''}" data-hc-ico="${k}" title="${k}">${getHerrIcon(k)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="md-ft">
+        <button type="button" class="btn btn-gh" id="btnHcCan">Cancelar</button>
+        <button type="submit" class="btn btn-nv" id="btnHcSave">${isEdit?'Guardar cambios':'Crear carpeta'}</button>
+      </div>
+    </form>`,'',{mdState:{type:'herrCarpeta',id:isEdit?carp.id:''},replace:Boolean(mdOpts.replace),_fromPopstate:Boolean(mdOpts._fromPopstate)});
+  $('hcIcoGrid').querySelectorAll('[data-hc-ico]').forEach(btn=>{
+    btn.onclick=()=>{
+      icoSel=btn.dataset.hcIco;
+      $('hcIcoGrid').querySelectorAll('[data-hc-ico]').forEach(b=>b.classList.toggle('on',b===btn));
+    };
+  });
+  $('btnHcCan').onclick=()=>closeMd();
+  $('formHerrCarp').onsubmit=async e=>{
+    e.preventDefault();
+    const payload={
+      id:isEdit?carp.id:'',
+      nombre:$('hcNombre').value.trim(),
+      descripcion:$('hcDesc').value.trim(),
+      orden:Number($('hcOrden').value)||undefined,
+      icono:icoSel
+    };
+    const btn=$('btnHcSave');btn.disabled=true;
+    try{
+      const r=await api('guardarCarpetaHerramienta',payload);
+      if(D&&r&&Array.isArray(r.herramientas_carpetas)) D.herramientas_carpetas=r.herramientas_carpetas;
+      toast((r&&r.mensaje)||'Carpeta guardada.',true);
+      closeMd();
+      await loadDash(true);
+    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+  };
+}
+
+function openHerrDelCarpMd(carp){
+  if(!isAdmin()||!carp) return;
+  const carpetas=getHerrCarpetasFront();
+  const otras=carpetas.filter(c=>c.id!==carp.id);
+  const enCarp=getHerrRecursosFront().filter(r=>r.carpeta_id===carp.id).length;
+  openMd(`<h3>Eliminar carpeta</h3>
+    <p class="md-sub">¿Deseas eliminar <b>${esc(carp.nombre)}</b>?</p>
+    ${enCarp>0?`<div class="fld"><label>Esta carpeta tiene ${enCarp} elemento(s). Moverlos a:</label>
+      <select id="hcMoveDest">${otras.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('')}</select>
+    </div>`:`<p style="font-size:13px;color:var(--mut)">La carpeta está vacía. No se eliminará ningún archivo de Drive.</p>`}
+    <div class="md-ft">
+      <button type="button" class="btn btn-gh" id="btnHdcCan">Cancelar</button>
+      <button type="button" class="btn btn-bd" id="btnHdcOk">Eliminar carpeta</button>
+    </div>`);
+  $('btnHdcCan').onclick=()=>closeMd();
+  $('btnHdcOk').onclick=async()=>{
+    const btn=$('btnHdcOk');btn.disabled=true;
+    try{
+      const dest=enCarp>0?$('hcMoveDest').value:'';
+      const r=await api('eliminarCarpetaHerramienta',{id:carp.id,mover_a_carpeta_id:dest});
+      if(herrCarpId===carp.id) herrCarpId='';
+      toast((r&&r.mensaje)||'Carpeta eliminada.',true);
+      closeMd();
+      await loadDash(true);
+    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+  };
+}
+
+function openHerrDifundirMd(target={},mdOpts={}){
+  if(!isAdmin()) return;
+  const carpetas=getHerrCarpetasFront();
+  const rec=target.id_recurso?getHerrRecursosFront().find(r=>herrRecId(r)===target.id_recurso):null;
+  const carp=rec?carpetas.find(c=>c.id===rec.carpeta_id):(target.carpeta_id?carpetas.find(c=>c.id===target.carpeta_id):null);
+  if(!rec&&!carp) return;
+  const tituloDef=rec?('Herramienta: '+rec.titulo):('Carpeta de apoyo: '+carp.nombre);
+  const msgDef=rec
+    ?((rec.descripcion?rec.descripcion+'\n':'')+(carp?'Carpeta: '+carp.nombre+'\n':'')+'Enlace: '+rec.url)
+    :((carp.descripcion?carp.descripcion+'\n':'')+'Disponible en el módulo Herramientas del tablero.'+(carp.drive_folder_url?'\nCarpeta en Drive: '+carp.drive_folder_url:''));
+  const destDef=rec?(rec.grado_destino==='coordinacion'?'coordinacion':(rec.grado_destino||'todos')):'todos';
+
+  openMd(`<h3>Difundir en Avisos</h3>
+    <p class="md-sub">Se publicará un aviso vinculado a <b>Herramientas</b> para abrir directamente este ${rec?'recurso':'apartado'} desde la alerta.</p>
+    <form id="formHerrDif">
+      <div class="fld"><label>Destinatarios</label>
+        <select id="hdDest">
+          <option value="todos" ${destDef==='todos'?'selected':''}>Todos</option>
+          <option value="residentes" ${destDef==='residentes'?'selected':''}>Residentes (R1–R3)</option>
+          <option value="R1" ${destDef==='R1'?'selected':''}>Solo R1</option>
+          <option value="R2" ${destDef==='R2'?'selected':''}>Solo R2</option>
+          <option value="R3" ${destDef==='R3'?'selected':''}>Solo R3</option>
+          <option value="rotante" ${destDef==='rotante'?'selected':''}>Solo Rotantes</option>
+          <option value="coordinacion" ${destDef==='coordinacion'?'selected':''}>Solo Coordinación</option>
+        </select>
+      </div>
+      <div class="fld"><label>Prioridad</label>
+        <select id="hdPrio"><option value="normal">Normal</option><option value="urgente">Urgente</option></select>
+      </div>
+      <div class="fld"><label>Título</label><input type="text" id="hdTit" required value="${esc(tituloDef)}"></div>
+      <div class="fld"><label>Mensaje</label><textarea id="hdMsg" rows="4" required>${esc(msgDef)}</textarea></div>
+      <div class="md-ft">
+        <button type="button" class="btn btn-gh" id="btnHdCan">Cancelar</button>
+        <button type="submit" class="btn btn-nv" id="btnHdOk">${IC.bell} Publicar aviso</button>
+      </div>
+    </form>`,'',{mdState:{type:'herrDifundir',recId:rec?herrRecId(rec):'',carpId:carp?carp.id:''},replace:Boolean(mdOpts.replace),_fromPopstate:Boolean(mdOpts._fromPopstate)});
+  $('btnHdCan').onclick=()=>closeMd();
+  $('formHerrDif').onsubmit=async e=>{
+    e.preventDefault();
+    const btn=$('btnHdOk');btn.disabled=true;
+    try{
+      const r=await api('difundirHerramientaEnAvisos',{
+        id_recurso:rec?herrRecId(rec):'',
+        carpeta_id:!rec&&carp?carp.id:'',
+        destinatario:$('hdDest').value,
+        prioridad:$('hdPrio').value,
+        titulo:$('hdTit').value.trim(),
+        mensaje:$('hdMsg').value.trim()
+      });
+      toast((r&&r.mensaje)||'Difundido en Avisos.',true);
+      closeMd();
+      await loadDash(true);
+    }catch(err){toast(err.message,false)}finally{btn.disabled=false}
+  };
+}
+
+function bindHerrDynamicEvents(vc){
+  const body=$('herrDynamicBody');if(!body) return;
+  const rerenderBody=()=>{body.innerHTML=renderHerrBodyHtml();bindHerrDynamicEvents(vc)};
+
+  const bBack=$('btnHerrBackRoot');
+  if(bBack) bBack.onclick=()=>pushStep(()=>{herrCarpId='';herrTipo='todos';herrVis='todos'});
+
+  const bClr2=$('btnHerrClearSearch2');
+  if(bClr2) bClr2.onclick=()=>{
+    herrQuery='';
+    const inp=$('herrSearchInput');if(inp) inp.value='';
+    const clr=$('btnHerrClearSearch');if(clr) clr.style.display='none';
+    syncCurrentState();rerenderBody();
+  };
+  const bAddEmpty=$('btnHerrAddEmpty');
+  if(bAddEmpty) bAddEmpty.onclick=()=>openHerrRecursoMd(null,herrCarpId);
+
+  const sTipo=$('herrTipoSel');
+  if(sTipo) sTipo.onchange=()=>{herrTipo=sTipo.value;syncCurrentState();rerenderBody()};
+  const sVis=$('herrVisSel');
+  if(sVis) sVis.onchange=()=>{herrVis=sVis.value;syncCurrentState();rerenderBody()};
+  const sSort=$('herrSortSel');
+  if(sSort) sSort.onchange=()=>{herrSort=sSort.value;syncCurrentState();rerenderBody()};
+
+  body.querySelectorAll('[data-herr-stop]').forEach(el=>{
+    el.addEventListener('click',ev=>ev.stopPropagation());
+  });
+  body.querySelectorAll('[data-herr-open-carp]').forEach(el=>{
+    el.onclick=ev=>{
+      if(ev.target.closest('a,button.cl-icon-btn')) return;
+      const cid=el.dataset.herrOpenCarp;
+      pushStep(()=>{herrCarpId=cid;herrQuery='';herrTipo='todos';herrVis='todos'});
+    };
+  });
+  body.querySelectorAll('[data-herr-add-in]').forEach(el=>{
+    el.onclick=ev=>{ev.stopPropagation();openHerrRecursoMd(null,el.dataset.herrAddIn)};
+  });
+  body.querySelectorAll('[data-herr-edit-carp]').forEach(el=>{
+    el.onclick=ev=>{
+      ev.stopPropagation();
+      const c=getHerrCarpetasFront().find(x=>x.id===el.dataset.herrEditCarp);
+      if(c) openHerrCarpetaMd(c);
+    };
+  });
+  body.querySelectorAll('[data-herr-del-carp]').forEach(el=>{
+    el.onclick=ev=>{
+      ev.stopPropagation();
+      const c=getHerrCarpetasFront().find(x=>x.id===el.dataset.herrDelCarp);
+      if(c) openHerrDelCarpMd(c);
+    };
+  });
+  body.querySelectorAll('[data-herr-enable-drv]').forEach(el=>{
+    el.onclick=async()=>{
+      el.disabled=true;
+      try{
+        const r=await api('habilitarCarpetaDriveHerramienta',{id:el.dataset.herrEnableDrv});
+        toast((r&&r.mensaje)||'Carpeta Drive habilitada.',true);
+        await loadDash(true);
+      }catch(err){toast(err.message,false)}finally{el.disabled=false}
+    };
+  });
+  body.querySelectorAll('[data-herr-dif-carp]').forEach(el=>{
+    el.onclick=()=>openHerrDifundirMd({carpeta_id:el.dataset.herrDifCarp});
+  });
+
+  const findRec=id=>getHerrRecursosFront().find(r=>herrRecId(r)===id);
+  body.querySelectorAll('[data-herr-preview]').forEach(el=>{
+    el.onclick=()=>{const r=findRec(el.dataset.herrPreview);if(r) openHerrPreviewMd(r)};
+  });
+  body.querySelectorAll('[data-herr-copy]').forEach(el=>{
+    el.onclick=()=>{const r=findRec(el.dataset.herrCopy);if(r) herrCopiarTexto(r.url,'Enlace copiado al portapapeles.')};
+  });
+  body.querySelectorAll('[data-herr-share]').forEach(el=>{
+    el.onclick=()=>{const r=findRec(el.dataset.herrShare);if(r) herrCompartirRecurso(r)};
+  });
+  body.querySelectorAll('[data-herr-dif]').forEach(el=>{
+    el.onclick=()=>{const r=findRec(el.dataset.herrDif);if(r) openHerrDifundirMd({id_recurso:herrRecId(r)})};
+  });
+  body.querySelectorAll('[data-herr-edit]').forEach(el=>{
+    el.onclick=()=>{const r=findRec(el.dataset.herrEdit);if(r) openHerrRecursoMd(r)};
+  });
+  body.querySelectorAll('[data-herr-star]').forEach(el=>{
+    el.onclick=()=>{
+      const r=findRec(el.dataset.herrStar);if(!r) return;
+      const next=r.destacado==='Sí'?'No':'Sí';
+      optimisticSync({
+        applyLocal:d=>{
+          const item=(d.recursos||[]).find(x=>herrRecId(x)===herrRecId(r));
+          if(item) item.destacado=next;
+        },
+        instantToast:next==='Sí'?'Fijado en Destacados.':'Quitado de Destacados.',
+        busyText:'Actualizando destacado en Google Sheets…',
+        runApi:()=>api('guardarRecursoHerramienta',{
+          id_recurso:herrRecId(r),
+          titulo:r.titulo,
+          carpeta_id:r.carpeta_id,
+          tipo:r.tipo,
+          descripcion:r.descripcion,
+          etiquetas:r.etiquetas,
+          grado_destino:r.grado_destino,
+          origen:r.origen,
+          url:r.url,
+          drive_file_id:r.drive_file_id,
+          nombre_archivo:r.nombre_archivo,
+          destacado:next
+        })
+      });
+    };
+  });
+  body.querySelectorAll('[data-herr-del]').forEach(el=>{
+    el.onclick=()=>{
+      const r=findRec(el.dataset.herrDel);if(!r) return;
+      const avisoDrv=r.drive_file_id?'\nEl archivo también se enviará a la papelera de Google Drive.':'';
+      if(!confirm(`¿Eliminar "${r.titulo}"?${avisoDrv}`)) return;
+      optimisticSync({
+        applyLocal:d=>{
+          d.recursos=(d.recursos||[]).filter(x=>herrRecId(x)!==herrRecId(r));
+        },
+        instantToast:'Recurso eliminado.',
+        busyText:'Eliminando recurso…',
+        runApi:()=>api('eliminarRecursoHerramienta',{id_recurso:herrRecId(r)})
+      });
+    };
+  });
+}
+
+function attachHerramientasEvents(vc){
+  if(view!=='herramientas') return;
+  const inp=$('herrSearchInput');
+  const clr=$('btnHerrClearSearch');
+  if(inp){
+    inp.oninput=()=>{
+      herrQuery=inp.value;
+      if(clr) clr.style.display=herrQuery?'inline-flex':'none';
+      syncCurrentState();
+      const body=$('herrDynamicBody');
+      if(body){body.innerHTML=renderHerrBodyHtml();bindHerrDynamicEvents(vc)}
+    };
+  }
+  if(clr){
+    clr.onclick=()=>{
+      herrQuery='';
+      if(inp){inp.value='';inp.focus()}
+      clr.style.display='none';
+      syncCurrentState();
+      const body=$('herrDynamicBody');
+      if(body){body.innerHTML=renderHerrBodyHtml();bindHerrDynamicEvents(vc)}
+    };
+  }
+  const bNewC=$('btnHerrNewCarp');
+  if(bNewC) bNewC.onclick=()=>openHerrCarpetaMd(null);
+  const bNewR=$('btnHerrNewRec');
+  if(bNewR) bNewR.onclick=()=>openHerrRecursoMd(null,herrCarpId);
+  bindHerrDynamicEvents(vc);
+}
+
+/* ══════════════════════════════
    ATTACH VIEW EVENTS
 ══════════════════════════════ */
 function attachEv(){
@@ -11753,6 +12923,7 @@ function attachEv(){
   attachCalifEvents(vc);
   attachTesisEvents(vc);
   attachActividadesEvents(vc);
+  attachHerramientasEvents(vc);
 
   // Avisos y chat interno
   const bna=$('btnNuevoAviso'),bna2=$('btnNuevoAvisoEmpty'),bna3=$('btnNuevoAvisoCenter');

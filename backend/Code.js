@@ -29,6 +29,7 @@ const CARPETA_DRIVE_CLASES_PRES = 'Clases y Presentaciones Calidad ISSSTE';
 const CARPETA_DRIVE_ACTIVIDADES_CLASE = 'Actividades Clases Calidad ISSSTE';
 const CARPETA_DRIVE_TESIS = 'Tesis Calidad ISSSTE';
 const CARPETA_DRIVE_ACTIVIDADES_COORD = 'Actividades Coordinación Calidad ISSSTE';
+const CARPETA_DRIVE_HERRAMIENTAS = 'Herramientas Calidad ISSSTE';
 const DIRECTORIO_SHEET_ID = '10Ff0PWMC7djL6p0KQE-qo_ki7_EQdKZIP4B5y-1JMpc';
 // Modo pruebas: mientras tenga un correo, TODOS los correos del sistema se redirigen aquí.
 // Al pasar a producción, dejar vacío ('') y configurar los destinatarios definitivos.
@@ -176,6 +177,13 @@ function doPost(e) {
       eliminarEvidenciaActividadCoord,
       calificarParticipanteActividadCoord,
       guardarAccionActividadCoord,
+      guardarCarpetaHerramienta,
+      eliminarCarpetaHerramienta,
+      habilitarCarpetaDriveHerramienta,
+      guardarRecursoHerramienta,
+      iniciarSubidaHerramientaDrive,
+      eliminarRecursoHerramienta,
+      difundirHerramientaEnAvisos,
       registrarTokenPush,
       eliminarTokenPush,
       probarPush
@@ -246,7 +254,7 @@ function fechaHoraActualISO() {
 }
 
 /* ---------- AVISOS, CHAT INTERNO Y NOTIFICACIONES ---------- */
-const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'calificaciones', 'tesis', 'actividades', 'expediente', 'evaluaciones', 'disciplina'];
+const MODULOS_AVISO = ['general', 'clases', 'guardias', 'solic', 'rotaciones', 'calificaciones', 'tesis', 'actividades', 'herramientas', 'expediente', 'evaluaciones', 'disciplina'];
 
 function parsearDestinatarios(destStr) {
   if (Array.isArray(destStr)) {
@@ -1635,16 +1643,20 @@ function obtenerTablero(d) {
       gravedad: r.gravedad
     }));
 
+  const herramientasCarpetas = obtenerCarpetasHerramientas_();
   const recursos = filas('Recursos')
     .filter(r => !esEjemplo(r.id_recurso))
-    .filter(r => esAdmin || String(r.grado_destino || '').toLowerCase() === 'todos' || String(r.grado_destino || '').toLowerCase() === u.rol.toLowerCase())
-    .map(r => ({
-      id: r.id_recurso,
-      tipo: r.tipo,
-      titulo: r.titulo,
-      url: r.url,
-      grado_destino: r.grado_destino
-    }));
+    .filter(r => recursoVisibleParaUsuario_(r, u))
+    .map(r => formatearRecursoHerramienta_(r, herramientasCarpetas))
+    .sort((a, b) => {
+      const da = a.destacado === 'Sí' ? 1 : 0;
+      const db = b.destacado === 'Sí' ? 1 : 0;
+      if (da !== db) return db - da;
+      const fa = String(a.actualizado_en || '');
+      const fb = String(b.actualizado_en || '');
+      if (fa !== fb) return fb.localeCompare(fa);
+      return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'es');
+    });
 
   const faltasUsuario = historialDisciplinario.filter(h => h.id_usuario === u.id_usuario && h.sancion === 'llamada de atención').length;
 
@@ -1924,6 +1936,7 @@ function obtenerTablero(d) {
     historial_disciplinario: historialDisciplinario,
     categorias_retro: categoriasRetro,
     recursos: recursos,
+    herramientas_carpetas: herramientasCarpetas,
     tesis: tesisLista,
     catalogo_tesis: u.rol === 'rotante' ? null : obtenerCatalogoTesis_(),
     actividades_coordinacion: actividadesCoord,
@@ -9704,4 +9717,682 @@ function probarPush(d) {
   }
   return { enviados: n, mensaje: 'Notificación Push de prueba enviada a ' + n + ' dispositivo(s).' };
 }
+
+/* ---------- MÓDULO HERRAMIENTAS (BIBLIOTECA Y RECURSOS) ---------- */
+const COLUMNAS_RECURSOS_HERR = [
+  'id_recurso', 'tipo', 'titulo', 'url', 'grado_destino',
+  'carpeta_id', 'descripcion', 'etiquetas', 'destacado', 'origen',
+  'formato', 'drive_file_id', 'nombre_archivo', 'subido_por',
+  'subido_por_nombre', 'actualizado_en'
+];
+
+const TIPOS_HERRAMIENTA = ['norma', 'formato', 'guía', 'reglamento', 'manual', 'infografía', 'enlace', 'libro', 'minuta', 'otro'];
+const VISIBILIDAD_HERRAMIENTA = ['todos', 'R1', 'R2', 'R3', 'rotante', 'coordinacion'];
+const ICONOS_HERRAMIENTA = ['building', 'grad', 'shield', 'book', 'doc', 'link', 'folder', 'star', 'chart', 'award', 'cal', 'list'];
+
+const CARPETAS_HERRAMIENTAS_DEFAULT = [
+  { id: 'issste', nombre: 'Documentos ISSSTE', descripcion: 'Normativa institucional, lineamientos, reglamentos y oficios.', icono: 'building', orden: 1, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'residencia', nombre: 'Documentos de la Residencia', descripcion: 'Programa operativo, temarios, guías, rúbricas y manuales.', icono: 'grad', orden: 2, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'same', nombre: 'Documentos SAME', descripcion: 'Protocolos, bitácoras, roles y formatos de SAME y guardias.', icono: 'shield', orden: 3, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'normas', nombre: 'Normas y Guías Clínicas (NOM / GPC)', descripcion: 'NOM-001, NOM-004, NOM-012, AESP y seguridad del paciente.', icono: 'book', orden: 4, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'formatos', nombre: 'Formatos y Plantillas', descripcion: 'Formatos descargables, presentaciones y listas de cotejo.', icono: 'doc', orden: 5, drive_folder_id: '', drive_folder_url: '' },
+  { id: 'enlaces', nombre: 'Enlaces y Recursos Útiles', descripcion: 'Plataformas, portales institucionales, bibliografía y calculadoras.', icono: 'link', orden: 6, drive_folder_id: '', drive_folder_url: '' }
+];
+
+function slugCarpetaHerramienta_(texto) {
+  let s = String(texto || '').toLowerCase().trim();
+  if (typeof s.normalize === 'function') {
+    s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  s = s.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+  return s || ('carpeta_' + Date.now().toString(36));
+}
+
+function limpiarNombreDriveHerr_(texto) {
+  return String(texto || 'Herramienta').replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Herramienta';
+}
+
+function extraerUrlRecursoHerr_(raw) {
+  let u = String(raw || '').trim();
+  if (!u) return '';
+  const iframeSrc = u.match(/src\s*=\s*["'](https?:\/\/[^"']+)["']/i);
+  if (iframeSrc && iframeSrc[1]) u = iframeSrc[1].trim();
+  u = u.replace(/&amp;/gi, '&');
+  if (/^www\./i.test(u)) u = 'https://' + u;
+  return u;
+}
+
+function normalizarTipoHerramienta_(val) {
+  const s = String(val || '').trim().toLowerCase();
+  if (s === 'guia') return 'guía';
+  if (s === 'infografia') return 'infografía';
+  if (TIPOS_HERRAMIENTA.includes(s)) return s;
+  return 'otro';
+}
+
+function normalizarVisibilidadHerramienta_(val, esAdmin) {
+  const raw = String(val || 'todos').trim();
+  const low = raw.toLowerCase();
+  let res = 'todos';
+  if (low === 'r1') res = 'R1';
+  else if (low === 'r2') res = 'R2';
+  else if (low === 'r3') res = 'R3';
+  else if (low === 'rotante') res = 'rotante';
+  else if (low === 'coordinacion' || low === 'coordinación') res = 'coordinacion';
+  else if (low === 'todos' || !low) res = 'todos';
+  if (!esAdmin && res === 'coordinacion') {
+    throw new Error('Solo coordinación puede restringir documentos a visibilidad exclusiva de coordinación.');
+  }
+  return res;
+}
+
+function inferirMimeHerramienta_(nombre, mime) {
+  const m = String(mime || '').trim();
+  if (m && m !== 'application/octet-stream') return m;
+  const ext = String(nombre || '').toLowerCase().split('.').pop();
+  const mapa = {
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    csv: 'text/csv',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    odp: 'application/vnd.oasis.opendocument.presentation',
+    odt: 'application/vnd.oasis.opendocument.text',
+    ods: 'application/vnd.oasis.opendocument.spreadsheet',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+    gif: 'image/gif',
+    svg: 'image/svg+xml',
+    txt: 'text/plain',
+    zip: 'application/zip'
+  };
+  return mapa[ext] || 'application/octet-stream';
+}
+
+function inferirFormatoHerramienta_(nombre, url, origen, tipo) {
+  const nm = String(nombre || '').toLowerCase();
+  const u = String(url || '').toLowerCase();
+  const src = nm || u.split('?')[0];
+  const extMatch = src.match(/\.([a-z0-9]{2,5})$/);
+  if (extMatch) {
+    const ext = extMatch[1];
+    if (ext === 'pdf') return 'PDF';
+    if (ext === 'doc' || ext === 'docx' || ext === 'odt') return 'DOCX';
+    if (ext === 'xls' || ext === 'xlsx' || ext === 'ods' || ext === 'csv') return ext === 'csv' ? 'CSV' : 'XLSX';
+    if (ext === 'ppt' || ext === 'pptx' || ext === 'odp') return 'PPTX';
+    if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) return 'IMG';
+    if (ext === 'zip') return 'ZIP';
+  }
+  if (/docs\.google\.com\/document\//i.test(u)) return 'DOCS';
+  if (/docs\.google\.com\/spreadsheets\//i.test(u)) return 'SHEETS';
+  if (/docs\.google\.com\/presentation\//i.test(u)) return 'SLIDES';
+  if (/canva\.com\/design\//i.test(u)) return 'CANVA';
+  if (/drive\.google\.com\//i.test(u)) return 'DRIVE';
+  if (String(origen || '').toLowerCase() === 'drive') return 'ARCHIVO';
+  if (String(tipo || '').toLowerCase() === 'enlace') return 'ENLACE';
+  return 'ENLACE';
+}
+
+function obtenerCarpetasHerramientas_() {
+  const def = () => CARPETAS_HERRAMIENTAS_DEFAULT.map(c => Object.assign({}, c));
+  try {
+    if (!hoja('Config')) return def();
+    const row = filas('Config').find(x => String(x.parametro || '').trim() === 'herramientas_carpetas_json');
+    if (!row || !String(row.valor || '').trim()) return def();
+    const parsed = JSON.parse(String(row.valor));
+    if (!Array.isArray(parsed) || !parsed.length) return def();
+    return parsed
+      .filter(c => c && (c.id || c.nombre))
+      .map((c, idx) => ({
+        id: String(c.id || slugCarpetaHerramienta_(c.nombre)).trim(),
+        nombre: String(c.nombre || c.id || 'Carpeta').trim(),
+        descripcion: String(c.descripcion || '').trim(),
+        icono: ICONOS_HERRAMIENTA.includes(String(c.icono || '').trim()) ? String(c.icono).trim() : 'folder',
+        orden: Number(c.orden) || (idx + 1),
+        drive_folder_id: String(c.drive_folder_id || '').trim(),
+        drive_folder_url: String(c.drive_folder_url || '').trim()
+      }))
+      .sort((a, b) => (a.orden - b.orden) || a.nombre.localeCompare(b.nombre, 'es'));
+  } catch (_) {
+    return def();
+  }
+}
+
+function guardarCarpetasHerramientas_(carpetas) {
+  const ordenadas = (carpetas || [])
+    .slice()
+    .sort((a, b) => (Number(a.orden || 999) - Number(b.orden || 999)) || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
+    .map((c, idx) => ({
+      id: String(c.id || '').trim(),
+      nombre: String(c.nombre || '').trim(),
+      descripcion: String(c.descripcion || '').trim(),
+      icono: ICONOS_HERRAMIENTA.includes(String(c.icono || '').trim()) ? String(c.icono).trim() : 'folder',
+      orden: idx + 1,
+      drive_folder_id: String(c.drive_folder_id || '').trim(),
+      drive_folder_url: String(c.drive_folder_url || '').trim()
+    }));
+  guardarConfigParametro(
+    'herramientas_carpetas_json',
+    JSON.stringify(ordenadas),
+    'Catálogo de carpetas del módulo Herramientas (biblioteca y documentos de apoyo)'
+  );
+  return ordenadas;
+}
+
+function recursoVisibleParaUsuario_(r, u) {
+  if (!r || !u) return false;
+  if (ADMIN_ROLES.includes(u.rol)) return true;
+  if (String(r.subido_por || '').trim() && String(r.subido_por).trim() === String(u.id_usuario || '').trim()) {
+    return true;
+  }
+  const gd = String(r.grado_destino || 'todos').trim().toLowerCase();
+  if (gd === 'coordinacion' || gd === 'coordinación') return false;
+  if (!gd || gd === 'todos') return true;
+  return gd === String(u.rol || '').trim().toLowerCase();
+}
+
+function formatearRecursoHerramienta_(r, carpetas) {
+  const carpDef = (carpetas && carpetas.length) ? carpetas[0].id : 'enlaces';
+  const cidRaw = String(r.carpeta_id || '').trim();
+  const carpMatch = (carpetas || []).find(c => c.id === cidRaw);
+  const carpetaId = carpMatch ? carpMatch.id : (cidRaw || carpDef);
+  const origen = String(r.origen || '').trim().toLowerCase() === 'drive' || String(r.drive_file_id || '').trim()
+    ? 'drive'
+    : 'enlace';
+  const destRaw = String(r.destacado || '').trim().toLowerCase();
+  const destacado = (destRaw === 'sí' || destRaw === 'si' || destRaw === 'true' || destRaw === '1') ? 'Sí' : 'No';
+  const formato = String(r.formato || '').trim() || inferirFormatoHerramienta_(r.nombre_archivo, r.url, origen, r.tipo);
+  return {
+    id: r.id_recurso,
+    id_recurso: r.id_recurso,
+    tipo: normalizarTipoHerramienta_(r.tipo),
+    titulo: String(r.titulo || '').trim(),
+    url: String(r.url || '').trim(),
+    grado_destino: String(r.grado_destino || 'todos').trim() || 'todos',
+    carpeta_id: carpetaId,
+    descripcion: String(r.descripcion || '').trim(),
+    etiquetas: String(r.etiquetas || '').trim(),
+    destacado: destacado,
+    origen: origen,
+    formato: formato,
+    drive_file_id: String(r.drive_file_id || '').trim(),
+    nombre_archivo: String(r.nombre_archivo || '').trim(),
+    subido_por: String(r.subido_por || '').trim(),
+    subido_por_nombre: String(r.subido_por_nombre || '').trim(),
+    actualizado_en: String(r.actualizado_en || '').trim()
+  };
+}
+
+function obtenerCarpetaDriveHerramienta_(carpetaObj, carpetasLista) {
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  const existingId = String((carpetaObj && carpetaObj.drive_folder_id) || '').trim();
+  if (existingId) {
+    try {
+      const f = DriveApp.getFolderById(existingId);
+      if (f && (typeof f.isTrashed !== 'function' || !f.isTrashed())) {
+        return f;
+      }
+    } catch (_) {}
+  }
+  const raiz = obtenerCarpetaRaizTablero();
+  const herrRaiz = obtenerOCrearCarpetaDrive(raiz, CARPETA_DRIVE_HERRAMIENTAS);
+  const sub = obtenerOCrearCarpetaDrive(herrRaiz, limpiarNombreDriveHerr_(carpetaObj.nombre || carpetaObj.id));
+  try {
+    sub.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (_) {}
+  carpetaObj.drive_folder_id = sub.getId();
+  carpetaObj.drive_folder_url = sub.getUrl();
+  if (Array.isArray(carpetasLista)) {
+    guardarCarpetasHerramientas_(carpetasLista);
+  }
+  return sub;
+}
+
+function puedeEditarHerramientasUsuario_(u) {
+  return Boolean(u && (ADMIN_ROLES.includes(u.rol) || RESIDENTE_ROLES.includes(u.rol)));
+}
+
+function guardarCarpetaHerramienta(d) {
+  const u = sesion(d.token);
+  if (!ADMIN_ROLES.includes(u.rol)) {
+    throw new Error('Solo coordinación (Titular o Adjuntos) puede crear o editar carpetas.');
+  }
+  const nombre = String(d.nombre || '').trim();
+  if (!nombre) throw new Error('Escribe el nombre de la carpeta.');
+  const descripcion = String(d.descripcion || '').trim();
+  const iconoIn = String(d.icono || 'folder').trim();
+  const icono = ICONOS_HERRAMIENTA.includes(iconoIn) ? iconoIn : 'folder';
+
+  return conBloqueo(() => {
+    const carpetas = obtenerCarpetasHerramientas_();
+    const idEdit = String(d.id || '').trim();
+    let target = null;
+    if (idEdit) {
+      target = carpetas.find(c => c.id === idEdit);
+      if (!target) throw new Error('Carpeta no encontrada.');
+      const cambioNombre = target.nombre !== nombre;
+      target.nombre = nombre;
+      target.descripcion = descripcion;
+      target.icono = icono;
+      if (d.orden !== undefined && d.orden !== '' && !isNaN(Number(d.orden))) {
+        target.orden = Number(d.orden);
+      }
+      if (cambioNombre && target.drive_folder_id && typeof DriveApp !== 'undefined') {
+        try {
+          const fDrv = DriveApp.getFolderById(target.drive_folder_id);
+          if (fDrv && typeof fDrv.setName === 'function') {
+            fDrv.setName(limpiarNombreDriveHerr_(nombre));
+          }
+        } catch (_) {}
+      }
+    } else {
+      let nuevoId = slugCarpetaHerramienta_(nombre);
+      let suf = 2;
+      while (carpetas.some(c => c.id === nuevoId)) {
+        nuevoId = slugCarpetaHerramienta_(nombre).slice(0, 28) + '_' + (suf++);
+      }
+      const ordenNuevo = (d.orden !== undefined && d.orden !== '' && !isNaN(Number(d.orden)))
+        ? Number(d.orden)
+        : (carpetas.length + 1);
+      target = {
+        id: nuevoId,
+        nombre: nombre,
+        descripcion: descripcion,
+        icono: icono,
+        orden: ordenNuevo,
+        drive_folder_id: '',
+        drive_folder_url: ''
+      };
+      carpetas.push(target);
+    }
+    const guardadas = guardarCarpetasHerramientas_(carpetas);
+    const out = guardadas.find(c => c.id === target.id) || target;
+    return {
+      carpeta: out,
+      herramientas_carpetas: guardadas,
+      mensaje: idEdit ? 'Carpeta actualizada.' : 'Carpeta creada.'
+    };
+  });
+}
+
+function eliminarCarpetaHerramienta(d) {
+  const u = sesion(d.token);
+  if (!ADMIN_ROLES.includes(u.rol)) {
+    throw new Error('Solo coordinación puede eliminar carpetas.');
+  }
+  const idDel = String(d.id || '').trim();
+  if (!idDel) throw new Error('ID de carpeta requerido.');
+
+  return conBloqueo(() => {
+    const carpetas = obtenerCarpetasHerramientas_();
+    if (carpetas.length <= 1) {
+      throw new Error('Debe permanecer al menos una carpeta en Herramientas.');
+    }
+    const idx = carpetas.findIndex(c => c.id === idDel);
+    if (idx === -1) throw new Error('Carpeta no encontrada.');
+
+    const recursosEnCarp = hoja('Recursos')
+      ? filas('Recursos').filter(r => !esEjemplo(r.id_recurso) && String(r.carpeta_id || '').trim() === idDel)
+      : [];
+    const destinoId = String(d.mover_a_carpeta_id || '').trim();
+
+    if (recursosEnCarp.length > 0) {
+      if (!destinoId || destinoId === idDel || !carpetas.some(c => c.id === destinoId)) {
+        throw new Error('Esta carpeta contiene ' + recursosEnCarp.length + ' recurso(s). Elige una carpeta destino para moverlos antes de eliminarla.');
+      }
+      asegurarHojaConEncabezados('Recursos', COLUMNAS_RECURSOS_HERR);
+      recursosEnCarp.forEach(r => {
+        actualizar('Recursos', r._fila, { carpeta_id: destinoId });
+      });
+    }
+
+    carpetas.splice(idx, 1);
+    const guardadas = guardarCarpetasHerramientas_(carpetas);
+    return {
+      herramientas_carpetas: guardadas,
+      movidos: recursosEnCarp.length,
+      mensaje: recursosEnCarp.length
+        ? 'Carpeta eliminada y ' + recursosEnCarp.length + ' recurso(s) movidos.'
+        : 'Carpeta eliminada.'
+    };
+  });
+}
+
+function habilitarCarpetaDriveHerramienta(d) {
+  const u = sesion(d.token);
+  if (!ADMIN_ROLES.includes(u.rol)) {
+    throw new Error('Solo coordinación puede habilitar carpetas en Google Drive.');
+  }
+  const carpId = String(d.id || d.carpeta_id || '').trim();
+  if (!carpId) throw new Error('ID de carpeta requerido.');
+
+  return conBloqueo(() => {
+    const carpetas = obtenerCarpetasHerramientas_();
+    const carp = carpetas.find(c => c.id === carpId);
+    if (!carp) throw new Error('Carpeta no encontrada.');
+    const folder = obtenerCarpetaDriveHerramienta_(carp, carpetas);
+    return {
+      carpeta: carp,
+      drive_folder_id: folder.getId(),
+      drive_folder_url: folder.getUrl(),
+      herramientas_carpetas: carpetas,
+      mensaje: 'Carpeta de Google Drive habilitada.'
+    };
+  });
+}
+
+function iniciarSubidaHerramientaDrive(d) {
+  const u = sesion(d.token);
+  if (!puedeEditarHerramientasUsuario_(u)) {
+    throw new Error('Tu rol solo tiene permiso de consulta en Herramientas.');
+  }
+  if (typeof DriveApp === 'undefined') {
+    throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+  }
+  const carpId = String(d.carpeta_id || '').trim();
+  const carpetas = obtenerCarpetasHerramientas_();
+  const carp = carpetas.find(c => c.id === carpId);
+  if (!carp) throw new Error('Selecciona una carpeta válida.');
+
+  const totalBytes = Number(d.archivo_tamano || 0);
+  if (!isFinite(totalBytes) || totalBytes <= 0 || Math.floor(totalBytes) !== totalBytes) {
+    throw new Error('Tamaño de archivo inválido para subida por bloques.');
+  }
+  const maxBytes = 500 * 1024 * 1024;
+  if (totalBytes > maxBytes) {
+    throw new Error('El archivo excede el límite máximo permitido de 500 MB. Súbelo directamente a Google Drive y pega el enlace.');
+  }
+
+  const cleanName = limpiarNombreDriveHerr_(d.nombre_archivo || d.archivo_nombre || 'herramienta.pdf');
+  const mimeType = inferirMimeHerramienta_(cleanName, d.archivo_mime);
+  const subFolder = obtenerCarpetaDriveHerramienta_(carp, carpetas);
+
+  const oauthToken = ScriptApp.getOAuthToken();
+  const initUrl = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink';
+  const resp = UrlFetchApp.fetch(initUrl, {
+    method: 'post',
+    contentType: 'application/json; charset=UTF-8',
+    headers: {
+      Authorization: 'Bearer ' + oauthToken,
+      'X-Upload-Content-Type': mimeType,
+      'X-Upload-Content-Length': String(totalBytes)
+    },
+    payload: JSON.stringify({
+      name: cleanName,
+      parents: [subFolder.getId()],
+      mimeType: mimeType
+    }),
+    muteHttpExceptions: true
+  });
+
+  const code = resp.getResponseCode();
+  if (code !== 200 && code !== 201) {
+    const bodyTxt = String(resp.getContentText() || '').slice(0, 240);
+    if (code === 403 && /has not been used|disabled|accessNotConfigured/i.test(bodyTxt)) {
+      throw new Error('Google Drive API v3 aún no está habilitada en Apps Script. Ejecuta desplegar-backend.bat en tu PC para publicar appsscript.json.');
+    }
+    throw new Error('No se pudo iniciar la subida resumible a Google Drive (HTTP ' + code + '): ' + bodyTxt);
+  }
+
+  const uploadUrl = String(obtenerHeaderCI(resp.getHeaders(), 'Location') || '').trim();
+  if (!uploadUrl) {
+    throw new Error('Google Drive no devolvió la URL de sesión resumible (Location).');
+  }
+
+  const uploadId = Utilities.getUuid();
+  const sess = {
+    uploadUrl: uploadUrl,
+    userId: u.id_usuario,
+    modulo: 'herramientas',
+    carpetaId: carp.id,
+    cleanName: cleanName,
+    nombreFinal: cleanName,
+    mimeType: mimeType,
+    totalBytes: totalBytes
+  };
+  CacheService.getScriptCache().put('drv_up_' + uploadId, JSON.stringify(sess), 21600);
+
+  return {
+    upload_id: uploadId,
+    chunk_size: 4194304,
+    nombre: cleanName
+  };
+}
+
+function guardarRecursoHerramienta(d) {
+  const u = sesion(d.token);
+  if (!puedeEditarHerramientasUsuario_(u)) {
+    throw new Error('Tu rol solo tiene permiso de consulta en Herramientas.');
+  }
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const titulo = String(d.titulo || '').trim();
+  if (!titulo) throw new Error('Escribe un título para el recurso.');
+  const tipo = normalizarTipoHerramienta_(d.tipo);
+  const gradoDestino = normalizarVisibilidadHerramienta_(d.grado_destino || 'todos', esAdmin);
+  const descripcion = String(d.descripcion || '').trim();
+  const etiquetas = String(d.etiquetas || '').trim();
+
+  return conBloqueo(() => {
+    asegurarHojaConEncabezados('Recursos', COLUMNAS_RECURSOS_HERR);
+    const carpetas = obtenerCarpetasHerramientas_();
+    const carpIdReq = String(d.carpeta_id || '').trim();
+    const carp = carpetas.find(c => c.id === carpIdReq);
+    if (!carp) throw new Error('Selecciona una carpeta válida.');
+
+    const idEdit = String(d.id_recurso || d.id || '').trim();
+    const todosRec = filas('Recursos');
+    let ex = null;
+    if (idEdit) {
+      ex = todosRec.find(x => String(x.id_recurso || '').trim() === idEdit && !esEjemplo(x.id_recurso));
+      if (!ex) throw new Error('Recurso no encontrado.');
+      if (!esAdmin && String(ex.subido_por || '').trim() !== u.id_usuario) {
+        throw new Error('Solo puedes editar los recursos que tú subiste.');
+      }
+    }
+
+    const oldDriveId = ex ? String(ex.drive_file_id || '').trim() : '';
+    let urlFinal = ex ? String(ex.url || '').trim() : '';
+    let origenFinal = ex ? (String(ex.origen || '').trim().toLowerCase() === 'drive' || oldDriveId ? 'drive' : 'enlace') : 'enlace';
+    let driveFileIdFinal = oldDriveId;
+    let nombreArchivoFinal = ex ? String(ex.nombre_archivo || '').trim() : '';
+    let formatoFinal = ex ? String(ex.formato || '').trim() : '';
+
+    if (d.archivo_base64) {
+      if (typeof DriveApp === 'undefined') {
+        throw new Error('DriveApp no está disponible en este entorno. Autoriza permisos de Google Drive en Apps Script.');
+      }
+      const bytes = Utilities.base64Decode(String(d.archivo_base64));
+      if (bytes.length > 15 * 1024 * 1024) {
+        throw new Error('El archivo excede 15 MB para subida directa. Usa la subida por bloques o pega el enlace de Drive.');
+      }
+      const cleanName = limpiarNombreDriveHerr_(d.nombre_archivo || d.archivo_nombre || 'herramienta.pdf');
+      const mimeFinal = inferirMimeHerramienta_(cleanName, d.archivo_mime);
+      const subFolder = obtenerCarpetaDriveHerramienta_(carp, carpetas);
+      const archivo = subFolder.createFile(Utilities.newBlob(bytes, mimeFinal, cleanName));
+      try {
+        archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (_) {}
+      driveFileIdFinal = archivo.getId();
+      urlFinal = archivo.getUrl();
+      origenFinal = 'drive';
+      nombreArchivoFinal = cleanName;
+      formatoFinal = inferirFormatoHerramienta_(cleanName, urlFinal, 'drive', tipo);
+    } else if (String(d.origen || '').trim().toLowerCase() === 'drive' && String(d.drive_file_id || '').trim()) {
+      driveFileIdFinal = String(d.drive_file_id).trim();
+      urlFinal = extraerUrlRecursoHerr_(d.url) || ('https://drive.google.com/file/d/' + driveFileIdFinal + '/view');
+      origenFinal = 'drive';
+      nombreArchivoFinal = String(d.nombre_archivo || d.archivo_nombre || nombreArchivoFinal || titulo).trim();
+      formatoFinal = inferirFormatoHerramienta_(nombreArchivoFinal, urlFinal, 'drive', tipo);
+    } else if (d.url !== undefined && String(d.url || '').trim()) {
+      const cleanUrl = extraerUrlRecursoHerr_(d.url);
+      if (!/^https?:\/\//i.test(cleanUrl)) {
+        throw new Error('El enlace debe iniciar con http:// o https://');
+      }
+      urlFinal = cleanUrl;
+      origenFinal = 'enlace';
+      driveFileIdFinal = '';
+      nombreArchivoFinal = '';
+      formatoFinal = inferirFormatoHerramienta_('', cleanUrl, 'enlace', tipo);
+    }
+
+    if (!urlFinal || !/^https?:\/\//i.test(urlFinal)) {
+      throw new Error('Sube un archivo o ingresa un enlace válido (https://...).');
+    }
+    if (!formatoFinal) {
+      formatoFinal = inferirFormatoHerramienta_(nombreArchivoFinal, urlFinal, origenFinal, tipo);
+    }
+
+    if (oldDriveId && oldDriveId !== driveFileIdFinal && typeof DriveApp !== 'undefined') {
+      try { DriveApp.getFileById(oldDriveId).setTrashed(true); } catch (_) {}
+    }
+
+    const destIn = d.destacado;
+    const destacadoFinal = esAdmin
+      ? ((destIn === true || String(destIn || '').trim().toLowerCase() === 'sí' || String(destIn || '').trim().toLowerCase() === 'si') ? 'Sí' : 'No')
+      : (ex ? ((String(ex.destacado || '').trim().toLowerCase() === 'sí' || String(ex.destacado || '').trim().toLowerCase() === 'si') ? 'Sí' : 'No') : 'No');
+
+    const ahoraTS = fechaHoraActualISO();
+    const idRec = ex ? ex.id_recurso : ('RC' + Date.now() + '-' + Math.random().toString(36).slice(2, 5));
+    const subidoPor = (ex && String(ex.subido_por || '').trim()) ? String(ex.subido_por).trim() : u.id_usuario;
+    const subidoPorNom = (ex && String(ex.subido_por_nombre || '').trim()) ? String(ex.subido_por_nombre).trim() : u.nombre;
+
+    const payload = {
+      id_recurso: idRec,
+      tipo: tipo,
+      titulo: titulo,
+      url: urlFinal,
+      grado_destino: gradoDestino,
+      carpeta_id: carp.id,
+      descripcion: descripcion,
+      etiquetas: etiquetas,
+      destacado: destacadoFinal,
+      origen: origenFinal,
+      formato: formatoFinal,
+      drive_file_id: driveFileIdFinal,
+      nombre_archivo: nombreArchivoFinal,
+      subido_por: subidoPor,
+      subido_por_nombre: subidoPorNom,
+      actualizado_en: ahoraTS
+    };
+
+    if (ex) {
+      actualizar('Recursos', ex._fila, payload);
+    } else {
+      agregarFilaPorEncabezado('Recursos', COLUMNAS_RECURSOS_HERR, payload);
+    }
+
+    let avisoCreado = null;
+    if (esAdmin && d.notificar_aviso === true) {
+      const destAv = gradoDestino === 'coordinacion' ? 'coordinacion' : gradoDestino;
+      const msgAv = (descripcion ? descripcion + '\n' : '') + 'Carpeta: ' + carp.nombre + '\nEnlace: ' + urlFinal;
+      avisoCreado = registrarAvisoSistema({
+        tipo: 'general',
+        destinatario: destAv,
+        titulo: (ex ? 'Recurso actualizado: ' : 'Nueva herramienta: ') + titulo,
+        mensaje: msgAv,
+        id_autor: u.id_usuario,
+        modulo: 'herramientas',
+        ref_id: idRec,
+        prioridad: d.aviso_urgente === true ? 'urgente' : 'normal'
+      });
+    }
+
+    return {
+      recurso: formatearRecursoHerramienta_(payload, carpetas),
+      aviso: avisoCreado,
+      mensaje: ex ? 'Recurso actualizado.' : (origenFinal === 'drive' ? 'Archivo subido y guardado en Herramientas.' : 'Enlace guardado en Herramientas.')
+    };
+  });
+}
+
+function eliminarRecursoHerramienta(d) {
+  const u = sesion(d.token);
+  if (!puedeEditarHerramientasUsuario_(u)) {
+    throw new Error('Tu rol solo tiene permiso de consulta en Herramientas.');
+  }
+  const esAdmin = ADMIN_ROLES.includes(u.rol);
+  const idRec = String(d.id_recurso || d.id || '').trim();
+  if (!idRec) throw new Error('ID de recurso requerido.');
+
+  return conBloqueo(() => {
+    const hRec = hoja('Recursos');
+    if (!hRec) throw new Error('Hoja Recursos no encontrada.');
+    const ex = filas('Recursos').find(x => String(x.id_recurso || '').trim() === idRec && !esEjemplo(x.id_recurso));
+    if (!ex) throw new Error('Recurso no encontrado.');
+    if (!esAdmin && String(ex.subido_por || '').trim() !== u.id_usuario) {
+      throw new Error('Solo puedes eliminar los recursos que tú subiste.');
+    }
+    const fid = String(ex.drive_file_id || '').trim();
+    if (fid && typeof DriveApp !== 'undefined') {
+      try { DriveApp.getFileById(fid).setTrashed(true); } catch (_) {}
+    }
+    hRec.deleteRow(ex._fila);
+    return {
+      id_recurso: idRec,
+      drive_trashed: Boolean(fid),
+      mensaje: fid ? 'Recurso eliminado y archivo enviado a la papelera de Drive.' : 'Recurso eliminado.'
+    };
+  });
+}
+
+function difundirHerramientaEnAvisos(d) {
+  const u = sesion(d.token);
+  if (!ADMIN_ROLES.includes(u.rol)) {
+    throw new Error('Solo coordinación puede difundir recursos en Avisos.');
+  }
+  const carpetas = obtenerCarpetasHerramientas_();
+  const idRec = String(d.id_recurso || '').trim();
+  const carpId = String(d.carpeta_id || '').trim();
+  const tokens = parsearDestinatarios(d.destinatario || 'todos');
+  const destFinal = tokens.length ? tokens.join(',') : 'todos';
+  const prioridad = String(d.prioridad || 'normal').trim().toLowerCase() === 'urgente' ? 'urgente' : 'normal';
+
+  let tituloDef = '';
+  let msgDef = '';
+  let refId = '';
+  if (idRec) {
+    const rec = filas('Recursos').find(x => String(x.id_recurso || '').trim() === idRec && !esEjemplo(x.id_recurso));
+    if (!rec) throw new Error('Recurso no encontrado.');
+    const carp = carpetas.find(c => c.id === String(rec.carpeta_id || '').trim());
+    tituloDef = 'Herramienta: ' + rec.titulo;
+    msgDef = (String(rec.descripcion || '').trim() ? String(rec.descripcion).trim() + '\n' : '')
+      + (carp ? 'Carpeta: ' + carp.nombre + '\n' : '')
+      + 'Enlace: ' + rec.url;
+    refId = rec.id_recurso;
+  } else if (carpId) {
+    const carp = carpetas.find(c => c.id === carpId);
+    if (!carp) throw new Error('Carpeta no encontrada.');
+    tituloDef = 'Carpeta de apoyo: ' + carp.nombre;
+    msgDef = (carp.descripcion ? carp.descripcion + '\n' : '')
+      + 'Disponible en el módulo Herramientas del tablero.'
+      + (carp.drive_folder_url ? '\nCarpeta en Drive: ' + carp.drive_folder_url : '');
+    refId = 'carpeta:' + carp.id;
+  } else {
+    throw new Error('Selecciona un recurso o una carpeta para difundir.');
+  }
+
+  const titulo = String(d.titulo || '').trim() || tituloDef;
+  const mensaje = String(d.mensaje || '').trim() || msgDef;
+
+  const av = registrarAvisoSistema({
+    tipo: 'general',
+    destinatario: destFinal,
+    titulo: titulo,
+    mensaje: mensaje,
+    id_autor: u.id_usuario,
+    modulo: 'herramientas',
+    ref_id: refId,
+    prioridad: prioridad
+  });
+  if (!av) throw new Error('No se pudo publicar el aviso en Avisos.');
+  return { aviso: av, mensaje: 'Difundido en Avisos correctamente.' };
+}
+
 

@@ -345,6 +345,7 @@ const mockScriptApp = {
   getOAuthToken() { return 'MOCK_OAUTH_DRIVE_TOKEN'; }
 };
 const resumableUploads = {};
+let resumableSeq = 0;
 const mockUrlFetchApp = {
   fetch(url, opts) {
     const u = String(url);
@@ -372,8 +373,11 @@ const mockUrlFetchApp = {
       const method = String((opts && opts.method) || 'get').toLowerCase();
       if (method === 'post') {
         const meta = JSON.parse((opts && opts.payload) || '{}');
-        const loc = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=MOCK_UP_1';
+        resumableSeq++;
+        const seq = resumableSeq;
+        const loc = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=MOCK_UP_' + seq;
         resumableUploads[loc] = {
+          seq,
           name: meta.name || 'archivo',
           mimeType: meta.mimeType || 'application/octet-stream',
           receivedEnd: -1,
@@ -412,7 +416,7 @@ const mockUrlFetchApp = {
             getContentText() { return ''; }
           };
         }
-        const fid = 'DRV_RESUMABLE_1';
+        const fid = 'DRV_RESUMABLE_' + st.seq;
         driveFiles[fid] = {
           id: fid,
           name: st.name,
@@ -3041,4 +3045,288 @@ if (!resRegPres.ok || resRegPres.data.url_presentacion !== resBlk2.data.url) {
 }
 console.log('✓ 72. Subida resumible por bloques a Google Drive (permisos, estado, bloqueo cruzado y registro final) verificada');
 
-console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (72/72) ---');
+// 73. Herramientas: catálogo inicial de 6 carpetas, recursos enriquecidos y filtro de visibilidad coordinacion
+const resHerrAdm = dispatch('guardarRecursoHerramienta', {
+  token: adminToken,
+  titulo: 'Minuta Interna Coordinación',
+  carpeta_id: 'issste',
+  tipo: 'minuta',
+  url: 'https://docs.google.com/document/d/minuta-coord-1/edit',
+  grado_destino: 'coordinacion',
+  descripcion: 'Uso exclusivo de titulares y adjuntos',
+  etiquetas: 'minuta, interna',
+  destacado: 'Sí'
+});
+if (!resHerrAdm.ok || resHerrAdm.data.recurso.destacado !== 'Sí' || resHerrAdm.data.recurso.formato !== 'DOCS') {
+  throw new Error('Falló alta de recurso coordinacion: ' + JSON.stringify(resHerrAdm));
+}
+const tabAdmHerr = dispatch('obtenerTablero', { token: adminToken }).data;
+if (!Array.isArray(tabAdmHerr.herramientas_carpetas) || tabAdmHerr.herramientas_carpetas.length !== 6) {
+  throw new Error('Deben existir 6 carpetas iniciales en herramientas_carpetas');
+}
+if (!tabAdmHerr.recursos.some(r => r.id_recurso === resHerrAdm.data.recurso.id_recurso)) {
+  throw new Error('Admin debe ver recursos de visibilidad coordinacion');
+}
+const tabAnaHerr = dispatch('obtenerTablero', { token: anaToken }).data;
+if (tabAnaHerr.recursos.some(r => r.id_recurso === resHerrAdm.data.recurso.id_recurso)) {
+  throw new Error('Residente NO debe ver recursos de visibilidad coordinacion');
+}
+const tabRotHerr = dispatch('obtenerTablero', { token: rotToken }).data;
+if (tabRotHerr.recursos.some(r => r.id_recurso === resHerrAdm.data.recurso.id_recurso)) {
+  throw new Error('Rotante NO debe ver recursos de visibilidad coordinacion');
+}
+console.log('✓ 73. Herramientas: 6 carpetas iniciales, metadatos enriquecidos y filtro coordinacion verificados');
+
+// 74. Herramientas: gestión dinámica de carpetas y habilitación en Drive (solo Coordinación)
+if (dispatch('guardarCarpetaHerramienta', { token: anaToken, nombre: 'No permitida' }).ok) {
+  throw new Error('Residente no debe poder crear carpetas');
+}
+if (dispatch('guardarCarpetaHerramienta', { token: rotToken, nombre: 'No permitida' }).ok) {
+  throw new Error('Rotante no debe poder crear carpetas');
+}
+const resNewCarp = dispatch('guardarCarpetaHerramienta', {
+  token: adminToken,
+  nombre: 'Auditorías Especiales',
+  descripcion: 'Listas de cotejo y reportes',
+  icono: 'chart'
+});
+if (!resNewCarp.ok || !resNewCarp.data.carpeta || resNewCarp.data.herramientas_carpetas.length !== 7) {
+  throw new Error('Falló crear carpeta dinámica: ' + JSON.stringify(resNewCarp));
+}
+const carpAudId = resNewCarp.data.carpeta.id;
+const resEditCarp = dispatch('guardarCarpetaHerramienta', {
+  token: adminToken,
+  id: carpAudId,
+  nombre: 'Auditorías y Acreditación',
+  descripcion: 'Reportes, cédulas y acreditación',
+  icono: 'award'
+});
+if (!resEditCarp.ok || resEditCarp.data.carpeta.nombre !== 'Auditorías y Acreditación' || resEditCarp.data.carpeta.icono !== 'award') {
+  throw new Error('Falló editar carpeta dinámica: ' + JSON.stringify(resEditCarp));
+}
+if (dispatch('habilitarCarpetaDriveHerramienta', { token: anaToken, id: carpAudId }).ok) {
+  throw new Error('Residente no debe poder habilitar carpeta Drive');
+}
+const resDrvCarp = dispatch('habilitarCarpetaDriveHerramienta', { token: adminToken, id: carpAudId });
+if (!resDrvCarp.ok || !resDrvCarp.data.drive_folder_id || !resDrvCarp.data.drive_folder_url.includes('drive.google.com')) {
+  throw new Error('Falló habilitarCarpetaDriveHerramienta: ' + JSON.stringify(resDrvCarp));
+}
+const folderCreatedObj = driveFoldersById[resDrvCarp.data.drive_folder_id];
+if (!folderCreatedObj || !folderCreatedObj.name.includes('Herramientas Calidad ISSSTE/Auditorías y Acreditación')) {
+  throw new Error('La carpeta Drive debe crearse bajo Tablero de Control Residencia / Herramientas Calidad ISSSTE / <Carpeta>: ' + (folderCreatedObj && folderCreatedObj.name));
+}
+console.log('✓ 74. Herramientas: CRUD de carpetas y creación bajo Herramientas Calidad ISSSTE en Drive verificados');
+
+// 75. Herramientas: alta de enlace y archivo directo a Drive por Coordinación + notificación y difusión en Avisos
+const resRecNotif = dispatch('guardarRecursoHerramienta', {
+  token: adminToken,
+  titulo: 'NOM-004 Expediente Clínico',
+  carpeta_id: 'normas',
+  tipo: 'norma',
+  descripcion: 'Lineamientos oficiales del expediente clínico',
+  etiquetas: 'NOM, expediente, calidad',
+  grado_destino: 'todos',
+  destacado: 'Sí',
+  origen: 'drive',
+  nombre_archivo: 'NOM-004.pdf',
+  archivo_mime: 'application/pdf',
+  archivo_base64: Buffer.from('%PDF-1.4 NOM004').toString('base64'),
+  notificar_aviso: true
+});
+if (!resRecNotif.ok || resRecNotif.data.recurso.formato !== 'PDF' || !resRecNotif.data.recurso.drive_file_id || !resRecNotif.data.aviso) {
+  throw new Error('Falló alta de archivo directo con aviso: ' + JSON.stringify(resRecNotif));
+}
+const nomRecId = resRecNotif.data.recurso.id_recurso;
+const avisoHeader = sheetsData.Avisos[0];
+const idxModAv = avisoHeader.indexOf('modulo');
+const idxRefAv = avisoHeader.indexOf('ref_id');
+const avRowNom = sheetsData.Avisos.slice(1).find(r => r[idxModAv] === 'herramientas' && r[idxRefAv] === nomRecId);
+if (!avRowNom) {
+  throw new Error('Debe haberse creado un aviso en Avisos con modulo=herramientas y ref_id=' + nomRecId);
+}
+const resDifCarp = dispatch('difundirHerramientaEnAvisos', {
+  token: adminToken,
+  carpeta_id: carpAudId,
+  destinatario: 'residentes',
+  prioridad: 'urgente'
+});
+if (!resDifCarp.ok || !resDifCarp.data.aviso) {
+  throw new Error('Falló difundirHerramientaEnAvisos para carpeta: ' + JSON.stringify(resDifCarp));
+}
+const avRowCarp = sheetsData.Avisos.slice(1).find(r => r[idxModAv] === 'herramientas' && r[idxRefAv] === ('carpeta:' + carpAudId));
+if (!avRowCarp) {
+  throw new Error('Debe existir aviso de difusión para carpeta:' + carpAudId);
+}
+console.log('✓ 75. Herramientas: archivo directo a Drive, notificación al publicar y difusión en Avisos verificados');
+
+// 76. Herramientas: permisos de residentes (subir, editar y eliminar propios; restricciones)
+if (dispatch('guardarRecursoHerramienta', {
+  token: anaToken,
+  titulo: 'Restringido ilegal',
+  carpeta_id: 'issste',
+  tipo: 'guía',
+  url: 'https://www.gob.mx/issste',
+  grado_destino: 'coordinacion'
+}).ok) {
+  throw new Error('Residente no debe poder usar visibilidad coordinacion');
+}
+const resResFile = dispatch('guardarRecursoHerramienta', {
+  token: anaToken,
+  titulo: 'Check-list SAME Nocturno',
+  carpeta_id: 'same',
+  tipo: 'formato',
+  descripcion: 'Lista de verificación de turno',
+  grado_destino: 'todos',
+  destacado: 'Sí', // backend debe ignorar y dejar 'No' para residente
+  origen: 'drive',
+  nombre_archivo: 'checklist_same.xlsx',
+  archivo_mime: '',
+  archivo_base64: Buffer.from('XLSX_MOCK').toString('base64')
+});
+if (!resResFile.ok || resResFile.data.recurso.destacado !== 'No' || resResFile.data.recurso.formato !== 'XLSX') {
+  throw new Error('Residente debe poder subir archivo sin fijar destacado: ' + JSON.stringify(resResFile));
+}
+const anaRecId = resResFile.data.recurso.id_recurso;
+const anaFileId = resResFile.data.recurso.drive_file_id;
+// Ana edita su propio recurso
+const resResEdit = dispatch('guardarRecursoHerramienta', {
+  token: anaToken,
+  id_recurso: anaRecId,
+  titulo: 'Check-list SAME Nocturno v2',
+  carpeta_id: 'same',
+  tipo: 'formato',
+  grado_destino: 'todos',
+  origen: 'drive',
+  drive_file_id: anaFileId,
+  url: resResFile.data.recurso.url,
+  nombre_archivo: 'checklist_same.xlsx',
+  destacado: 'Sí'
+});
+if (!resResEdit.ok || resResEdit.data.recurso.titulo !== 'Check-list SAME Nocturno v2' || resResEdit.data.recurso.destacado !== 'No') {
+  throw new Error('Residente debe poder editar su propio recurso sin escalar destacado: ' + JSON.stringify(resResEdit));
+}
+// Luis NO puede editar ni eliminar el recurso de Ana, ni Ana el de Admin, ni difundir en Avisos
+const resLuisEditDenied = dispatch('guardarRecursoHerramienta', { token: luisTokenAct, id_recurso: anaRecId, titulo: 'Hack', carpeta_id: 'same', tipo: 'formato', url: 'https://ejemplo.com' });
+if (resLuisEditDenied.ok || !/Solo puedes editar/i.test(String(resLuisEditDenied.error || ''))) {
+  throw new Error('Otro residente no debe poder editar recurso ajeno (debe fallar por autoría): ' + JSON.stringify(resLuisEditDenied));
+}
+const resLuisDelDenied = dispatch('eliminarRecursoHerramienta', { token: luisTokenAct, id_recurso: anaRecId });
+if (resLuisDelDenied.ok || !/Solo puedes eliminar/i.test(String(resLuisDelDenied.error || ''))) {
+  throw new Error('Otro residente no debe poder eliminar recurso ajeno (debe fallar por autoría): ' + JSON.stringify(resLuisDelDenied));
+}
+const resAnaDelAdmDenied = dispatch('eliminarRecursoHerramienta', { token: anaToken, id_recurso: nomRecId });
+if (resAnaDelAdmDenied.ok || !/Solo puedes eliminar/i.test(String(resAnaDelAdmDenied.error || ''))) {
+  throw new Error('Residente no debe poder eliminar recurso de Coordinación: ' + JSON.stringify(resAnaDelAdmDenied));
+}
+if (dispatch('difundirHerramientaEnAvisos', { token: anaToken, id_recurso: anaRecId }).ok) {
+  throw new Error('Residente no debe poder difundir en Avisos');
+}
+// Ana elimina su propio recurso -> archivo Drive enviado a papelera
+const resResDel = dispatch('eliminarRecursoHerramienta', { token: anaToken, id_recurso: anaRecId });
+if (!resResDel.ok || !resResDel.data.drive_trashed || !driveFiles[anaFileId].trashed) {
+  throw new Error('Al eliminar recurso propio con archivo Drive, debe enviarse a papelera: ' + JSON.stringify(resResDel));
+}
+console.log('✓ 76. Herramientas: permisos de residentes (CRUD propio, papelera Drive y bloqueos cruzados) verificados');
+
+// 77. Herramientas: permisos de rotante (solo consulta de recursos visibles)
+const resRotVis = dispatch('guardarRecursoHerramienta', {
+  token: adminToken,
+  titulo: 'Guía de Inducción Rotantes',
+  carpeta_id: carpAudId,
+  tipo: 'guía',
+  url: 'https://www.gob.mx/issste/rotantes',
+  grado_destino: 'rotante'
+});
+if (!resRotVis.ok) throw new Error('Falló crear recurso visible para rotante');
+const rotRecId = resRotVis.data.recurso.id_recurso;
+const tabRotCheck = dispatch('obtenerTablero', { token: rotToken }).data;
+if (!tabRotCheck.recursos.some(r => r.id_recurso === rotRecId)) {
+  throw new Error('Rotante debe ver recursos con grado_destino=rotante');
+}
+if (tabRotCheck.recursos.some(r => r.id_recurso === resHerrAdm.data.recurso.id_recurso)) {
+  throw new Error('Rotante no debe ver recursos de coordinacion');
+}
+if (dispatch('guardarRecursoHerramienta', { token: rotToken, titulo: 'Ilegal', carpeta_id: 'enlaces', tipo: 'enlace', url: 'https://ejemplo.com' }).ok) {
+  throw new Error('Rotante no debe poder subir recursos');
+}
+if (dispatch('iniciarSubidaHerramientaDrive', { token: rotToken, carpeta_id: 'enlaces', nombre_archivo: 'x.pdf', archivo_tamano: 1000 }).ok) {
+  throw new Error('Rotante no debe poder iniciar subida por bloques');
+}
+if (dispatch('eliminarRecursoHerramienta', { token: rotToken, id_recurso: rotRecId }).ok) {
+  throw new Error('Rotante no debe poder eliminar recursos');
+}
+console.log('✓ 77. Herramientas: permisos de rotante (solo lectura filtrada) verificados');
+
+// 78. Herramientas: subida resumible por bloques y eliminación a papelera Drive
+const totalHerrBig = 262144 + 500;
+const resHInit = dispatch('iniciarSubidaHerramientaDrive', {
+  token: luisTokenAct,
+  carpeta_id: 'residencia',
+  nombre_archivo: 'Manual_Residencia_Completo.pdf',
+  archivo_mime: 'application/pdf',
+  archivo_tamano: totalHerrBig
+});
+if (!resHInit.ok || !resHInit.data.upload_id || resHInit.data.chunk_size !== 4194304) {
+  throw new Error('Falló iniciarSubidaHerramientaDrive: ' + JSON.stringify(resHInit));
+}
+const hUpId = resHInit.data.upload_id;
+const resHBlk1 = dispatch('subirBloqueDrive', {
+  token: luisTokenAct,
+  upload_id: hUpId,
+  inicio: 0,
+  fin: 262143,
+  total: totalHerrBig,
+  chunk_base64: Buffer.alloc(262144, 67).toString('base64')
+});
+if (!resHBlk1.ok || resHBlk1.data.completado !== false || resHBlk1.data.siguiente_byte !== 262144) {
+  throw new Error('Bloque 1 Herramientas inesperado: ' + JSON.stringify(resHBlk1));
+}
+const resHBlk2 = dispatch('subirBloqueDrive', {
+  token: luisTokenAct,
+  upload_id: hUpId,
+  inicio: 262144,
+  fin: totalHerrBig - 1,
+  total: totalHerrBig,
+  chunk_base64: Buffer.alloc(500, 68).toString('base64')
+});
+if (!resHBlk2.ok || resHBlk2.data.completado !== true || resHBlk2.data.fileId !== 'DRV_RESUMABLE_2' || !driveFiles['DRV_RESUMABLE_2'].shared) {
+  throw new Error('Bloque final Herramientas inesperado: ' + JSON.stringify(resHBlk2));
+}
+const resHReg = dispatch('guardarRecursoHerramienta', {
+  token: luisTokenAct,
+  titulo: 'Manual de la Residencia Completo',
+  carpeta_id: 'residencia',
+  tipo: 'manual',
+  origen: 'drive',
+  drive_file_id: resHBlk2.data.fileId,
+  url: resHBlk2.data.url,
+  nombre_archivo: resHBlk2.data.nombre
+});
+if (!resHReg.ok || resHReg.data.recurso.drive_file_id !== 'DRV_RESUMABLE_2') {
+  throw new Error('Falló registrar archivo resumible en Herramientas: ' + JSON.stringify(resHReg));
+}
+const resHDelBig = dispatch('eliminarRecursoHerramienta', { token: luisTokenAct, id_recurso: resHReg.data.recurso.id_recurso });
+if (!resHDelBig.ok || !driveFiles['DRV_RESUMABLE_2'].trashed) {
+  throw new Error('Eliminar recurso resumible debe enviar DRV_RESUMABLE_2 a papelera: ' + JSON.stringify(resHDelBig));
+}
+console.log('✓ 78. Herramientas: subida resumible por bloques (DRV_RESUMABLE_2) y envío a papelera verificados');
+
+// 79. Herramientas: eliminar carpeta bloquea si tiene recursos sin destino y reasigna con mover_a_carpeta_id
+if (dispatch('eliminarCarpetaHerramienta', { token: adminToken, id: carpAudId }).ok) {
+  throw new Error('No debe eliminarse una carpeta con recursos sin indicar carpeta destino');
+}
+const resDelCarpOk = dispatch('eliminarCarpetaHerramienta', {
+  token: adminToken,
+  id: carpAudId,
+  mover_a_carpeta_id: 'formatos'
+});
+if (!resDelCarpOk.ok || resDelCarpOk.data.movidos !== 1 || resDelCarpOk.data.herramientas_carpetas.length !== 6) {
+  throw new Error('Falló eliminar carpeta reasignando recursos: ' + JSON.stringify(resDelCarpOk));
+}
+const movedRec = dispatch('obtenerTablero', { token: adminToken }).data.recursos.find(r => r.id_recurso === rotRecId);
+if (!movedRec || movedRec.carpeta_id !== 'formatos') {
+  throw new Error('El recurso de la carpeta eliminada debió moverse a formatos: ' + JSON.stringify(movedRec));
+}
+console.log('✓ 79. Herramientas: eliminación segura de carpeta con reasignación automática verificada');
+
+console.log('--- TODAS LAS PRUEBAS PASARON EXITOSAMENTE (79/79) ---');
